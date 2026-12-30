@@ -1,9 +1,20 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/desktop/frontend/brand/plume-logo-dark.svg">
-  <img src="apps/desktop/frontend/brand/plume-logo.svg" alt="Plume Narrative Studio" width="300">
+  <img src="apps/desktop/frontend/brand/plume-logo.svg" alt="Plume Narrative Studio" width="520">
 </picture>
 
 **A writing studio for novelists that keeps your book on your computer.**
+
+[![Checks](https://github.com/fveilly/plume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fveilly/plume/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
+[![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-0078D4)](#install)
+[![Rust 1.92 or later](https://img.shields.io/badge/Rust-1.92%2B-B7410E)](#build-from-the-source)
+
+[Install](#install) · [User guide](docs/user-guide.md) · [Privacy](docs/privacy.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
 
 Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps track of your characters, places and events, checks new scenes against what you already wrote, and can work with an AI model of your choice, or with none.
 
