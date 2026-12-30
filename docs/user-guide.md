@@ -37,7 +37,7 @@ Use **Edit → Find in Manuscript** to search the open chapter or scene. **View 
 
 ### Chapters and scenes
 
-The sidebar shows the chapters in their order, and the number of words of the volume. The **+** beside the title of the volume adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters, and **Enter** to open one.
+The sidebar shows the chapters in their order, and the number of words of the volume. The **+** beside these numbers adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters, and **Enter** to open one.
 
 To the left of the text, a short line stands for each scene of the chapter. The lines are longer near the place you are reading, and the darkest is the scene you are in. Point at a line to see the name of the scene, how it begins and its number of words, and click it to go there. Press on the lines and drag up or down to move fast through the chapter. The eye shows only that scene, and brings the whole chapter back. The trash can deletes the scene after a confirmation. With the keyboard, **↑** and **↓** go from line to line and **Tab** reaches the eye and the trash can. A chapter with a single scene has no lines. **Settings → Writing → Show the scenes beside the text** hides them for every chapter.
 

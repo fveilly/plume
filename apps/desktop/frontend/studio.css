@@ -343,14 +343,11 @@ h1, h2, h3, p { margin: 0; }
 .workspace.inspector-open:has(> .library[hidden]) { grid-template-columns: minmax(0, 1fr) var(--inspector-column); }
 .library, .inspector { min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
 .library { position: relative; border-right: 1px solid var(--line); }
-.library-project { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 26px 16px 14px 20px; }
-.library-project > p { grid-column: 1 / -1; }
+.library-project { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 26px 16px 14px 20px; }
+.library-project > :is(h1, .book-menu) { grid-column: 1 / -1; }
 .library-project h1 { margin: 0 0 6px; font: 600 26px/1.15 var(--display); overflow-wrap: anywhere; }
 .library-project .muted { font-size: 12.5px; }
-/* What can be added goes in the volume shown, so the button stands beside its name. */
-.library-project:has(> .book-menu:not([hidden])) h1 { grid-column: 1 / -1; }
-.library-project:has(> .book-menu:not([hidden])) .library-add { grid-area: 2 / 2; align-self: end; margin-bottom: 3px; }
-.book-menu:not([hidden]) + p { margin-top: 10px; }
+.book-menu:not([hidden]) ~ :is(p, .library-add) { margin-top: 10px; }
 .library-add { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .library-add:is(:hover, [aria-expanded="true"]):not(:disabled) { background: var(--hover); color: var(--ink); }
 #chapter-divider { position: absolute; z-index: 3; inset: 0 -4px 0 auto; width: 8px; cursor: ew-resize; touch-action: none; }
@@ -361,7 +358,7 @@ h1, h2, h3, p { margin: 0; }
 .chapter-group + .chapter-group { margin-top: 3px; }
 .chapter-group.is-dragged { position: relative; border-radius: 6px; background: var(--paper); box-shadow: 0 3px 14px rgb(0 0 0 / 22%); }
 #chapter-tree.is-ordering, #chapter-tree.is-ordering button { cursor: grabbing; }
-.book-menu { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-area: 2 / 1; min-width: 0; margin-top: 12px; padding: 7px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-weight: 600; font-size: 13px; text-align: left; }
+.book-menu { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; margin-top: 12px; padding: 7px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-weight: 600; font-size: 13px; text-align: left; }
 .book-menu:hover:not(:disabled) { background: var(--hover); }
 .book-menu > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-menu > svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
