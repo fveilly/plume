@@ -1,0 +1,76 @@
++++
+title = "Plume Narrative Studio : un atelier d’écriture pour romanciers"
+
+[extra]
+headline = "Écrivez votre roman. Plume garde le fil de l’histoire."
+lead = "Une application pour écrire des romans et des sagas. Elle connaît vos personnages, vos lieux et vos événements, et peut vous dire quand une nouvelle scène contredit ce que vous avez déjà écrit."
+source = "Gratuit et open source"
+systems = "Windows 10 et 11"
+
+[[extra.scenes]]
+image = "assistant"
+alt = "Une scène avec un passage sélectionné et, à côté, la réponse de l’IA avec une version corrigée du passage"
+title = "Plume se souvient de ce que vous avez oublié"
+text = "Soazig est sourde de l’oreille droite depuis le chapitre 2. Au chapitre 4, dans votre nouvelle version, Jeanne lui chuchote à cette oreille. Demandez son avis à l’IA dans Plume : elle trouve l’erreur, cite le chapitre et propose une version corrigée. Vous choisissez celle qui reste."
+
+[[extra.scenes]]
+image = "story-bible"
+alt = "La page de Phileas Fogg dans la bible narrative, avec des sources numérotées et une fiche"
+title = "Une bible narrative tirée de votre livre"
+text = "Le modèle que vous choisissez lit le livre une fois et rassemble ce qu’il dit de chaque personnage, lieu et objet. Chaque numéro mène à la phrase d’origine. Corrigez ou complétez les pages à votre guise. Quand vous réécrivez une scène, Plume montre ce qu’il faut relire."
+
+[[extra.scenes]]
+image = "timeline"
+alt = "La chronologie d’un livre, avec une ligne par personnage et une colonne par chapitre"
+title = "Qui est où, chapitre par chapitre"
+text = "La chronologie suit l’ordre de l’histoire ou celui du livre, retours en arrière compris. Dans une saga, elle couvre tous les tomes."
+
+[[extra.features]]
+title = "Apportez votre livre tel quel"
+text = "Importez du Word, de l’EPUB, du PDF ou du Markdown. Plume travaille sur une copie : votre fichier d’origine ne change pas."
+
+[[extra.features]]
+title = "Reprenez-le quand vous voulez"
+text = "Exportez un tome ou toute la saga en Word ou en EPUB. Les chapitres sont de simples fichiers texte, lisibles sans Plume."
+
+[[extra.features]]
+title = "Revenez à une version précédente"
+text = "Plume garde chaque version enregistrée d’un chapitre. Comparez-la avec votre texte actuel, et reprenez-la si vous la préférez."
+
+[[extra.features]]
+title = "Soignez la prose"
+text = "L’orthographe, les répétitions et la typographie sont vérifiées sur votre ordinateur, pendant que vous écrivez."
+
+[[extra.features]]
+title = "Écrivez une saga"
+text = "Plusieurs tomes dans un seul projet, avec une bible narrative et une chronologie communes."
+
+[[extra.features]]
+title = "Traduisez"
+text = "Travaillez une traduction à côté du texte source, avec votre propre glossaire."
+
+[extra.ai]
+title = "L’IA, seulement si vous la voulez"
+text = "L’IA est désactivée tant que vous ne l’activez pas. Écrire, importer, exporter et vérifier la prose se font sans elle. La bible narrative s’écrit à la main, ou se remplit avec un modèle."
+points = [
+  "Vous choisissez le modèle : sur votre ordinateur, avec votre abonnement ChatGPT ou par l’API d’OpenAI.",
+  "Vous voyez chaque modification avant qu’elle soit faite. Rien n’entre dans votre texte sans votre accord.",
+  "Plume n’envoie une demande que lorsque vous demandez quelque chose, et seulement au modèle choisi.",
+]
+link = "Ce qui quitte votre ordinateur (en anglais)"
+
+[extra.install]
+title = "Installer Plume"
+steps = [
+  "Téléchargez l’installateur et ouvrez-le.",
+  "Windows affiche **Windows a protégé votre ordinateur**, car l’installateur n’est pas encore signé. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.",
+  "Choisissez **Fichier → Nouveau projet**, puis **Importer** pour apporter votre livre, ou **Nouveau chapitre** pour en commencer un.",
+]
+warning = "C’est une version jeune. Gardez une copie de votre livre ailleurs."
+other = "Il n’y a pas encore d’installateur pour macOS et Linux. Vous pouvez [construire Plume depuis les sources](https://github.com/fveilly/plume#build-from-the-source)."
+
+[extra.feedback]
+title = "Dites-nous ce qui vous gêne"
+text = "Plume est jeune, et ses premiers utilisateurs décident de la suite. Une phrase suffit, en français ou en anglais. Ne collez pas votre manuscrit : la page est publique."
+button = "Nous écrire sur GitHub"
++++

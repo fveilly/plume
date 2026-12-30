@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ config.title }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock %}">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="{{ config.title }}">
+  <meta property="og:description" content="{{ config.description }}">
+  <meta property="og:image" content="{{ get_url(path='images/assistant.png') }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="{{ get_url(path='images/favicon.ico') }}">
+  <link rel="stylesheet" href="{{ get_url(path='style.css', cachebust=true) }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% set home = get_url(path="@/_index.md", lang=lang) %}
+  <header class="top">
+    <a class="logo" href="{{ home }}">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{ get_url(path='images/plume-logo-dark.svg') }}">
+        <img src="{{ get_url(path='images/plume-logo.svg') }}" alt="{{ config.title }}" width="152" height="48">
+      </picture>
+    </a>
+    <nav aria-label="{{ trans(key='main_menu', lang=lang) }}">
+      <a href="{{ get_url(path='@/docs/_index.md', lang='en') }}">{{ trans(key="guide", lang=lang) }}</a>
+      <a href="{{ config.extra.repository }}">GitHub</a>
+      {% block language %}{% endblock %}
+      <a class="button small" href="{{ home }}#install">{{ trans(key="download", lang=lang) }}</a>
+    </nav>
+  </header>
+  {% block content %}{% endblock %}
+  <footer>
+    <nav>
+      <a href="{{ get_url(path='@/docs/changelog.md', lang='en') }}">{{ trans(key="news", lang=lang) }}</a>
+      <a href="{{ get_url(path='@/docs/privacy.md', lang='en') }}">{{ trans(key="privacy", lang=lang) }}</a>
+      <a href="{{ get_url(path='@/docs/code-signing.md', lang='en') }}">{{ trans(key="signing", lang=lang) }}</a>
+      <a href="{{ config.extra.repository }}/blob/main/LICENSE">Apache-2.0</a>
+    </nav>
+    <p>{{ trans(key="visitors", lang=lang) }}<br>{{ trans(key="unrelated", lang=lang) }}</p>
+  </footer>
+</body>
+</html>

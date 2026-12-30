@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ section.title }}{% endblock %}
+{% block head %}
+  {% for other in section.translations %}
+  <link rel="alternate" hreflang="{{ other.lang }}" href="{{ other.permalink }}">
+  {% endfor %}
+{% endblock %}
+{% block language %}
+  {% for other in section.translations %}{% if other.lang != lang %}
+  <a href="{{ other.permalink }}" lang="{{ other.lang }}" hreflang="{{ other.lang }}">{{ trans(key="other_language", lang=lang) }}</a>
+  {% endif %}{% endfor %}
+{% endblock %}
+{% block content %}
+{% set text = section.extra %}
+{% set release = load_data(path="data/release.json") %}
+<main class="home">
+  <section class="hero">
+    <h1>{{ text.headline }}</h1>
+    <p class="lead">{{ text.lead }}</p>
+    <a class="button" href="{{ release.url }}">{{ trans(key="download_windows", lang=lang) }}</a>
+    <p class="facts">{{ trans(key="version", lang=lang) }} {{ release.version }} · {{ release.megabytes }} {% if lang == "fr" %}Mo{% else %}MB{% endif %} · {{ text.systems }}<br>{{ text.source }}</p>
+  </section>
+
+  {% for scene in text.scenes %}
+  <section class="scene">
+    <div>
+      <h2>{{ scene.title }}</h2>
+      <p>{{ scene.text }}</p>
+    </div>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="{{ get_url(path='images/' ~ scene.image ~ '-dark.png') }}">
+      <img src="{{ get_url(path='images/' ~ scene.image ~ '.png') }}" alt="{{ scene.alt }}" width="1920" height="1200"{% if not loop.first %} loading="lazy"{% endif %}>
+    </picture>
+  </section>
+  {% endfor %}
+
+  <section class="features">
+    {% for feature in text.features %}
+    <div>
+      <h3>{{ feature.title }}</h3>
+      <p>{{ feature.text | markdown(inline=true) | safe }}</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="ai">
+    <h2>{{ text.ai.title }}</h2>
+    <p>{{ text.ai.text }}</p>
+    <ul>
+      {% for point in text.ai.points %}<li>{{ point }}</li>{% endfor %}
+    </ul>
+    <a href="{{ get_url(path='@/docs/privacy.md', lang='en') }}">{{ text.ai.link }}</a>
+  </section>
+
+  <section class="install" id="install">
+    <h2>{{ text.install.title }}</h2>
+    <ol>
+      {% for step in text.install.steps %}<li>{{ step | markdown(inline=true) | safe }}</li>{% endfor %}
+    </ol>
+    <p><a class="button" href="{{ release.url }}">{{ trans(key="download_windows", lang=lang) }}</a></p>
+    <p class="facts">{{ trans(key="version", lang=lang) }} {{ release.version }} · <a href="{{ release.url }}.sha256">{{ trans(key="check_file", lang=lang) }}</a> · <a href="{{ get_url(path='@/docs/code-signing.md', lang='en') }}">{{ trans(key="signing", lang=lang) }}</a></p>
+    <p><strong>{{ text.install.warning }}</strong></p>
+    <p>{{ text.install.other | markdown(inline=true) | safe }}</p>
+  </section>
+
+  <section class="feedback">
+    <h2>{{ text.feedback.title }}</h2>
+    <p>{{ text.feedback.text }}</p>
+    <a class="button secondary" href="{{ config.extra.repository }}/issues/new/choose">{{ text.feedback.button }}</a>
+  </section>
+</main>
+{% endblock %}

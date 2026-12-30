@@ -4,7 +4,7 @@
 
 1. Set the version in `Cargo.toml`, `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/src-tauri/tauri.conf.json`, run the checks so that both lock files follow, and complete the [changelog](../CHANGELOG.md).
 2. Push a tag such as `v0.2.0`. The [release workflow](../.github/workflows/release.yml) builds the Windows installer, signs it with the update key, and puts it in a **draft** release with its SHA-256 and `latest.json`.
-3. Install that file on a computer without Rust, open a project, then publish the draft. From then on, each installed Plume that looks for a new version finds it.
+3. Install that file on a computer without Rust, open a project, then publish the draft with the release label **None**. From then on, each installed Plume that looks for a new version finds it, and the [website](../.github/workflows/site.yml) publishes itself again with the new download button.
 
 Do not mark a release that authors should get as a pre-release: `latest.json` is read from the latest full release. Every full release needs that file.
 

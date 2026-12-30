@@ -1,0 +1,51 @@
+# The website of Plume. Run node tools/site.mjs before Zola: it brings the documentation here.
+base_url = "https://fveilly.github.io/plume"
+title = "Plume Narrative Studio"
+description = "A writing studio for novels and sagas, with a Story Bible, a timeline and an optional AI."
+default_language = "en"
+compile_sass = false
+build_search_index = true
+
+[search]
+index_format = "fuse_json"
+include_title = true
+include_path = true
+include_content = true
+
+[markdown]
+smart_punctuation = false
+
+[translations]
+guide = "Guide"
+download = "Download"
+download_windows = "Download for Windows"
+version = "Version"
+privacy = "Privacy"
+signing = "Code signing policy"
+news = "What’s new"
+check_file = "Check the file (SHA-256)"
+visitors = "This site has no cookies and does not count its visitors. GitHub hosts it and sees your IP address, as any website does."
+unrelated = "Plume Narrative Studio is not related to other products named Plume."
+other_language = "Français"
+main_menu = "Main menu"
+
+[languages.fr]
+title = "Plume Narrative Studio"
+description = "Un atelier d’écriture pour les romans et les sagas, avec une bible narrative, une chronologie et une IA facultative."
+
+[languages.fr.translations]
+guide = "Guide (en anglais)"
+download = "Télécharger"
+download_windows = "Télécharger pour Windows"
+version = "Version"
+privacy = "Confidentialité"
+signing = "Signature du code"
+news = "Nouveautés"
+check_file = "Vérifier le fichier (SHA-256)"
+visitors = "Ce site n’a pas de cookies et ne compte pas ses visiteurs. GitHub l’héberge et voit votre adresse IP, comme tout site web."
+unrelated = "Plume Narrative Studio n’est pas lié aux autres produits nommés Plume."
+other_language = "English"
+main_menu = "Menu principal"
+
+[extra]
+repository = "https://github.com/fveilly/plume"

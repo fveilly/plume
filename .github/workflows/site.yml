@@ -1,0 +1,62 @@
+name: Website
+
+# Publishes https://fveilly.github.io/plume from site/ and docs/.
+on:
+  push:
+    branches: [main]
+    paths: [site/**, docs/**, CHANGELOG.md, tools/site.mjs, apps/desktop/frontend/brand/**, .github/workflows/site.yml]
+  # The download button follows the latest release.
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # A release runs on its tag, and only main may publish the site: start again from there.
+  again:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  publish:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Get Zola
+        env:
+          VERSION: v0.23.6
+          SHA256: 8f5132b3522412d04e395e0b25f6d68613ad272a873e54a2b3ebf664873024a4
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/zola.tar.gz" "https://github.com/getzola/zola/releases/download/$VERSION/zola-$VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/zola.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/zola.tar.gz" -C "$RUNNER_TEMP" zola
+      - run: node tools/site.mjs
+      - run: |
+          cd site
+          "$RUNNER_TEMP/zola" build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+      - uses: actions/deploy-pages@v5
+        id: publish

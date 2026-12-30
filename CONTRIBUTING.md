@@ -31,6 +31,7 @@ On Windows, `powershell -ExecutionPolicy Bypass -File tools/try.ps1 -Shortcut` p
 | `crates/narrative-translation` | Translations, glossaries and their checks |
 | `crates/narrative-editor` | What the desktop app does, without its windows |
 | `crates/plume-cli` | The `plume` command and its MCP servers |
+| `site` | The website, made with [Zola](https://www.getzola.org) from this folder and `docs` |
 | `fixtures` | Made-up manuscripts and records for the tests |
 
 [Design notes](docs/design-notes.md) explains the formats and the rules.
@@ -44,6 +45,18 @@ On Windows, `powershell -ExecutionPolicy Bypass -File tools/try.ps1 -Shortcut` p
 - **Money needs a separate yes.** Metered requests ask each time, and one kind of connection never replaces another by itself.
 - Words of the interface go in `apps/desktop/frontend/locales`, in all three languages.
 - A change to a saved format is described in the design notes.
+
+## Change the website
+
+The site shows the pages of `docs`, so edit them there. The welcome page has one text for each language, in `site/content`. To see the result, install [Zola](https://www.getzola.org/documentation/getting-started/installation/) 0.23, then:
+
+```sh
+node tools/site.mjs
+cd site
+zola serve
+```
+
+The script also asks GitHub for the latest release. A push to `main` publishes the site.
 
 ## Before a pull request
 

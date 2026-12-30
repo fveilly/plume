@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{% block page_title %}{{ section.title }}{% endblock %} · {{ config.title }}{% endblock %}
+{% block head %}<script type="module" src="{{ get_url(path='search.js', cachebust=true) }}"></script>{% endblock %}
+{% block content %}
+{% set docs = get_section(path="docs/_index.md") %}
+{% set here = current_path | default(value="") %}
+<div class="docs">
+  <aside>
+    <search>
+      <input id="search" type="search" placeholder="Search the documentation" aria-label="Search the documentation" autocomplete="off"
+        data-index="{{ get_url(path='search_index.en.json', cachebust=false) }}" hidden>
+      <ol id="results" aria-live="polite" hidden></ol>
+    </search>
+    <details class="menu" open>
+      <summary>All pages</summary>
+      <nav aria-label="Documentation">
+        {% for group in [["guide", "User guide"], ["reference", "Reference"], ["about", "About Plume"]] %}
+        <h2>{{ group[1] }}</h2>
+        <ul>
+          {% for item in docs.pages %}{% if item.extra.group == group[0] %}
+          <li><a href="{{ item.permalink }}"{% if item.path == here %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+          {% endif %}{% endfor %}
+        </ul>
+        {% endfor %}
+      </nav>
+    </details>
+  </aside>
+  <main>
+    {% block article %}
+    <h1>Documentation</h1>
+    <p class="lead">Start with the first steps, or look something up in the menu.</p>
+    <ul class="cards">
+      {% for item in docs.pages %}{% if item.extra.group == "guide" %}
+      <li><a href="{{ item.permalink }}"><strong>{{ item.title }}</strong><span>{{ item.description }}</span></a></li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% endblock %}
+  </main>
+</div>
+{% endblock %}

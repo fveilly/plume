@@ -1,0 +1,20 @@
+{% extends "docs.html" %}
+{% block page_title %}{{ page.title }}{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block article %}
+<article>
+  <h1>{{ page.title }}</h1>
+  {% if page.toc | length > 2 %}
+  <details class="toc">
+    <summary>On this page</summary>
+    <ul>{% for heading in page.toc %}<li><a href="{{ heading.permalink }}">{{ heading.title }}</a></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {{ page.content | safe }}
+</article>
+<nav class="around" aria-label="Previous and next page">
+  {% if page.lower %}<a href="{{ page.lower.permalink }}">← {{ page.lower.title }}</a>{% endif %}
+  {% if page.higher %}<a class="next" href="{{ page.higher.permalink }}">{{ page.higher.title }} →</a>{% endif %}
+</nav>
+<p class="facts"><a href="{{ page.extra.source }}">Improve this text on GitHub</a></p>
+{% endblock %}

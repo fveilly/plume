@@ -12,7 +12,7 @@
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10_%7C_11-0078D4)](#install)
 [![Rust 1.92 or later](https://img.shields.io/badge/Rust-1.92%2B-B7410E)](#build-from-the-source)
 
-[Install](#install) · [User guide](docs/user-guide.md) · [Privacy](docs/privacy.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://fveilly.github.io/plume) · [Install](#install) · [User guide](docs/user-guide.md) · [Privacy](docs/privacy.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
