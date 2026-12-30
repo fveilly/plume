@@ -14,7 +14,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVGQTg5NEU1NzZGNzExMTgKUldRWUVmZDI1WlNvNzRwMUxWaUU3VTlBcVc2RWZlNDBISWRUN09MTllzOTU3bzBZNUNoekluRk4K",
       "requireSignedVersion": true,
       "endpoints": ["https://github.com/fveilly/plume/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }

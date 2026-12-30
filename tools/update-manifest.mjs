@@ -13,10 +13,18 @@ export function changesOf(changelog, version) {
   return changes;
 }
 
-export function manifest({ version, built, installer, signature, changelog, date = new Date() }) {
+/** The number of the key in a public key or a signature: its second line has it after two letters. */
+const keyOf = text => {
+  const [, line = ""] = Buffer.from(text, "base64").toString("utf8").split("\n");
+  return Buffer.from(line, "base64").subarray(2, 10).toString("hex");
+};
+
+export function manifest({ version, built, installer, signature, pubkey, changelog, date = new Date() }) {
   // An update is refused when its signature names another version than this file.
   if (version !== built) throw new Error(`The tag says version ${version}, and tauri.conf.json says ${built}`);
   if (!signature.trim()) throw new Error("The installer has no signature");
+  // Every installed Plume would refuse it.
+  if (keyOf(signature) !== keyOf(pubkey)) throw new Error("The secret of the repository is not the key in tauri.conf.json");
   return {
     version, notes: changesOf(changelog, version), pub_date: date.toISOString(),
     platforms: { "windows-x86_64": {
@@ -30,9 +38,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [version, installer, output] = process.argv.slice(2);
   const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
   const settings = JSON.parse(read("../apps/desktop/src-tauri/tauri.conf.json"));
-  if (!settings.plugins.updater.pubkey) throw new Error("tauri.conf.json has no public key for updates: see docs/releasing.md");
   writeFileSync(output, `${JSON.stringify(manifest({
     version, built: settings.version, installer: basename(installer),
-    signature: readFileSync(`${installer}.sig`, "utf8"), changelog: read("../CHANGELOG.md"),
+    signature: readFileSync(`${installer}.sig`, "utf8"), pubkey: settings.plugins.updater.pubkey, changelog: read("../CHANGELOG.md"),
   }), null, 2)}\n`);
 }
