@@ -14,6 +14,12 @@ title = "Plume se souvient de ce que vous avez oublié"
 text = "Soazig est sourde de l’oreille droite depuis le chapitre 2. Au chapitre 4, dans votre nouvelle version, Jeanne lui chuchote à cette oreille. Demandez son avis à l’IA dans Plume : elle trouve l’erreur, cite le chapitre et propose une version corrigée. Vous choisissez celle qui reste."
 
 [[extra.scenes]]
+image = "write"
+alt = "La page d’écriture, avec les chapitres et les scènes du livre dans une colonne à gauche"
+title = "Une page calme pour écrire"
+text = "Vos chapitres restent à côté du texte, et les outils se font petits. Choisissez la largeur du texte, de jour comme de nuit. Appuyez sur F11 : il ne reste que vos mots."
+
+[[extra.scenes]]
 image = "story-bible"
 alt = "La page de Phileas Fogg dans la bible narrative, avec des sources numérotées et une fiche"
 title = "Une bible narrative tirée de votre livre"

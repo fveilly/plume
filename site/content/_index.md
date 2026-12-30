@@ -14,6 +14,12 @@ title = "It remembers what you forgot"
 text = "Soazig has been deaf in her right ear since chapter 2. In chapter 4, your new version has Jeanne whisper into it. Ask the AI in Plume about the passage: it finds the slip, names the chapter and offers a corrected version. You choose which one stays."
 
 [[extra.scenes]]
+image = "write"
+alt = "The writing page, with the chapters and scenes of the book in a column on the left"
+title = "A quiet page to write on"
+text = "Your chapters stay beside the text, and the tools stay small. Choose how wide the text runs, by day or by night. Press F11, and only your words are left."
+
+[[extra.scenes]]
 image = "story-bible"
 alt = "The Story Bible page of Phileas Fogg, with numbered sources and a fact sheet"
 title = "A Story Bible filled from your book"
