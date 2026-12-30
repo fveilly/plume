@@ -39,7 +39,7 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/write-dark.png">
-  <img src="docs/images/write.png" alt="The writing page, with the chapters and scenes of the book in a column on the left">
+  <img src="docs/images/write.png" alt="The writing page, with the chapters of the book in a column on the left, and a short line for each scene beside the text">
 </picture>
 
 *The writing page. Plume has light and dark themes.*

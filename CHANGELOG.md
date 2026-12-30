@@ -1,11 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
 - The title of a chapter no longer stands twice on the screen: the page starts with the text. The title stays in the file, and Rename changes it
-- The scenes of a chapter are short lines to the left of the text, in place of a list in the sidebar. Point at one to see how the scene begins, click it to go there, drag along the lines to move fast, or show only that scene. Settings → Writing can hide the lines
+- The scenes of a chapter are short lines to the left of the text, in place of a list in the sidebar. Point at one to see how the scene begins, click it to go there, or drag along the lines to move fast. The eye shows only that scene. Settings → Writing can hide the lines
+- A simpler sidebar: the + stands beside the number of chapters and words
 - The page of a scene has no more empty lines at its start and end
 - The export to Word and EPUB can leave out the titles of the chapters and the marks between the scenes
+- The number of words of the chapter, at the bottom of the window, opens its statistics
 - Copy a whole chapter: right-click it in the sidebar
 - A package for Linux, as an experiment: Ubuntu 24.04, Debian 13, Linux Mint 22 and later. It updates from the app, as on Windows
 

@@ -15,7 +15,7 @@ text = "Soazig has been deaf in her right ear since chapter 2. In chapter 4, you
 
 [[extra.scenes]]
 image = "write"
-alt = "The writing page, with the chapters and scenes of the book in a column on the left"
+alt = "The writing page, with the chapters of the book in a column on the left, and a short line for each scene beside the text"
 title = "A quiet page to write on"
 text = "Your chapters stay beside the text, and the tools stay small. Choose how wide the text runs, by day or by night. Press F11, and only your words are left."
 
