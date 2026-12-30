@@ -6,6 +6,7 @@
 - Earlier versions of a chapter: compare them with the text now, and bring one back
 - A version from an opinion shows what it changes in the manuscript before you accept it, and a long proposal opens in full before it can be accepted
 - A rewritten passage keeps the line endings of the file
+- Quieter tools around the page, and a selection in a color of its own. Text is easier to read in every theme and with your own accent color
 - Looking for a new version no longer blames the internet connection when GitHub has none to offer
 - Messages at the bottom of the window always leave by themselves, also after a click in the menu bar
 

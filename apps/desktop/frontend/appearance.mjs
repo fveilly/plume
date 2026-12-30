@@ -122,7 +122,7 @@ export function createAppearance(panel, refreshTypography, invoke) {
     root.style.setProperty("--writing-size", `${fontSize}px`);
     const customAccent = /^#[\da-f]{6}$/i.test(appearance.accent) ? appearance.accent : "";
     root.style.setProperty("--custom-accent", customAccent);
-    root.style.setProperty("--custom-accent-strong", customAccent ? "color-mix(in srgb, var(--accent) 45%, var(--ink))" : "");
+    root.style.setProperty("--custom-accent-strong", customAccent ? "color-mix(in srgb, var(--accent) 35%, light-dark(black, white))" : "");
     root.style.setProperty("--accent-button-ink", customAccent ? accentInk(customAccent) : "");
     for (const [key, [, property]] of Object.entries(fontFields)) {
       const name = appearance[key]?.trim();
