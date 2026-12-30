@@ -26,7 +26,7 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 *The author asks whether their new version of a passage is better. In it, Jeanne whispers in Soazig's right ear. The AI answers that Soazig has been deaf in that ear since chapter 2, and offers a corrected version.*
 
 > [!WARNING]
-> This is a first public version (0.2). It is used on real books, but formats can still change. Keep a copy of your book elsewhere.
+> Plume is young (version 0.2). It is used on real books, but formats can still change. Keep a copy of your book elsewhere.
 
 ## What it does
 

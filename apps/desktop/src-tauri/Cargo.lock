@@ -2422,7 +2422,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-context"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "narrative-core",
  "narrative-index",
@@ -2436,7 +2436,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "sha2",
@@ -2447,7 +2447,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-editor"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
@@ -2475,7 +2475,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-index"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "narrative-core",
  "narrative-project",
@@ -2489,7 +2489,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-project"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "narrative-core",
  "pulldown-cmark",
@@ -2505,7 +2505,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-providers"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "reqwest 0.12.28",
@@ -2522,7 +2522,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-translation"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "narrative-core",
  "narrative-project",
@@ -2535,7 +2535,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-workflows"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "narrative-context",
  "narrative-core",
@@ -3016,7 +3016,7 @@ dependencies = [
 
 [[package]]
 name = "plume-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "arboard",
  "chrono",

@@ -1,34 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-- Long books always save: the history of a book no longer reaches a size limit after many saves. The first save converts the project, and Plume 0.2.0 can no longer open it
+- Before you update: the first save converts a project, and Plume 0.2.0 can no longer open it. Update Plume on each of your computers, and keep a copy of your book
+- Long books always save: the history of a book no longer reaches a size limit after many saves
+- More room for the text: a lower header, tools with icons, and no more frames around the page. The menu opens from the icon at the top left or with F10, and Settings → General can bring the menu bar back
+- A column of chapters for long books, with the place of each chapter and the words of the book. Drag its edge to size it, or hide it
+- Choose how wide the text runs, from compact to the full page
 - Earlier versions of a chapter: compare them with the text now, and bring one back
-- A version from an opinion shows what it changes in the manuscript before you accept it, and a long proposal opens in full before it can be accepted
+- The assistant has its own prompt beside the text. It grows with your message, says when the message is about the selected text, and opens in Focus too
+- An empty conversation offers where to begin, and the chat stays where you read when an answer arrives
+- Reviews are easier to scan: the grade, a short judgment, then each recommendation to open
+- A version from an opinion shows what it changes in the manuscript before you accept it
+- Text is easier to read in every theme, and what is marked in it differs by shape and not only by color
 - A rewritten passage keeps the line endings of the file
-- The menu opens from an icon at the top left, or with F10, and leaves its line to the text. **Settings → General** can bring the menu bar back. The menus that open are dark with a dark theme
-- More room for the text: a lower header with the settings at hand, tools with icons, and no more frames around the page and the assistant
-- A column of chapters for long books: each chapter shows its place, and the book its chapters and words. One + adds a chapter, a scene or files. Drag the edge of the column to size it, or hide it with the button beside the logo
-- Quieter tools around the page, and a selection in a color of its own. Text is easier to read in every theme and with your own accent color
-- Choose how wide the text runs, from compact to the full page, with the button beside Focus or in the settings. The page beside its preview has a width of its own. Lines are wider than before at first and a little closer to each other, and the width follows the size of the text
-- What is marked in the text differs by shape and not only by color: a frame around a search match, a full line under the passage kept for the assistant, dots under a spelling, dashes under a remark
-- Marks and line numbers stay on their words in every width and text size, also at the end of a long chapter. Line numbers are small, grow a little with the text and stand on its lines
-- Reviews that are easier to scan in the chat: what was read, the grade, a short judgment, then the details and each recommendation to open
-- The chat stays where you read when an answer arrives. If you were at the end, a long answer shows from its first line
-- A link of the assistant into the text has a way back, and one that no longer works says why
-- The assistant holds its own prompt, and the page keeps its full height whatever you write there. The assistant no longer grows with a wide screen: drag its edge for another width, double-click for the automatic one. In windows under 1,500 pixels, the chapters make room for it
-- An empty conversation offers where to begin: review the chapter, check the consistency or discuss the manuscript. Nothing is sent before you say so
-- A dot on **Assisted** tells that an answer came while the assistant was out of sight
-- The button of the prompt takes the selected passage, as Ctrl+Space does
 - The same request can be sent again after you refuse or undo its change, and is about the passage selected now
-- The prompt opens in Focus too, from its button or with Ctrl+Space, and no longer ends Focus. In Write and Split it stands under the text and its line numbers instead of across the page, keeps the selected passage in sight, and Escape goes back to the text
-- A short message shares one line with its buttons. A longer one takes the full width above them, under the selection or the review it is about, and the end of the conversation stays in sight
-- The prompt of the assistant shows when your message is about the text selected in the manuscript. The × leaves the selection out, and Tab moves out of the prompt
-- A question about a recommendation goes to its review, also while a proposed change waits for your answer
-- A lower status bar that names the AI provider beside its model, and no longer says "saved" while the file has changed on the disk
-- With the high contrast of Windows, the marks for spelling, search and the kept passage stand under their words
-- Looking for a new version no longer blames the internet connection when GitHub has none to offer
-- Messages at the bottom of the window always leave by themselves, also after a click in the menu bar, and no longer cover the prompt of the assistant
+- The status bar names the AI provider and its model, and no longer says that a file is saved while it has changed on the disk
+- Messages at the bottom of the window always leave by themselves
 
 ## 0.2.0 (first public version)
 
