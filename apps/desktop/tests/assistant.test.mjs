@@ -581,7 +581,10 @@ test("summary requests name one chapter, the open one or the whole book", () => 
   assert.equal(assistantIntent("/summarize Basile"), "command_help");
 });
 
-test("any task under way shows its time, its tokens and what it reads in the book", async () => {
+test("any task under way shows its time, its tokens and what it reads in the book", async context => {
+  // With the real clock, a timer of one second can fire at 999 ms and show 0 s.
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"] });
+  const second = async () => { for (let step = 0; step < 10; step += 1) { await settle(); context.mock.timers.tick(100); } await settle(); };
   const work = Promise.withResolvers();
   let live = { sent_tokens: 1_000, reasoning_tokens: 0, output_tokens: 0, tools: [] };
   const { assistant, $, status } = assistantFixture({ run: () => work.promise, progressOf: async (id, project) => {
@@ -589,12 +592,12 @@ test("any task under way shows its time, its tokens and what it reads in the boo
     return live;
   } });
   assistant.route("/ask Who is Nora?");
-  await new Promise(done => setTimeout(done, 1_100));
+  await second();
   // Nothing received is not shown: some servers tell nothing while their model thinks.
   assert.match($("assistant-elapsed").textContent, /^1 s · ↑ 1.*k model-trial-tokens$/iu);
   assert.equal($("assistant-line").hidden, false);
   live = { sent_tokens: 3_000, reasoning_tokens: 40, output_tokens: 2, tools: [{ tool: "find_mentions", detail: "Nora" }] };
-  await new Promise(done => setTimeout(done, 1_000));
+  await second();
   assert.match($("assistant-elapsed").textContent, /↑ 3.*k · ↓ 42 model-trial-tokens$/iu);
   assert.match(status(), /research-progress · find_mentions « Nora »/u);
   work.resolve({ answer: "Reply", references: [], execution: {}, scope: {} });

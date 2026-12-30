@@ -67,12 +67,14 @@ test("the scenes are checked one after the other, as the book has them now", asy
   assert.match(card.textContent, /draft-check · checks-book\|draft-check-many/u);
 });
 
-test("the tokens are followed while a scene is checked, then those the provider counted stand", async () => {
+test("the tokens are followed while a scene is checked, then those the provider counted stand", async context => {
+  // With the real clock, a timer of one second can fire at 999 ms and show 0 s.
+  context.mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"] });
+  const second = async () => { for (let step = 0; step < 10; step += 1) { await settle(); context.mock.timers.tick(100); } await settle(); };
   let answer;
   const { check, card } = setup({ scenes: [scene("s1", "a")], answers: { run_editorial_review: () => new Promise(done => { answer = done; }) } });
   const run = check.open({ kind: "book" });
-  await new Promise(done => setTimeout(done, 1_100));
-  await settle();
+  await second();
   assert.match(card.textContent, /Chapter a · S1\|1 s · ↑ 10 · ↓ 320 model-trial-tokens/u);
   assert.equal(card.all("progress").length, 0);
   answer({ check: { problems: [] }, usage: { input_tokens: 9_120, output_tokens: 400 } });
