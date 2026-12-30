@@ -43,6 +43,11 @@ pub(super) fn levels(events: &[Event]) -> (Option<usize>, usize) {
     (opening, above)
 }
 
+/// Where the text starts once its title, when it has one, is left out.
+pub(super) fn after_title(events: &[Event], opening: Option<usize>) -> usize {
+    opening.map_or(0, |_| end_of(events, 0) + 1)
+}
+
 pub(super) fn notes(events: &[Event]) -> Notes {
     let mut notes = Notes::new();
     for (at, event) in events.iter().enumerate() {

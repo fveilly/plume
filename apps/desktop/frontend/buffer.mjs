@@ -21,12 +21,47 @@ function append(left, right) {
   return left.endsWith("\r") && right.startsWith("\n") ? `${left}\r${right}` : left + right;
 }
 
-export function insertFootnoteSource(source, offset, reference, definition) {
-  const at = rawOffset(source, offset);
+/** `end` is where the page ends, when text that it does not show follows. */
+export function insertFootnoteSource(source, offset, reference, definition, end = editorText(source).length) {
+  const [at, last] = [rawOffset(source, offset), rawOffset(source, end)];
   const ending = source.match(newline)?.at(-1) ?? "\n";
-  const referenced = source.slice(0, at) + reference + source.slice(at);
-  return append(referenced, definition.replaceAll("\n", ending));
+  const referenced = source.slice(0, at) + reference + source.slice(at, last);
+  return append(append(referenced, definition.replaceAll("\n", ending)), source.slice(last));
 }
+
+/** Where the title of a chapter stands: a first-level heading on its first line that holds text. */
+export function chapterTitle(source) {
+  const [, before, mark, title, after] = source.match(/^(\uFEFF?(?:[ \t]*(?:\r\n?|\n))*)( {0,3}#[ \t]+)([^\r\n]*)((?:(?:\r\n?|\n)[ \t]*(?=[\r\n]|$))*(?:\r\n?|\n)?)/u) ?? [];
+  const text = title?.replace(/(?:^|[ \t]+)#+[ \t]*$/u, "").trim();
+  return text ? { text, start: before.length, mark: mark.length, end: before.length + mark.length + title.length,
+    next: before.length + mark.length + title.length + after.length } : null;
+}
+
+/** The text of a chapter under another title, or without one. */
+export function withTitle(source, title) {
+  const { start, mark, end, next } = chapterTitle(source);
+  return title ? source.slice(0, start + mark) + title + source.slice(end) : source.slice(0, start) + source.slice(next);
+}
+
+/** What the page leaves out around a text: the title of the chapter, which the list of chapters
+    shows, and the empty lines around a scene. The file keeps them. The gaps are the lines that a
+    text needs once there is one. */
+export function pageFrame(source, { opens, isScene = false, isLast = true }) {
+  const text = editorText(source);
+  const title = opens ? chapterTitle(text) : null;
+  const start = title?.next ?? 0;
+  const empty = !text.slice(start).trim();
+  const lead = text.slice(0, start) + (isScene && !empty ? text.slice(start).match(/^(?:[ \t]*\n)*/u)[0] : "");
+  const rest = text.slice(lead.length);
+  const tail = isScene ? empty ? rest : rest.match(/(?:\n[ \t]*)*$/u)[0] : "";
+  return {
+    lead, shown: rest.slice(0, rest.length - tail.length), tail,
+    leadGap: title && empty ? lead.endsWith("\n\n") ? "" : lead.endsWith("\n") ? "\n" : "\n\n" : "",
+    tailGap: isScene && empty && !isLast && !tail.startsWith("\n\n") ? "\n\n" : "",
+  };
+}
+
+export const framed = ({ lead, leadGap, tail, tailGap }, shown) => lead + (shown && leadGap + shown + tailGap) + tail;
 
 export function updateSource(source, edited) {
   const previous = editorText(source);

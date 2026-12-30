@@ -22,6 +22,7 @@ h2, h3, h4, h5, h6 { margin: 2em 0 1em; font-size: 1.15em; }
 p { margin: 0; text-indent: 1.5em; }
 h1 + p, h2 + p, h3 + p, h4 + p, h5 + p, h6 + p, hr + p { text-indent: 0; }
 hr { width: 20%; margin: 1.5em auto; border: 0; border-top: 1px solid; }
+hr.blank { border-top-color: transparent; }
 blockquote { margin: 1em 1.5em; }
 ul, ol { margin: 1em 0; padding-left: 2em; }
 nav ol { list-style: none; }

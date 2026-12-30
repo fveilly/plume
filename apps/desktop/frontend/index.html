@@ -1130,6 +1130,7 @@
       <h2 id="rename-item-title">Rename</h2>
       <label><span id="rename-item-label"></span> <input id="rename-item-name" type="text" autofocus></label>
       <p id="rename-item-hint" class="muted" data-l10n="use-heading" hidden>Leave blank to use the scene’s heading or number.</p>
+      <label id="rename-item-printed"><span data-l10n="chapter-printed-title">Title in the exported book</span> <input id="rename-item-printed-title" type="text"></label>
       <p id="rename-item-error" role="alert" hidden></p>
       <div class="dialog-actions"><button type="button" class="button secondary" data-l10n="cancel">Cancel</button><button class="button primary" data-l10n="rename">Rename</button></div>
     </form>
@@ -1232,8 +1233,12 @@
   <dialog id="book-export" aria-labelledby="book-export-heading">
     <form>
       <h2 id="book-export-heading"></h2>
-      <label for="book-export-what" data-l10n="export-book-what">What to export</label>
-      <select id="book-export-what" autofocus></select>
+      <div id="book-export-choice">
+        <label for="book-export-what" data-l10n="export-book-what">What to export</label>
+        <select id="book-export-what"></select>
+      </div>
+      <label><input type="checkbox" id="book-export-titles"> <span data-l10n="export-chapter-titles">Chapter titles</span></label>
+      <label><input type="checkbox" id="book-export-marks"> <span data-l10n="export-scene-marks">Marks between the scenes (* * *)</span></label>
       <div class="dialog-actions">
         <button class="button secondary" id="book-export-cancel" type="button" data-l10n="cancel">Cancel</button>
         <button class="button primary" type="submit" data-l10n="export-book-submit">Export…</button>

@@ -60,7 +60,7 @@ export function createDiagnosticQueue(run, publish, fail, clock = {
   };
 }
 
-export function createDiagnostics({ $, element, button, editor, request, context, activate, approve, keep, close, setRevision, notify, hint }) {
+export function createDiagnostics({ $, element, button, editor, onPage, request, context, activate, approve, keep, close, setRevision, notify, hint }) {
   const node = id => $(`diagnostics-${id}`);
   const marks = node("marks"), popover = node("popover"), panel = node("panel");
   let scope = "chapter", active, inputs, issued, due = 0, analysis = "pending", revision = false;
@@ -289,8 +289,10 @@ export function createDiagnostics({ $, element, button, editor, request, context
         lastRectKey = rectKey;
         marks.dataset.layout = layout;
         visible = entries(active).filter(({ item }) => diagnosticVisible(item, revision));
-        geometry = measureEditor(editor, (_line, _height, selectionRects) => visible.slice(0, 750).flatMap(row =>
-          selectionRects(row.item.utf16.start, row.item.utf16.end).map(rect => ({ row, ...rect }))));
+        geometry = measureEditor(editor, (_line, _height, selectionRects) => visible.slice(0, 750).flatMap(row => {
+          const { start, end } = onPage(row.item.utf16);
+          return start < end ? selectionRects(start, end).map(rect => ({ row, ...rect })) : [];
+        }));
       }
       const body = marks.parentElement.getBoundingClientRect();
       const bounds = editor.getBoundingClientRect();

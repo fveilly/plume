@@ -11,7 +11,25 @@ use crate::{
     Editor, Error, Result, book_file::clean_name, chapter_file_error,
     editorial_review::chapter_name, latest,
 };
+use serde::Deserialize;
 use uuid::Uuid;
+
+/// What the author wants in the file beside the text.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct ExportOptions {
+    pub chapter_titles: bool,
+    /// The marks between two scenes. Without them, a blank space stands there.
+    pub scene_marks: bool,
+}
+
+impl Default for ExportOptions {
+    fn default() -> Self {
+        Self {
+            chapter_titles: true,
+            scene_marks: true,
+        }
+    }
+}
 
 /// The manuscript in one file.
 pub struct ExportedBook {
@@ -28,6 +46,7 @@ struct Manuscript {
     title: String,
     language: String,
     volumes: Vec<Volume>,
+    options: ExportOptions,
 }
 
 struct Volume {
@@ -65,16 +84,16 @@ impl Manuscript {
 impl Editor {
     /// Writes one book as a Word document, or the whole project without a choice.
     #[cfg(feature = "export-docx")]
-    pub fn export_docx(&self, book: Option<Uuid>) -> Result<ExportedBook> {
-        let own = self.manuscript(book)?;
-        let (bytes, images) = docx::write(&own.title, &own.language, &own.volumes);
+    pub fn export_docx(&self, book: Option<Uuid>, options: ExportOptions) -> Result<ExportedBook> {
+        let own = self.manuscript(book, options)?;
+        let (bytes, images) = docx::write(&own);
         Ok(own.exported("docx", bytes, images))
     }
 
     /// Writes one book as an EPUB, or the whole project without a choice.
     #[cfg(feature = "export-epub")]
-    pub fn export_epub(&self, book: Option<Uuid>) -> Result<ExportedBook> {
-        let own = self.manuscript(book)?;
+    pub fn export_epub(&self, book: Option<Uuid>, options: ExportOptions) -> Result<ExportedBook> {
+        let own = self.manuscript(book, options)?;
         let project = self.project().reopen()?;
         // Readers know a book by this, so that a new version takes the place of the old one.
         let id = book.unwrap_or(self.project_id());
@@ -86,7 +105,7 @@ impl Editor {
     }
 
     /// The current text of one book, or of the whole project without a choice.
-    fn manuscript(&self, book: Option<Uuid>) -> Result<Manuscript> {
+    fn manuscript(&self, book: Option<Uuid>, options: ExportOptions) -> Result<Manuscript> {
         let project = self.view(book)?;
         let settings = project.manuscript_settings();
         let title = book
@@ -131,6 +150,7 @@ impl Editor {
             title,
             language: settings.source_locale.as_str().to_owned(),
             volumes: volumes.into_iter().map(|(_, volume)| volume).collect(),
+            options,
         })
     }
 }

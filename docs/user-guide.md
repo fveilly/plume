@@ -47,9 +47,11 @@ Drag a chapter in the sidebar to change its place in the volume, or press **Alt+
 
 Right-click a scene or chapter in the sidebar to rename or delete it. Deleting a scene creates a chapter revision and keeps the previous text in its history. Deleting a chapter archives its Markdown file under `.narrative/archived-chapters` and keeps its revision history.
 
-Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title for the chapter tree and the editor. Edit the manuscript heading directly to change the printed text.
+Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title for the chapter tree and the editor.
 
-To take the whole text of a chapter to another program, right-click it and choose **Copy the chapter**. The text is copied as Markdown, with what you have just typed.
+When the file of a chapter opens with a title, such as `# The lamp`, the page does not show it, because the sidebar already names the chapter. The title stays in the file and goes into the exported book. **Rename** shows it under **Title in the exported book**, where you can change it or take it out. The page of a scene also leaves out the empty lines around it. The whole chapter shows them, with the marks between the scenes.
+
+To take the whole text of a chapter to another program, right-click it and choose **Copy the chapter**. The text is copied as Markdown, with its title and what you have just typed.
 
 ### Earlier versions of a chapter
 
@@ -146,11 +148,11 @@ Pages about the same person, place or object are joined. Plume asks only where s
 
 ### Export to Word
 
-**File → Export to Word…** writes a volume, or all of them, as one `.docx` file for a reader, an editor or a publisher. It has a title page, each chapter on a new page with its title as a heading, and page numbers. Italics, bold, scene breaks, footnotes, lists, tables and links are kept. Pictures are left out, and Plume says how many. The project does not change, and changes made in the Word file do not come back by themselves. [Word rules](design-notes.md#exporting-to-word)
+**File → Export to Word…** asks whether to include the titles of the chapters and the marks between the scenes, then writes a volume, or all of them, as one `.docx` file for a reader, an editor or a publisher. It has a title page, each chapter on a new page with its title as a heading, and page numbers. Italics, bold, scene breaks, footnotes, lists, tables and links are kept. Pictures are left out, and Plume says how many. The project does not change, and changes made in the Word file do not come back by themselves. [Word rules](design-notes.md#exporting-to-word)
 
 ### Export to EPUB
 
-**File → Export to EPUB…** writes a volume, or all of them, as one `.epub` file for an e-reader, a phone or a tablet. It has a title page, a table of contents, and each chapter on a new page. The reader chooses the font and the size. Footnotes stand after their chapter, and many readers show them in place. Pictures that a chapter links to come along when Plume finds them beside the chapters, up to 4 MB each, and it says how many it left out.
+**File → Export to EPUB…** asks the same, then writes a volume, or all of them, as one `.epub` file for an e-reader, a phone or a tablet. It has a title page, a table of contents, and each chapter on a new page. The reader chooses the font and the size. Footnotes stand after their chapter, and many readers show them in place. Pictures that a chapter links to come along when Plume finds them beside the chapters, up to 4 MB each, and it says how many it left out.
 
 The file has no cover and no author name yet. Export again after you change the book: most readers then put the new version in the place of the old one. [EPUB rules](design-notes.md#exporting-to-epub)
 

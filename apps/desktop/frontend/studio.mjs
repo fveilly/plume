@@ -1,4 +1,4 @@
-import { byteRangeText, draftChapterText, editingText, editorRange, editorText, insertFootnoteSource, updateSource } from "./buffer.mjs";
+import { byteRangeText, chapterTitle, draftChapterText, editingText, editorRange, editorText, framed, insertFootnoteSource, pageFrame, updateSource, withTitle } from "./buffer.mjs";
 import { createWorldbuilding } from "./worldbuilding.mjs";
 import { createFactInspector } from "./knowledge.mjs";
 import { createTimeline } from "./timeline.mjs";
@@ -104,7 +104,7 @@ const request = (action, data = {}, projectId = state.project?.project_id ?? nul
 
 const state = {
   starting: true,
-  project: null, chapter: null, sceneId: null, editScene: null, savedText: "", raw: "", workflow: null, workflows: [], view: "manuscript",
+  project: null, chapter: null, sceneId: null, editScene: null, savedText: "", raw: "", frame: pageFrame("", {}), workflow: null, workflows: [], view: "manuscript",
   blocks: new Set(), busy: false, saving: null, timer: null, composing: false, running: null,
   disk: null, diskGeneration: null,
   inspectorOpen: false, editorialReviewOpen: false, focusMode: false, editorMode: "write", saveLabel: "local-workspace",
@@ -116,6 +116,16 @@ const connectionNames = { mock: () => t("connection-mock"), llama_cpp: () => "ll
 const chapterId = () => state.chapter?.binding.document_id;
 const scene = () => state.chapter?.scenes.find((item) => item.id === state.sceneId);
 const dirty = () => state.chapter && state.raw !== state.savedText;
+
+// The page leaves out the title of the chapter and the empty lines around a scene. `state.raw` has
+// them, and every range that leaves this file counts from its start.
+const pageStart = () => state.frame.lead.length + (manuscript.value ? state.frame.leadGap.length : 0);
+const pageCaret = () => pageStart() + manuscript.selectionStart;
+const pageSelection = () => ({ start: pageCaret(), end: pageStart() + manuscript.selectionEnd });
+const onPage = ({ start, end }) => {
+  const place = offset => Math.min(Math.max(offset - pageStart(), 0), manuscript.value.length);
+  return { start: place(start), end: place(end) };
+};
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -554,13 +564,14 @@ let footnoteEdit;
 function stageInput() {
   const edit = pendingManuscriptEdit?.source === state.raw ? pendingManuscriptEdit : undefined;
   pendingManuscriptEdit = undefined;
-  if (state.raw === footnoteEdit?.before && manuscript.value === editorText(footnoteEdit.after)) {
+  const text = framed(state.frame, manuscript.value);
+  if (state.raw === footnoteEdit?.before && text === editorText(footnoteEdit.after)) {
     state.raw = footnoteEdit.after;
-  } else if (state.raw === footnoteEdit?.after && manuscript.value === editorText(footnoteEdit.before)) {
+  } else if (state.raw === footnoteEdit?.after && text === editorText(footnoteEdit.before)) {
     state.raw = footnoteEdit.before;
   } else {
     footnoteEdit = undefined;
-    state.raw = updateSource(state.raw, manuscript.value);
+    state.raw = updateSource(state.raw, text);
   }
   diagnosticHistory = null;
   diagnostics.sync();
@@ -601,7 +612,12 @@ function setChapter(chapter, editScene = null, preservePreview = false) {
   if (state.editScene) state.sceneId = state.editScene;
   state.savedText = chapter ? editingText(chapter, state.editScene) : "";
   state.raw = state.savedText;
-  manuscript.value = editorText(state.raw);
+  const { scenes = [] } = chapter ?? {};
+  state.frame = pageFrame(state.raw, {
+    opens: !state.editScene || scenes[0].id === state.editScene,
+    isScene: Boolean(state.editScene), isLast: scenes.at(-1)?.id === state.editScene,
+  });
+  manuscript.value = state.frame.shown;
   state.cursorPlaced = false;
   lineNumbers.refresh();
   manuscript.scrollTop = 0;
@@ -877,7 +893,7 @@ async function addFootnote() {
       showEditorHint(t("footnote-insert-hint"));
       return;
     }
-    footnoteEdit = { before: state.raw, after: insertFootnoteSource(state.raw, edit.from, reference, definition) };
+    footnoteEdit = { before: state.raw, after: insertFootnoteSource(state.raw, pageStart() + edit.from, reference, definition, pageStart() + value.length) };
     applyTextEdit(manuscript, edit);
     revealMatch(manuscript, edit);
   } catch (error) {
@@ -1418,14 +1434,14 @@ function cursorScene() {
   if (state.editScene || !scenes.length) return null;
   if (scenes.length === 1) return scenes[0].id;
   if (!state.cursorPlaced || state.editorMode === "preview") return null;
-  const caret = manuscript.selectionStart;
+  const caret = pageCaret();
   return scenes.find(scene => editorRange(state.chapter.text, scene.byte_range).end >= caret)?.id ?? scenes.at(-1).id;
 }
 
 function selectedPassage() {
   const { selectionStart: start, selectionEnd: end, value } = manuscript;
   const text = value.slice(start, end);
-  return text.trim() ? { source: state.raw, range: { start, end }, text } : null;
+  return text.trim() ? { source: state.raw, range: pageSelection(), text } : null;
 }
 
 function reviseSelectedPassage() {
@@ -1452,7 +1468,7 @@ function insertHere() {
   clearEditorHint();
   const { selectionStart: offset, value } = manuscript;
   rewrite.attachPassage({
-    source: state.raw, range: { start: offset, end: offset }, excerpt: insertionExcerpt(value, offset), insert: true,
+    source: state.raw, range: pageSelection(), excerpt: insertionExcerpt(value, offset), insert: true,
   });
 }
 
@@ -1496,7 +1512,7 @@ function previewPassage(passage, remeasure = false) {
   highlight.replaceChildren();
   $("rewrite-insertion-marker").hidden = true;
   if (passage && state.raw === passage.source && manuscript.clientHeight) {
-    const { start, end } = passage.range;
+    const { start, end } = onPage(passage.range);
     const { point, rects } = measureEditor(manuscript, (lineAt, _height, selectionRects) =>
       passage.insert ? { point: lineAt(start), rects: [] } : { rects: selectionRects(start, end) });
     const first = point ?? rects[0];
@@ -1533,7 +1549,8 @@ const rewrite = createRewrite({
   canRevisePassage: () => !state.busy && !state.composing && !rewrite.reviewing() && state.editorMode !== "preview" && Boolean(selectedPassage()),
   insertHere, canInsertHere, previewPassage,
   /** The prompt under the page can hide the passage it is about: its end, then its start, stay in sight. */
-  revealPassage({ range: { start, end } }) {
+  revealPassage({ range }) {
+    const { start, end } = onPage(range);
     revealMatch(manuscript, { start: Math.max(start, end - 1), end });
     revealMatch(manuscript, { start, end });
   },
@@ -1593,7 +1610,7 @@ const rewrite = createRewrite({
       if (target.kind === "selection") return selected;
       if (assistantIntent(text) !== "insert") return null;
       const offset = manuscript.selectionStart;
-      return { source: state.raw, range: { start: offset, end: offset }, excerpt: insertionExcerpt(manuscript.value, offset), insert: true };
+      return { source: state.raw, range: { start: pageCaret(), end: pageCaret() }, excerpt: insertionExcerpt(manuscript.value, offset), insert: true };
     },
   },
   context: () => {
@@ -1666,7 +1683,7 @@ const rewrite = createRewrite({
 const authoringRequest = (operation, values = {}) => request("authoring", { command: { operation, ...values } });
 const pinSelection = () => request("pin_range", {
   buffer: rangeBuffer(),
-  selection_utf16: { start: manuscript.selectionStart, end: manuscript.selectionEnd },
+  selection_utf16: pageSelection(),
 });
 const authoring = createAuthoring({
   dialog: $("authoring-session"),
@@ -1722,7 +1739,7 @@ const editRange = () => action(async () => {
     if (state.saving && !await state.saving) return;
     const pinned = await request("pin_range", {
       buffer: rangeBuffer(),
-      selection_utf16: { start: manuscript.selectionStart, end: manuscript.selectionEnd },
+      selection_utf16: pageSelection(),
     });
     const replacement = await replacementInput(pinned.selected_text);
     if (replacement === null || replacement === pinned.selected_text) return;
@@ -1850,7 +1867,7 @@ const extraction = createExtraction({
     renderWorkspace();
     render();
     await readWorkflows();
-    const range = editorRange(chapter.text, source.byte_range);
+    const range = onPage(editorRange(chapter.text, source.byte_range));
     manuscript.focus();
     manuscript.setSelectionRange(range.start, range.end);
   }),
@@ -2390,7 +2407,7 @@ const assistant = createAssistant({
     // With the whole chapter open its scene is rewritten in place; from
     // another scene, the one asked for opens first.
     if (elsewhere && state.editScene) await showChapter(chapterId(), scene);
-    const passage = range ? { source: state.raw, range, text: manuscript.value.slice(range.start, range.end) } : null;
+    const passage = range ? { source: state.raw, range, text: editorText(state.raw).slice(range.start, range.end) } : null;
     if (!rewrite.seedEditorialEdit(passage, instruction, rewrite.editorialDraft().prompt, binding, { scene: state.editScene ? null : scene })) {
       throw new Error(t("editorial-editing-busy"));
     }
@@ -2588,7 +2605,7 @@ async function createEventFromSelection() {
 async function openCharacterState() {
   const projectId = state.project?.project_id;
   const documentId = chapterId();
-  const caret = manuscript.selectionStart;
+  const caret = pageCaret();
   if (!projectId || !await saveDraft() || state.project?.project_id !== projectId || chapterId() !== documentId) return;
   const sceneId = state.editScene ?? state.chapter.scenes.find(scene => {
     const range = editorRange(state.chapter.text, scene.byte_range);
@@ -2655,8 +2672,9 @@ async function jumpToEditorialSource(source, acrossChapters = false) {
   if (!range) throw new Error(t("editorial-stale-reference"));
   if (state.editorMode === "preview") showEditorMode("write", false);
   manuscript.focus({ preventScroll: true });
-  manuscript.setSelectionRange(range.start, range.end);
-  revealMatch(manuscript, range);
+  const shown = onPage(range);
+  manuscript.setSelectionRange(shown.start, shown.end);
+  revealMatch(manuscript, shown);
 }
 
 function closeEditorialReview() {
@@ -2721,7 +2739,7 @@ function diagnosticContext() {
   const resolvedView = state.view === "manuscript" && chapter;
   let sceneNumber = Math.max(0, chapter?.scenes.findIndex(item => item.id === (state.editScene ?? state.sceneId)) ?? 0);
   if (chapter && state.diagnosticsOpen && !state.editScene && !dirty() && $("diagnostics-scope").value === "scene") {
-    const position = manuscript.selectionStart;
+    const position = pageCaret();
     const index = chapter.scenes.findIndex(item => editorRange(chapter.text, item.byte_range).end >= position);
     if (index >= 0) sceneNumber = index;
   }
@@ -2741,7 +2759,7 @@ function diagnosticBound(row) {
   return state.view === "manuscript" && !state.disk && !state.composing && !rewrite.reviewing()
     && evidenceMatches(state.chapter, row.report.binding) && state.editScene === row.report.scene_id
     && (row.text === null ? !dirty() : row.text === state.raw)
-    && diagnosticMatchesEditor(manuscript.value, row.item);
+    && diagnosticMatchesEditor(editorText(state.raw), row.item);
 }
 
 async function activateDiagnostic(row) {
@@ -2757,11 +2775,12 @@ async function activateDiagnostic(row) {
     }
     if (state.editorMode === "preview") showEditorMode("write", false);
     manuscript.focus({ preventScroll: true });
-    manuscript.setSelectionRange(row.item.utf16.start, row.item.utf16.end);
-    revealMatch(manuscript, row.item.utf16);
+    const range = onPage(row.item.utf16);
+    manuscript.setSelectionRange(range.start, range.end);
+    revealMatch(manuscript, range);
     result = measureEditor(manuscript, lineAt => {
       const bounds = manuscript.getBoundingClientRect();
-      const point = lineAt(row.item.utf16.start, row.item.utf16.end);
+      const point = lineAt(range.start, range.end);
       return { x: bounds.left + (point?.left ?? 0) - manuscript.scrollLeft,
         y: bounds.top + (point?.bottom ?? 0) - manuscript.scrollTop };
     });
@@ -2796,7 +2815,7 @@ function diagnosticDecision(row, operation) {
       setChapter(chapter, state.editScene, true);
       diagnosticHistory = { binding: chapter.binding, sceneId: state.editScene, command: "undo" };
       manuscript.scrollTop = top;
-      const caret = item.utf16.start + editorText(item.replacement).length;
+      const { start: caret } = onPage({ start: item.utf16.start + editorText(item.replacement).length, end: 0 });
       manuscript.setSelectionRange(caret, caret);
       render();
       saveStatus("saved", "stylist-repair-applied");
@@ -2842,7 +2861,7 @@ const diagnostics = createDiagnostics({
     const result = await diagnosticRequest(operation, values);
     if (operation === "save_preferences" && !values.document_id) spelling.reloadVocabulary();
     return result;
-  }, context: diagnosticContext,
+  }, context: diagnosticContext, onPage,
   activate: activateDiagnostic, approve: row => diagnosticDecision(row, "apply"), keep: row => diagnosticDecision(row, "keep"),
   setRevision: enabled => { state.diagnosticsRevision = enabled; diagnostics.mode(enabled); },
   notify, hint: showEditorHint,
@@ -2996,9 +3015,11 @@ const manageBooks = () => action(async () => { if (await canChangeBooks()) await
 const exportDialog = $("book-export");
 const exportChoice = $("book-export-what");
 let exportFormat = "docx";
+const exportOptions = { chapter_titles: $("book-export-titles"), scene_marks: $("book-export-marks") };
 /** Writes one volume, or everything without one, where the author says. */
 async function writeBook(book) {
-  const written = await invoke("export_book", { projectId: state.project.project_id, book, format: exportFormat });
+  const written = await invoke("export_book", { projectId: state.project.project_id, book, format: exportFormat,
+    options: Object.fromEntries(Object.entries(exportOptions).map(([name, box]) => [name, box.checked])) });
   if (!written) return;
   const images = written.images ? ` · ${t("export-book-images").replace("%count%", formatNumber(written.images))}` : "";
   showEditorHint(t("export-book-done").replace("%name%", () => written.name) + images);
@@ -3007,21 +3028,24 @@ const exportBook = format => action(async () => {
   if (!state.project) { notify(t("export-book-needs-project")); return; }
   if (state.composing || !await saveDraft()) return;
   exportFormat = format;
-  if (!isSaga(state.project)) { await writeBook(null); return; }
   $("book-export-heading").textContent = t(`export-${format}-title`);
   const option = (value, label) => {
     const node = element("option", label);
     node.value = value;
     return node;
   };
-  exportChoice.replaceChildren(...state.project.books.map(({ id, title: label }) => option(id, label)), option("", t("export-book-all")));
-  exportChoice.value = currentBook();
+  const saga = isSaga(state.project);
+  $("book-export-choice").hidden = !saga;
+  exportChoice.replaceChildren(...saga ? state.project.books.map(({ id, title: label }) => option(id, label)) : [], option("", t("export-book-all")));
+  exportChoice.value = saga ? currentBook() : "";
+  for (const [name, box] of Object.entries(exportOptions)) box.checked = localStorage.getItem(`plume.export.${name}`) !== "false";
   exportDialog.showModal();
 });
 $("book-export-cancel").addEventListener("click", () => exportDialog.close());
 exportDialog.querySelector("form").addEventListener("submit", event => {
   event.preventDefault();
   exportDialog.close();
+  for (const [name, box] of Object.entries(exportOptions)) localStorage.setItem(`plume.export.${name}`, box.checked);
   void action(() => writeBook(exportChoice.value || null));
 });
 
@@ -3296,6 +3320,7 @@ $("cancel-scene").addEventListener("click", () => sceneDialog.close());
 const renameDialog = $("rename-item");
 const renameForm = renameDialog.querySelector("form");
 const renameInput = $("rename-item-name");
+const printedTitle = $("rename-item-printed-title");
 let renameTarget;
 
 const openRename = (documentId = chapterId(), sceneId = null) => action(async () => {
@@ -3311,6 +3336,9 @@ const openRename = (documentId = chapterId(), sceneId = null) => action(async ()
   $("rename-item-title").textContent = t(target ? "rename-scene" : "rename-chapter");
   $("rename-item-label").textContent = t(target ? "scene-title" : "chapter-title");
   $("rename-item-hint").hidden = !target;
+  const printed = target ? null : chapterTitle(chapter.text);
+  printedTitle.value = printed?.text ?? "";
+  $("rename-item-printed").hidden = !printed;
   $("rename-item-error").hidden = true;
   renameDialog.showModal();
   renameInput.select();
@@ -3392,7 +3420,8 @@ const deleteManuscriptItem = (documentId, sceneId) => action(async () => {
 renameForm.addEventListener("submit", event => {
   event.preventDefault();
   void action(async () => {
-    const { chapter, target } = renameTarget;
+    const { target } = renameTarget;
+    let { chapter } = renameTarget;
     const name = renameInput.value.trim();
     const error = $("rename-item-error");
     const controls = [...renameForm.elements];
@@ -3400,7 +3429,15 @@ renameForm.addEventListener("submit", event => {
     error.hidden = true;
     try {
       if (!target && (!name || /^\.md$/i.test(name))) throw new Error(t("chapter-title-required"));
-      const { binding, file_name } = chapter;
+      const { file_name } = chapter;
+      const own = target ? null : chapterTitle(chapter.text);
+      const next = printedTitle.value.trim();
+      if (own && next !== own.text) {
+        // A name that is refused must not save the title a second time.
+        renameTarget.chapter = chapter = await request("save", { binding: chapter.binding, scene_id: null, text: withTitle(chapter.text, next) });
+        if (chapterId() === chapter.binding.document_id) setChapter(chapter, state.editScene);
+      }
+      const { binding } = chapter;
       const renamed = target ? await request("rename_scene", {
         binding, scene_id: target.id, previous: target.title, title: name || null,
       }) : await request("rename_chapter", {
@@ -3576,7 +3613,7 @@ $("disk-comparison-close").addEventListener("click", () => { if (!state.busy) di
 diskComparison.addEventListener("cancel", event => { if (state.busy) event.preventDefault(); });
 $("disk-copy-draft").addEventListener("click", () => {
   const copy = $("disk-draft-copy");
-  copy.value = manuscript.value;
+  copy.value = editorText(state.raw);
   copy.select();
   if (document.execCommand("copy")) showEditorHint(t("disk-copied-draft"));
   $("disk-copy-draft").focus();
@@ -3691,7 +3728,7 @@ manuscript.addEventListener("beforeinput", event => {
     pendingManuscriptEdit = undefined;
     return;
   }
-  pendingManuscriptEdit = { source: state.raw, start: manuscript.selectionStart, end: manuscript.selectionEnd, type: event.inputType };
+  pendingManuscriptEdit = { source: state.raw, ...pageSelection(), type: event.inputType };
 });
 manuscript.addEventListener("compositionstart", () => { pendingManuscriptEdit = undefined; state.composing = true; clearTimeout(state.timer); diagnostics.sync(); });
 manuscript.addEventListener("compositionend", () => { state.composing = false; stageInput(); spelling.sync(); });

@@ -3,8 +3,8 @@
 mod parts;
 
 use super::{
-    Volume,
-    markdown::{Notes, address, end_of, escape, levels, notes, parse},
+    ExportOptions, Manuscript,
+    markdown::{Notes, address, after_title, end_of, escape, levels, notes, parse},
     zip::zip,
 };
 use pulldown_cmark::{Event, Tag, TagEnd};
@@ -21,8 +21,12 @@ const BULLETS: usize = 1;
 const TEXT_STYLE: &str = "BodyText";
 
 /// Returns the document and how many pictures it leaves out.
-pub(super) fn write(title: &str, language: &str, volumes: &[Volume]) -> (Vec<u8>, usize) {
-    let mut writer = Writer::default();
+pub(super) fn write(book: &Manuscript) -> (Vec<u8>, usize) {
+    let (title, language, volumes) = (&*book.title, &*book.language, &book.volumes);
+    let mut writer = Writer {
+        options: book.options,
+        ..Writer::default()
+    };
     let mut body = paragraph("Title", title);
     let has_volumes = volumes.iter().any(|volume| volume.title.is_some());
     for volume in volumes {
@@ -78,6 +82,7 @@ fn paragraph(style: &str, text: &str) -> String {
 /// What the whole document shares.
 #[derive(Default)]
 struct Writer {
+    options: ExportOptions,
     /// The addresses of the links.
     links: Vec<String>,
     /// The level of each numbered list, and its first number.
@@ -93,10 +98,23 @@ impl Writer {
         let notes = notes(&events);
         let mut flow = Flow::new(self, &events, &notes);
         flow.heading_shift = (depth, above);
-        if opening.is_none() {
-            flow.out += &paragraph(&format!("Heading{}", depth + 1), name);
+        if flow.writer.options.chapter_titles {
+            if opening.is_none() {
+                flow.out += &paragraph(&format!("Heading{}", depth + 1), name);
+            }
+            flow.write(0..events.len());
+            return flow.out;
         }
-        flow.write(0..events.len());
+        flow.write(after_title(&events, opening)..events.len());
+        // The style of the title starts the page, so the first paragraph does it here.
+        let style = r#"<w:pPr><w:pStyle w:val=""#;
+        let first = flow.out.find(style).and_then(|at| {
+            let rest = at + style.len();
+            Some(rest + flow.out[rest..].find("/>")? + 2)
+        });
+        if let Some(at) = first {
+            flow.out.insert_str(at, "<w:pageBreakBefore/>");
+        }
         flow.out
     }
 }
@@ -281,7 +299,8 @@ impl<'a, 'b> Flow<'a, 'b> {
                 Event::HardBreak => self.line_break(),
                 Event::Rule => {
                     self.close();
-                    self.out += &paragraph("SceneBreak", "* * *");
+                    let is_marked = self.writer.options.scene_marks;
+                    self.out += &paragraph("SceneBreak", if is_marked { "* * *" } else { "" });
                 }
                 Event::TaskListMarker(is_done) => {
                     self.text(if *is_done { "☑ " } else { "☐ " }, false);

@@ -2,7 +2,7 @@
 
 use narrative_editor::{
     Editor,
-    book_export::ExportedBook,
+    book_export::{ExportOptions, ExportedBook},
     book_file::{BookFile, FileChapter, FileTarget},
 };
 use std::{fs, path::Path};
@@ -91,7 +91,7 @@ fn a_book_becomes_one_document() {
             ("03.md", "### Trois\n\nUn.\n"),
         ],
     );
-    let exported = editor.export_docx(None).unwrap();
+    let exported = editor.export_docx(None, ExportOptions::default()).unwrap();
     assert_eq!(exported.title, "Le phare");
     assert_eq!(exported.file_name, "Le phare.docx");
     assert_eq!((exported.chapters, exported.images), (3, 0));
@@ -118,7 +118,13 @@ fn a_book_becomes_one_document() {
     assert!(part(&exported, "word/styles.xml").contains(r#"<w:lang w:val="fr-FR""#));
     assert!(part(&exported, "docProps/core.xml").contains("<dc:title>Le phare</dc:title>"));
     // The same text gives the same file.
-    assert_eq!(editor.export_docx(None).unwrap().bytes, exported.bytes);
+    assert_eq!(
+        editor
+            .export_docx(None, ExportOptions::default())
+            .unwrap()
+            .bytes,
+        exported.bytes
+    );
 }
 
 #[test]
@@ -131,7 +137,7 @@ fn the_marks_of_the_text_become_those_of_word() {
         <br>\n\n- [x] fait\n";
     let scratch = tempfile::tempdir().unwrap();
     let editor = book(&scratch.path().join("Livre"), &[("01.md", text)]);
-    let exported = editor.export_docx(None).unwrap();
+    let exported = editor.export_docx(None, ExportOptions::default()).unwrap();
     assert_eq!(exported.images, 1);
     let xml = part(&exported, "word/document.xml");
     let found = paragraphs(&xml);
@@ -195,7 +201,7 @@ fn notes_stand_at_the_foot_of_the_page() {
             ("02.md", "# Deux\n\nIl[^a].\n\n[^a]: Autre.\n"),
         ],
     );
-    let exported = editor.export_docx(None).unwrap();
+    let exported = editor.export_docx(None, ExportOptions::default()).unwrap();
     let xml = part(&exported, "word/document.xml");
     expect(
         &xml,
@@ -242,11 +248,15 @@ fn a_saga_is_written_whole_or_by_volume() {
     let saga = editor.add_book("La mer", "Le quai").unwrap();
     let (one, two) = (saga.books[0].id, saga.books[1].id);
     // A volume without chapters is left out.
-    let whole = editor.export_docx(None).unwrap();
+    let whole = editor.export_docx(None, ExportOptions::default()).unwrap();
     assert_eq!((whole.title.as_str(), whole.chapters), ("Saga", 1));
-    assert!(editor.export_docx(Some(two)).is_err());
+    assert!(
+        editor
+            .export_docx(Some(two), ExportOptions::default())
+            .is_err()
+    );
     editor.import(Some(two), &[first]).unwrap();
-    let whole = editor.export_docx(None).unwrap();
+    let whole = editor.export_docx(None, ExportOptions::default()).unwrap();
     expect(
         &part(&whole, "word/document.xml"),
         &[
@@ -261,7 +271,9 @@ fn a_saga_is_written_whole_or_by_volume() {
             ("BodyText", "C."),
         ],
     );
-    let volume = editor.export_docx(Some(two)).unwrap();
+    let volume = editor
+        .export_docx(Some(two), ExportOptions::default())
+        .unwrap();
     assert_eq!((volume.title.as_str(), volume.chapters), ("La mer", 1));
     expect(
         &part(&volume, "word/document.xml"),
@@ -273,8 +285,18 @@ fn a_saga_is_written_whole_or_by_volume() {
     );
     // A chapter whose file is missing is not in the list, nor in the document.
     fs::remove_file(root.join("manuscript/Le quai/01.md")).unwrap();
-    assert!(editor.export_docx(Some(one)).is_err());
-    assert_eq!(editor.export_docx(None).unwrap().chapters, 1);
+    assert!(
+        editor
+            .export_docx(Some(one), ExportOptions::default())
+            .is_err()
+    );
+    assert_eq!(
+        editor
+            .export_docx(None, ExportOptions::default())
+            .unwrap()
+            .chapters,
+        1
+    );
 }
 
 #[test]
@@ -295,7 +317,7 @@ fn what_is_exported_comes_back() {
         .collect();
     let scratch = tempfile::tempdir().unwrap();
     let editor = book(&scratch.path().join("Le phare"), &files);
-    let exported = editor.export_docx(None).unwrap();
+    let exported = editor.export_docx(None, ExportOptions::default()).unwrap();
 
     let file = BookFile::read(exported.bytes).unwrap();
     let preview = serde_json::to_value(file.preview()).unwrap();
@@ -313,4 +335,35 @@ fn what_is_exported_comes_back() {
         let own = own.replace("[^2]", "[^1]").replace("[^3]", "[^1]");
         assert_eq!(&own, text);
     }
+}
+
+#[test]
+fn titles_and_scene_marks_can_stay_out() {
+    let root = tempfile::tempdir().unwrap();
+    let chapters = [
+        ("01-quai.md", "# Le quai\n\nIl pleut.\n\n***\n\nNuit.\n"),
+        ("02-mer.md", "Sans titre.\n"),
+    ];
+    let editor = book(&root.path().join("Le phare"), &chapters);
+    let options = ExportOptions {
+        chapter_titles: false,
+        scene_marks: false,
+    };
+    let exported = editor.export_docx(None, options).unwrap();
+    let document = part(&exported, "word/document.xml");
+    let own = paragraphs(&document);
+    let own: Vec<_> = own.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    assert_eq!(
+        own,
+        [
+            ("Title", "Le phare"),
+            ("BodyText", "Il pleut."),
+            ("SceneBreak", ""),
+            ("BodyText", "Nuit."),
+            ("BodyText", "Sans titre."),
+        ]
+    );
+    // Each chapter still starts a page, right where the format wants to read it.
+    let page = r#"<w:pStyle w:val="BodyText"/><w:pageBreakBefore/>"#;
+    assert_eq!(document.matches(page).count(), 2);
 }

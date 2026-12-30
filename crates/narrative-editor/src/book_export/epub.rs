@@ -3,8 +3,8 @@
 mod parts;
 
 use super::{
-    Chapter, Manuscript,
-    markdown::{Notes, address, end_of, escape, levels, notes, parse},
+    Chapter, ExportOptions, Manuscript,
+    markdown::{Notes, address, after_title, end_of, escape, levels, notes, parse},
     zip::zip,
 };
 use narrative_project::bitmap_type;
@@ -79,7 +79,7 @@ pub(super) fn write(
         for chapter in &volume.chapters {
             chapters += 1;
             saved_at = saved_at.max(chapter.saved_at_unix_ms);
-            let (title, body) = write_chapter(chapter, &mut images, &load);
+            let (title, body) = write_chapter(chapter, book.options, &mut images, &load);
             let page = Page {
                 file: format!("chapter-{chapters}.xhtml"),
                 title,
@@ -123,6 +123,7 @@ pub(super) fn write(
 /// Returns the title of the chapter and its page.
 fn write_chapter(
     chapter: &Chapter,
+    options: ExportOptions,
     images: &mut Images,
     load: &impl Fn(Uuid, &str) -> Option<Vec<u8>>,
 ) -> (String, String) {
@@ -146,10 +147,16 @@ fn write_chapter(
         title
     };
     let mut body = String::new();
-    if opening.is_none() {
+    if opening.is_none() && options.chapter_titles {
         body += &format!("<h1>{}</h1>\n", escape(title));
     }
+    let start = if options.chapter_titles {
+        0
+    } else {
+        after_title(&events, opening)
+    };
     let mut writer = Writer {
+        options,
         events: &events,
         notes: &notes,
         above,
@@ -157,7 +164,10 @@ fn write_chapter(
         images,
         load: &|link| load(chapter.id, link),
     };
-    html::push_html(&mut body, writer.write(0..events.len(), false).into_iter());
+    html::push_html(
+        &mut body,
+        writer.write(start..events.len(), false).into_iter(),
+    );
     let called = std::mem::take(&mut writer.called);
     if !called.is_empty() {
         body += "<section class=\"notes\" epub:type=\"footnotes\">\n";
@@ -192,6 +202,7 @@ fn clean(text: &str) -> String {
 }
 
 struct Writer<'a, 'b> {
+    options: ExportOptions,
     events: &'a [Event<'b>],
     notes: &'a Notes,
     /// How many levels of headings stand above those of the text.
@@ -233,6 +244,9 @@ impl<'b> Writer<'_, 'b> {
         while at < own.end {
             let events = self.events;
             match &events[at] {
+                Event::Rule if !self.options.scene_marks => {
+                    out.push(Event::Html("<hr class=\"blank\" />\n".into()));
+                }
                 Event::Start(Tag::Heading { level, .. }) => {
                     out.push(Event::Start(Tag::Heading {
                         level: self.level(*level),

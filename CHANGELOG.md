@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The title of a chapter no longer stands twice on the screen: the page starts with the text. The title stays in the file, and Rename changes it
+- The page of a scene has no more empty lines at its start and end
+- The export to Word and EPUB can leave out the titles of the chapters and the marks between the scenes
 - Copy a whole chapter: right-click it in the sidebar
 - A package for Linux, as an experiment: Ubuntu 24.04, Debian 13, Linux Mint 22 and later. It updates from the app, as on Windows
 

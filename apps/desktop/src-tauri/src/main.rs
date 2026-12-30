@@ -21,7 +21,7 @@ use narrative_editor::{
     EditorialTurn, ExtractionRequest, KnowledgeRequest, ManuscriptSettings, OpenAiPlan,
     PassageTurn, Prepare, RangeBuffer, RewriteRef, RewriteSelection, RewriteTurn, SpecialistTurn,
     StylistRequest, TrackSettings, TranslationRequest, Workspace, WorldbuildingRequest,
-    WorldbuildingSource,
+    WorldbuildingSource, book_export::ExportOptions,
 };
 use preferences::AiTask;
 use serde::{Deserialize, Serialize};
@@ -1610,11 +1610,16 @@ struct WrittenBook {
     not(any(feature = "export-docx", feature = "export-epub")),
     allow(unused_variables)
 )]
-fn write_book(editor: &Editor, book: Option<Uuid>, format: BookFormat) -> UiResult<WrittenBook> {
+fn write_book(
+    editor: &Editor,
+    book: Option<Uuid>,
+    format: BookFormat,
+    options: ExportOptions,
+) -> UiResult<WrittenBook> {
     match format {
         #[cfg(feature = "export-docx")]
         BookFormat::Docx => {
-            let exported = editor.export_docx(book).map_err(message)?;
+            let exported = editor.export_docx(book, options).map_err(message)?;
             Ok(WrittenBook {
                 name: exported.file_name,
                 bytes: exported.bytes,
@@ -1626,7 +1631,7 @@ fn write_book(editor: &Editor, book: Option<Uuid>, format: BookFormat) -> UiResu
         }
         #[cfg(feature = "export-epub")]
         BookFormat::Epub => {
-            let exported = editor.export_epub(book).map_err(message)?;
+            let exported = editor.export_epub(book, options).map_err(message)?;
             Ok(WrittenBook {
                 name: exported.file_name,
                 bytes: exported.bytes,
@@ -1649,11 +1654,12 @@ async fn export_book(
     project_id: Uuid,
     book: Option<Uuid>,
     format: BookFormat,
+    options: ExportOptions,
 ) -> UiResult<serde_json::Value> {
     tauri::async_runtime::spawn_blocking(move || {
         let editor = app.state::<Desktop>().current(Some(project_id))?;
         let labels = preferences::active_labels(&app);
-        let exported = write_book(&editor, book, format)?;
+        let exported = write_book(&editor, book, format, options)?;
         let Some(destination) = app
             .dialog()
             .file()

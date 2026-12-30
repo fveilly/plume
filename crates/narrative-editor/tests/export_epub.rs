@@ -2,7 +2,7 @@
 
 use narrative_editor::{
     Editor,
-    book_export::ExportedBook,
+    book_export::{ExportOptions, ExportedBook},
     book_file::{BookFile, FileChapter, FileTarget},
 };
 use std::{fs, path::Path};
@@ -83,7 +83,7 @@ fn a_book_becomes_one_page_for_each_chapter() {
             ),
         ],
     );
-    let exported = editor.export_epub(None).unwrap();
+    let exported = editor.export_epub(None, ExportOptions::default()).unwrap();
     assert_eq!(exported.title, "Le phare & moi");
     assert_eq!(exported.file_name, "Le phare & moi.epub");
     assert_eq!((exported.chapters, exported.images), (2, 0));
@@ -118,7 +118,13 @@ fn a_book_becomes_one_page_for_each_chapter() {
         assert!(package.contains(&format!(r#"href="{name}""#)), "{name}");
     }
     // The same text gives the same file.
-    assert_eq!(editor.export_epub(None).unwrap().bytes, exported.bytes);
+    assert_eq!(
+        editor
+            .export_epub(None, ExportOptions::default())
+            .unwrap()
+            .bytes,
+        exported.bytes
+    );
 }
 
 #[test]
@@ -129,7 +135,7 @@ fn the_marks_of_the_text_become_those_of_a_page() {
         <br>\n<b>\n\nDu <i>vent\n\n- [x] fait\n";
     let scratch = tempfile::tempdir().unwrap();
     let editor = book(&scratch.path().join("Livre"), &[("01.md", text)]);
-    let exported = editor.export_epub(None).unwrap();
+    let exported = editor.export_epub(None, ExportOptions::default()).unwrap();
     let expected = "<h1>Un</h1>\n<p><em><strong>très</strong></em>, <del>non</del>, <code>a&lt;b</code><br />\nFin.</p>\n\
         <blockquote>\n<p>Une lettre.</p>\n</blockquote>\n<ol start=\"3\">\n<li>trois</li>\n<li>quatre</li>\n</ol>\n\
         <pre><code>a  b\n</code></pre>\n\
@@ -145,7 +151,7 @@ fn notes_stand_after_the_chapter_and_lead_back() {
         [^a]: Une *note*.\n\n    Suite.\n\n[^b]: - Liste[^a].\n\n[^c]: Fin.\n\n[^d]: Oubliée.\n";
     let scratch = tempfile::tempdir().unwrap();
     let editor = book(&scratch.path().join("Livre"), &[("01.md", text)]);
-    let exported = editor.export_epub(None).unwrap();
+    let exported = editor.export_epub(None, ExportOptions::default()).unwrap();
     let page = body(&exported, "EPUB/chapter-1.xhtml");
     let (text, notes) = page.split_once("<section").unwrap();
     let call = |number, id: &str| {
@@ -207,7 +213,7 @@ fn pictures_beside_the_chapters_come_along() {
     for name in ["le phare.png", "copie.png"] {
         fs::write(root.join("manuscript/images").join(name), PIXEL).unwrap();
     }
-    let exported = editor.export_epub(None).unwrap();
+    let exported = editor.export_epub(None, ExportOptions::default()).unwrap();
     assert_eq!(exported.images, 3);
     assert_eq!(
         body(&exported, "EPUB/chapter-1.xhtml")
@@ -242,10 +248,14 @@ fn a_saga_is_written_whole_or_by_volume() {
     fs::write(&third, "# Trois\n\n![](mer.png)\n").unwrap();
     let saga = editor.add_book("La mer", "Le quai").unwrap();
     let two = saga.books[1].id;
-    assert!(editor.export_epub(Some(two)).is_err());
+    assert!(
+        editor
+            .export_epub(Some(two), ExportOptions::default())
+            .is_err()
+    );
     editor.import(Some(two), &[third]).unwrap();
     fs::write(root.join("manuscript/La mer/mer.png"), PIXEL).unwrap();
-    let whole = editor.export_epub(None).unwrap();
+    let whole = editor.export_epub(None, ExportOptions::default()).unwrap();
     assert_eq!(
         (whole.title.as_str(), whole.chapters, whole.images),
         ("Saga", 3, 0)
@@ -258,7 +268,9 @@ fn a_saga_is_written_whole_or_by_volume() {
     let old = part(&whole, "EPUB/contents.ncx");
     assert_eq!(old.matches("<navPoint").count(), 5);
     assert_eq!(old.matches("</navPoint>").count(), 5);
-    let volume = editor.export_epub(Some(two)).unwrap();
+    let volume = editor
+        .export_epub(Some(two), ExportOptions::default())
+        .unwrap();
     assert_eq!(
         (volume.title.as_str(), volume.chapters, volume.images),
         ("La mer", 1, 0)
@@ -284,7 +296,7 @@ fn what_is_exported_comes_back() {
         .collect();
     let scratch = tempfile::tempdir().unwrap();
     let editor = book(&scratch.path().join("Le phare"), &files);
-    let exported = editor.export_epub(None).unwrap();
+    let exported = editor.export_epub(None, ExportOptions::default()).unwrap();
 
     let file = BookFile::read(exported.bytes).unwrap();
     let preview = serde_json::to_value(file.preview()).unwrap();
@@ -302,4 +314,30 @@ fn what_is_exported_comes_back() {
         let own = own.replace("[^2]", "[^1]").replace("[^3]", "[^1]");
         assert_eq!(&own, text);
     }
+}
+
+#[test]
+fn titles_and_scene_marks_can_stay_out() {
+    let root = tempfile::tempdir().unwrap();
+    let chapters = [
+        ("01-quai.md", "# Le quai\n\nIl pleut.\n\n***\n\nNuit.\n"),
+        ("02-mer.md", "Sans titre.\n"),
+    ];
+    let editor = book(&root.path().join("Le phare"), &chapters);
+    let options = ExportOptions {
+        chapter_titles: false,
+        scene_marks: false,
+    };
+    let exported = editor.export_epub(None, options).unwrap();
+    assert_eq!(
+        body(&exported, "EPUB/chapter-1.xhtml"),
+        "<p>Il pleut.</p>\n<hr class=\"blank\" />\n<p>Nuit.</p>"
+    );
+    assert_eq!(
+        body(&exported, "EPUB/chapter-2.xhtml"),
+        "<p>Sans titre.</p>"
+    );
+    // The table of contents still names them.
+    let contents = part(&exported, "EPUB/contents.xhtml");
+    assert!(contents.contains(">Le quai</a>") && contents.contains(">Mer</a>"));
 }
