@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (first public version)
 
 - Export to EPUB, for e-readers, with the pictures of the chapters
 - Updates in the app: Plume can tell you about a new version, and installs it when you click
 - Scroll bars show only in the area under the mouse
 
-## 0.1.0 (first public version)
+## 0.1.0 (not published)
 
 - Editor for chapters and scenes in Markdown, with saved versions, preview, statistics and themes
 - Local checks of spelling, repetitions and typography
