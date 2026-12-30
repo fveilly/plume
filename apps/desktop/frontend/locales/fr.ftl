@@ -249,6 +249,7 @@ inspector = Inspecteur
 editorial-inspector = Inspecteur éditorial
 focus = Concentration
 focus-mode = Mode concentration
+focus-leave = Quitter le mode concentration
 focus-show-workspaces = Garder les onglets des espaces de travail hors mode Assisté
 focus-show-chapters = Garder la navigation des chapitres et des scènes hors mode Assisté
 focus-show-modes = Garder les boutons de mode d’affichage

@@ -249,6 +249,7 @@ inspector = Inspector
 editorial-inspector = Editorial inspector
 focus = Focus
 focus-mode = Focus mode
+focus-leave = Leave focus mode
 focus-show-workspaces = Keep workspace tabs visible outside Assisted
 focus-show-chapters = Keep chapter and scene navigation visible outside Assisted
 focus-show-modes = Keep editor display controls visible

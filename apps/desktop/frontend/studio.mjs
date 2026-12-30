@@ -702,9 +702,6 @@ function renderTree() {
   if (group) (group.querySelector(`[data-scene-id="${sceneFocused}"]`) ?? group.querySelector(".chapter-button")).focus({ preventScroll: true });
 }
 
-const addSceneLabel = file => t("add-scene-to").replace("%title%", () => title(file));
-const plusIcon = () => $("chapter-add").firstElementChild.cloneNode(true);
-
 function renderChapters(list, chapters) {
   for (const chapter of chapters) {
     const active = chapter.document_id === chapterId();
@@ -718,14 +715,7 @@ function renderChapters(list, chapters) {
     entry.addEventListener("click", () => action(async () => {
       if ((!active || state.editScene) && await saveDraft()) await showChapter(chapter.document_id);
     }));
-    const add = element("button", undefined, "library-add");
-    add.type = "button";
-    add.title = add.ariaLabel = addSceneLabel(chapter.file_name);
-    add.append(plusIcon());
-    add.addEventListener("click", () => newScene(chapter.document_id, null));
-    const row = element("div", undefined, "chapter-row");
-    row.append(entry, add);
-    group.append(row);
+    group.append(entry);
     if (active) {
       const scenes = element("div", undefined, "scene-list");
       state.chapter.scenes.forEach((entry, index) => {
@@ -811,7 +801,7 @@ function renderManuscriptLayout() {
   bookCheck.follow();
   $("manuscript-view").classList.toggle("inspector-open", inspector || diagnosticsVisible || people);
   $("toggle-focus").setAttribute("aria-pressed", String(state.focusMode));
-  $("toggle-focus").title = `${t("focus-mode")} (F11)`;
+  $("toggle-focus").title = `${t(state.focusMode ? "focus-leave" : "focus-mode")} (F11)`;
   $("editor-modes").hidden = focus && !settings.focus_show_modes;
   lineNumbers.setEnabled(settings.show_line_numbers && (!focus || settings.focus_show_line_numbers));
   spelling.sync();
@@ -3793,7 +3783,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     return [
       command("new-chapter", newChapter),
       ...open ? [{
-        label: addSceneLabel(open.file_name), disabled: state.busy || !open.layout_resolved,
+        label: t("add-scene-to").replace("%title%", () => title(open.file_name)), disabled: state.busy || !open.layout_resolved,
         // Another chapter can open while the menu is shown.
         run: () => newScene(open.binding.document_id, open.binding.document_id === chapterId() ? undefined : null),
       }] : [],
@@ -3868,8 +3858,7 @@ createChapterDrag({
 $("chapter-tree").addEventListener("keydown", event => {
   if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
     const rows = [...$("chapter-tree").querySelectorAll(".chapter-button, .scene-button")];
-    const from = event.target.closest(".chapter-row")?.querySelector(".chapter-button") ?? event.target;
-    const row = rowAfter(rows, from, event.key);
+    const row = rowAfter(rows, event.target, event.key);
     if (!row) return;
     event.preventDefault();
     row.focus();

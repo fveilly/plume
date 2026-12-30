@@ -413,17 +413,12 @@ h1, h2, h3, p { margin: 0; }
 #books-import [data-part="status"]:empty { display: none; }
 #books-import [data-part="error"] { color: var(--accent-strong); }
 .chapter-button, .scene-button { background: none; border: 1px solid transparent; width: 100%; border-radius: 6px; text-align: left; min-width: 0; }
-.chapter-row { position: relative; }
 .chapter-button { height: 38px; padding: 0 8px; display: flex; align-items: center; gap: 13px; font-weight: 500; font-size: 13.5px; }
 /* The place in the book, which follows a chapter while it is dragged. */
 .chapter-button::before { content: counter(chapter, decimal-leading-zero); flex: none; min-width: 20px; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
 .chapter-button[aria-expanded="true"] { background: var(--selected); font-weight: 650; }
-.chapter-row:hover .chapter-button:not([aria-expanded="true"]), .scene-button:hover { background: var(--hover); }
+.chapter-button:not([aria-expanded="true"]):hover, .scene-button:hover { background: var(--hover); }
 .chapter-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chapter-row > .library-add { position: absolute; inset: 5px 5px auto auto; visibility: hidden; }
-.chapter-row:is(:hover, :focus-within) > .library-add, .chapter-button[aria-expanded="true"] + .library-add { visibility: visible; }
-.chapter-row:is(:hover, :focus-within) > .chapter-button, .chapter-button[aria-expanded="true"] { padding-right: 37px; }
-.is-ordering .chapter-row > .library-add { visibility: hidden; }
 .scene-list { margin: 3px 0 7px 27px; padding-left: 8px; border-left: 1px solid var(--line); }
 .scene-button { display: block; height: 32px; padding: 0 9px; overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .scene-button[aria-current="location"] { color: var(--accent-strong); font-weight: 650; background: var(--accent-soft); }
@@ -738,7 +733,8 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 /* The tools of the editor are quiet: only the one in use is tinted. */
 :where(.editor-bar, .rewrite-review-bar, .format-toolbar, .find-bar) .button.secondary { border-color: transparent; font-weight: 500; }
 .editor-modes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 650; }
-.editor-bar :is(#toggle-focus[aria-pressed="true"], [aria-expanded="true"]) { background: var(--selected); color: var(--ink); }
+#toggle-focus[aria-pressed="true"] .focus-enter, #toggle-focus:not([aria-pressed="true"]) .focus-leave { display: none; }
+.editor-bar [aria-expanded="true"] { background: var(--selected); color: var(--ink); }
 .format-toolbar { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
 .format-toolbar button { min-width: 34px; }
 .format-toolbar select { width: auto; max-width: 100%; min-height: 30px; font-size: 12px; }
