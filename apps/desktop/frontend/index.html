@@ -11,30 +11,33 @@
 </head>
 <body>
   <header class="topbar" id="workspace-header" hidden>
-    <span class="topbar-brand" role="img" aria-label="Plume"></span>
+    <div class="topbar-start">
+      <button id="toggle-library" class="topbar-button" type="button" aria-expanded="true" aria-controls="chapter-library" data-l10n-label="chapter-navigation"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9 4.5v15"/></svg></button>
+      <span class="topbar-brand" role="img" aria-label="Plume"></span>
+    </div>
     <nav class="workspaces" aria-label="Workspaces" data-l10n-label="workspaces">
       <button id="open-manuscript-view" type="button" aria-pressed="true" aria-controls="manuscript-view" data-l10n="manuscript">Manuscript</button>
       <button id="open-worldbuilding-view" type="button" aria-pressed="false" aria-controls="worldbuilding-view" data-l10n="story-bible" disabled>Story Bible</button>
       <button id="open-translation-view" type="button" aria-pressed="false" aria-controls="translation-view" data-l10n="translation" disabled>Translation</button>
     </nav>
-    <button id="open-settings" class="topbar-settings" type="button" title="Settings" aria-label="Settings" data-l10n-title="settings-menu" data-l10n-label="settings-menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2 .2 2 3.5-1 1.8v3l1 1.8-2 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3.5 1-1.8v-3L3 8.7l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="open-settings" class="topbar-button" type="button" title="Settings" aria-label="Settings" data-l10n-title="settings-menu" data-l10n-label="settings-menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2 .2 2 3.5-1 1.8v3l1 1.8-2 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3.5 1-1.8v-3L3 8.7l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </header>
   <main class="workspace" id="manuscript-view">
     <aside class="library" id="chapter-library" aria-label="Manuscript navigation" hidden data-l10n-label="library-navigation">
       <div class="library-project">
         <h1 id="project-name"></h1>
-        <p id="project-details" class="muted"></p>
         <button id="book-menu" class="book-menu" type="button" aria-haspopup="menu" aria-controls="editor-context-menu" aria-expanded="false" hidden>
           <span id="book-menu-title"></span>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
+        <p id="project-details" class="muted"></p>
+      </div>
+      <div class="library-heading">
+        <h2 data-l10n="manuscript">Manuscript</h2>
+        <button id="chapter-add" class="library-add" type="button" title="Add to the manuscript" aria-label="Add to the manuscript" aria-haspopup="menu" aria-controls="editor-context-menu" aria-expanded="false" data-l10n-title="chapter-add" data-l10n-label="chapter-add"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <nav id="chapter-tree" aria-label="Chapters and scenes" data-l10n-label="chapter-navigation"></nav>
-      <div class="library-actions" id="library-actions" hidden>
-        <button id="new-chapter" class="button secondary" data-l10n="new-chapter">New chapter…</button>
-        <button id="new-scene" class="button secondary" data-l10n="new-scene">Add scene…</button>
-        <button id="import-chapters" class="button secondary" type="button" data-l10n="import-files">Import</button>
-      </div>
+      <div id="chapter-divider" role="separator" aria-orientation="vertical" aria-controls="chapter-library" tabindex="0" data-l10n-label="chapters-resize"></div>
     </aside>
     <section class="writing" aria-label="Markdown editor" data-l10n-label="markdown-editor">
       <div class="editor-empty" id="editor-empty" hidden>

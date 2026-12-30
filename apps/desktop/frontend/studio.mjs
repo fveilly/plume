@@ -45,7 +45,8 @@ import { createBooksWindow } from "./books-window.mjs";
 import { createVersionsWindow } from "./versions.mjs";
 import { replyTime } from "./history-days.mjs";
 import { createBookFileImport } from "./book-file-import.mjs";
-import { chapterAfter, createChapterDrag } from "./chapter-order.mjs";
+import { createChapterColumn } from "./chapter-column.mjs";
+import { chapterAfter, createChapterDrag, rowAfter } from "./chapter-order.mjs";
 import { bookOf, chaptersOf, isSaga, openBook, placeTitle, shortName, storyBooks } from "./books.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -332,6 +333,7 @@ function renderStatus() {
   const delta = draftChapterWords === undefined || !activeInBook ? 0
     : draftChapterWords - state.chapter.statistics.words;
   $("book-word-count").textContent = bookWords === null ? "…" : formatNumber(bookWords + delta);
+  renderBookCounts(delta);
   $("scene-warning").hidden = state.view !== "manuscript" || state.chapter?.layout_resolved !== false;
   const removed = state.disk?.chapter === null;
   const diskMessage = state.disk && t(state.disk.unavailable
@@ -341,6 +343,16 @@ function renderStatus() {
   if ($("disk-change-message").textContent !== (diskMessage || "")) $("disk-change-message").textContent = diskMessage || "";
   $("compare-disk").hidden = !state.disk || Boolean(state.disk.unavailable);
   $("compare-disk").textContent = t(removed ? "disk-review-draft" : "disk-compare");
+}
+
+const countOf = (count, one, several) => `${formatNumber(count)} ${t(count === 1 ? one : several).toLowerCase()}`;
+
+/** The chapters and the words of the open book, `delta` being the words not saved yet. */
+function renderBookCounts(delta = 0) {
+  $("project-details").textContent = state.project ? [
+    countOf(chaptersOf(state.project, currentBook()).length, "chapter", "chapters"),
+    ...bookWords === null ? [] : [`${formatNumber(bookWords + delta)} ${t("word-unit")}`],
+  ].join(" · ") : "";
 }
 
 function updateBookChapter(chapter) {
@@ -418,7 +430,7 @@ function updateWordCount() {
 }
 
 function updateControls() {
-  for (const id of ["empty-action", "empty-alternative", "book-menu", "open-settings", "welcome-settings", "welcome-about", "import-chapters", "new-chapter", "workflow-list", "task", "budget", "toggle-focus"]) {
+  for (const id of ["empty-action", "empty-alternative", "book-menu", "open-settings", "welcome-settings", "welcome-about", "chapter-add", "workflow-list", "task", "budget", "toggle-focus"]) {
     $(id).disabled = state.busy;
   }
   for (const control of document.querySelectorAll("#chapter-tree button, #block-list input, .inspector-actions button")) {
@@ -432,7 +444,6 @@ function updateControls() {
   $("open-manuscript-view").disabled = state.busy;
   $("open-worldbuilding-view").disabled = state.busy || !state.project;
   $("open-translation-view").disabled = state.busy || !state.project;
-  $("new-scene").disabled = state.busy || !state.chapter?.layout_resolved;
   $("open-statistics").disabled = state.busy;
   $("compare-disk").disabled = state.busy || state.composing;
   for (const control of $("format-toolbar").querySelectorAll("button, select")) control.disabled = state.busy || !state.chapter?.layout_resolved;
@@ -662,16 +673,11 @@ function showScene(id) {
 
 function renderManuscriptSettings() {
   $("project-name").textContent = state.project?.name ?? "";
-  const count = state.project?.chapters.length ?? 0;
   const source = state.project?.source_locale;
-  const books = state.project?.books?.length;
-  const saga = isSaga(state.project);
-  $("book-menu").hidden = !saga;
+  $("book-menu").hidden = !isSaga(state.project);
   $("book-menu-title").textContent = bookTitle(currentBook());
   $("book-menu").title = bookTitle(currentBook());
-  $("project-details").textContent = state.project
-    ? `${saga ? `${formatNumber(books)} ${t("volumes").toLowerCase()} · ` : ""}${formatNumber(count)} ${t(count === 1 ? "chapter" : "chapters").toLowerCase()}`
-    : "";
+  renderBookCounts();
   const statusLanguage = $("status-manuscript-language");
   statusLanguage.hidden = !source;
   statusLanguage.textContent = source ? languageName(source) : "";
@@ -682,7 +688,6 @@ function renderManuscriptSettings() {
 
 function renderTree() {
   renderManuscriptSettings();
-  $("library-actions").hidden = !state.project;
   const list = $("chapter-tree");
   const focused = list.contains(document.activeElement) ? document.activeElement : null;
   const chapterFocused = focused?.closest("[data-document-id]")?.dataset.documentId;
@@ -697,20 +702,30 @@ function renderTree() {
   if (group) (group.querySelector(`[data-scene-id="${sceneFocused}"]`) ?? group.querySelector(".chapter-button")).focus({ preventScroll: true });
 }
 
+const addSceneLabel = file => t("add-scene-to").replace("%title%", () => title(file));
+const plusIcon = () => $("chapter-add").firstElementChild.cloneNode(true);
+
 function renderChapters(list, chapters) {
   for (const chapter of chapters) {
     const active = chapter.document_id === chapterId();
     const group = element("div", undefined, "chapter-group");
     group.dataset.documentId = chapter.document_id;
     const entry = element("button", undefined, "chapter-button");
-    entry.append(element("span", title(chapter.file_name)), element("small", String(active ? state.chapter.scenes.length : chapter.scene_count)));
+    entry.append(element("span", title(chapter.file_name)));
     entry.setAttribute("aria-expanded", String(active));
     if (active && !state.editScene) entry.setAttribute("aria-current", "page");
-    entry.title = shortName(chapter.file_name);
+    entry.title = `${shortName(chapter.file_name)}\n${countOf(active ? state.chapter.scenes.length : chapter.scene_count, "scene", "scenes")}`;
     entry.addEventListener("click", () => action(async () => {
       if ((!active || state.editScene) && await saveDraft()) await showChapter(chapter.document_id);
     }));
-    group.append(entry);
+    const add = element("button", undefined, "library-add");
+    add.type = "button";
+    add.title = add.ariaLabel = addSceneLabel(chapter.file_name);
+    add.append(plusIcon());
+    add.addEventListener("click", () => newScene(chapter.document_id, null));
+    const row = element("div", undefined, "chapter-row");
+    row.append(entry, add);
+    group.append(row);
     if (active) {
       const scenes = element("div", undefined, "scene-list");
       state.chapter.scenes.forEach((entry, index) => {
@@ -768,6 +783,9 @@ function renderWorkspaceChrome() {
   const focus = focusLayoutActive();
   const settings = preferences.current();
   $("workspace-header").hidden = !state.project || (focus && (assistedEditorActive() || !settings.focus_show_workspaces));
+  $("toggle-library").hidden = state.view !== "manuscript";
+  $("toggle-library").setAttribute("aria-expanded", String(!chapterColumn.isHidden()));
+  $("toggle-library").title = t(chapterColumn.isHidden() ? "chapters-show" : "chapters-hide");
   const status = $("workspace-status");
   status.hidden = !state.project;
   status.classList.toggle("focus-hide-status", focus && !settings.focus_show_status);
@@ -782,7 +800,7 @@ function renderManuscriptLayout() {
   const people = Boolean(state.chapter) && state.peopleOpen && !focus && !diagnosticsVisible && !inspector;
   const assistantVisible = assistedEditorActive() && !inspector && !diagnosticsVisible && !people;
   renderWorkspaceChrome();
-  $("chapter-library").hidden = !state.project || (focus && (assistedEditorActive() || !settings.focus_show_chapters));
+  $("chapter-library").hidden = !state.project || chapterColumn.isHidden() || (focus && (assistedEditorActive() || !settings.focus_show_chapters));
   $("editorial-inspector").hidden = !inspector;
   document.querySelector('[data-mode="assisted"]').hidden = !assisted();
   $("editor-frame").classList.toggle("assisted-layout", assistantVisible);
@@ -2597,6 +2615,12 @@ $("editorial-review-panel").addEventListener("close", () => {
   state.editorialReviewOpen = false;
 });
 
+const chapterColumn = createChapterColumn({
+  workspace: $("manuscript-view"), column: $("chapter-library"), handle: $("chapter-divider"), storage: localStorage,
+  changed: renderManuscriptLayout,
+});
+$("toggle-library").addEventListener("click", chapterColumn.toggle);
+
 const divider = $("assistant-divider");
 const frame = $("editor-frame");
 let assistantWidth = Number(localStorage.getItem("plume.assistant-width")) || 40;
@@ -3371,11 +3395,8 @@ const openStatistics = (documentId = chapterId(), sceneId = state.editScene, boo
   manuscriptStatistics.open(state.project, counts, documentId, sceneId, book);
 });
 
-$("new-chapter").addEventListener("click", newChapter);
-$("new-scene").addEventListener("click", () => newScene());
-$("book-menu").addEventListener("click", event => contextMenu.openFrom(event.currentTarget));
+for (const id of ["book-menu", "chapter-add"]) $(id).addEventListener("click", event => contextMenu.openFrom(event.currentTarget));
 $("open-statistics").addEventListener("click", () => openStatistics(null, null));
-$("import-chapters").addEventListener("click", importFiles);
 $("empty-action").addEventListener("click", () => state.project ? newChapter() : newProject());
 $("empty-alternative").addEventListener("click", () => state.project ? importFiles() : openProject());
 $("welcome-settings").addEventListener("click", () => dispatchMenu("settings"));
@@ -3767,6 +3788,18 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
       command("manage-books", manageBooks),
     ];
   }
+  if (target.closest("#chapter-add")) {
+    const open = state.chapter;
+    return [
+      command("new-chapter", newChapter),
+      ...open ? [{
+        label: addSceneLabel(open.file_name), disabled: state.busy || !open.layout_resolved,
+        // Another chapter can open while the menu is shown.
+        run: () => newScene(open.binding.document_id, open.binding.document_id === chapterId() ? undefined : null),
+      }] : [],
+      command("import-files", importFiles),
+    ];
+  }
   const chapter = target.closest("[data-document-id]")?.dataset.documentId;
   const selectedScene = target.closest("[data-scene-id]")?.dataset.sceneId;
   if (selectedScene && chapter) return [
@@ -3833,6 +3866,15 @@ createChapterDrag({
   list: $("chapter-tree"), canDrag: () => !state.busy && !state.composing, drop: placeChapter, redraw: renderTree,
 });
 $("chapter-tree").addEventListener("keydown", event => {
+  if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    const rows = [...$("chapter-tree").querySelectorAll(".chapter-button, .scene-button")];
+    const from = event.target.closest(".chapter-row")?.querySelector(".chapter-button") ?? event.target;
+    const row = rowAfter(rows, from, event.key);
+    if (!row) return;
+    event.preventDefault();
+    row.focus();
+    return;
+  }
   if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
   const id = event.target.closest(".chapter-button")?.closest("[data-document-id]").dataset.documentId;
   if (!id) return;

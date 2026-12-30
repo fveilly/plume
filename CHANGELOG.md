@@ -7,6 +7,7 @@
 - A version from an opinion shows what it changes in the manuscript before you accept it, and a long proposal opens in full before it can be accepted
 - A rewritten passage keeps the line endings of the file
 - More room for the text: a lower header with the settings at hand, tools with icons, and no more frames around the page and the assistant
+- A column of chapters for long books: each chapter shows its place, and the book its chapters and words. One + adds a chapter, a scene or files, and the + of a chapter adds a scene there. Drag the edge of the column to size it, or hide it with the button beside the logo
 - Quieter tools around the page, and a selection in a color of its own. Text is easier to read in every theme and with your own accent color
 - With the high contrast of Windows, the marks for spelling, search and the kept passage stand under their words
 - Looking for a new version no longer blames the internet connection when GitHub has none to offer

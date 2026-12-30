@@ -16,7 +16,7 @@ This guide covers the desktop app. The [command-line reference](cli.md) covers t
 ## First steps
 
 1. Choose **File → New project**, the language of the book, then an empty folder. A project is a folder of Markdown files that you can read without Plume.
-2. Click **New chapter** and write, or click **Import** to bring in a Word document, an EPUB, a PDF or Markdown files. Plume works on a copy: your original file does not change.
+2. Click **New chapter…** and write, or click **Import** to bring in a Word document, an EPUB, a PDF or Markdown files. Plume works on a copy: your original file does not change.
 3. Write. Edits are saved after a short pause, and **Ctrl+S** saves at once. Plume keeps every saved version of a chapter.
 
 Plume is young. Keep a copy of your book elsewhere, and do not make Plume the only place where a text exists.
@@ -35,7 +35,11 @@ Use **Edit → Find in Manuscript** to search the open chapter or scene. **View 
 
 ### Chapters and scenes
 
-Select a chapter and choose **Add scene** in the sidebar or under **File**. Plume appends to the chapter, or inserts after the scene you are editing. Give the scene a heading, enter opening prose, or start with a numbered heading and edit it immediately.
+The sidebar shows the chapters in their order, and the number of words of the volume. The **+** above them adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters and scenes, and **Enter** to open one.
+
+Drag the edge of the sidebar to change its width, or select the edge and press **←** and **→**. A double-click brings the first width back. The button beside the logo hides the sidebar and shows it again.
+
+Choose **+** beside a chapter to add a scene at its end. The **+** above the chapters and **File → Add scene…** insert after the scene you are editing, or at the end of the open chapter. Give the scene a heading, enter opening prose, or start with a numbered heading and edit it immediately.
 
 Drag a chapter in the sidebar to change its place in the volume, or press **Alt+↑** and **Alt+↓** while it is selected there. Its file keeps its name.
 
@@ -114,7 +118,7 @@ For a direct replacement or a caret insertion, choose **Tools → Edit Selection
 
 ### Import
 
-Select **Import** in the sidebar, **Import files…** or **Import folders…** in the window of the volumes, or drop files and folders on the Plume window. Plume tells what they are:
+Select **+** in the sidebar and **Import**, **Import files…** or **Import folders…** in the window of the volumes, or drop files and folders on the Plume window. Plume tells what they are:
 
 - **A Word document, an EPUB or a PDF** becomes a new volume or goes on after the chapters of one you have. Plume shows the chapters it found before it writes them, and **Put the chapters** says where they go. It suggests the end of the open volume for a single chapter, or when the first one is not chapter 1. Clear those that are not part of the story, such as a title page or a license, and change their titles. Open a chapter to see its paragraphs, split it, or join it to the one before. Pictures are left out. A file protected by DRM cannot be read. The new volume has no Story Bible pages until you analyze it. [EPUB rules](design-notes.md#importing-an-epub)
 - **Plume books** are copied after your volumes. Choose their folders, the folder that holds them, or their `narrative.toml` files.

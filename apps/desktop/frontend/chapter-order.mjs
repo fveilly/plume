@@ -7,6 +7,14 @@ export function chapterAfter(chapters, id, by) {
   return chapters.filter((_, index) => index !== from)[to]?.document_id ?? null;
 }
 
+/** The row a key leads to from another row, or undefined for a key that does not move. */
+export function rowAfter(rows, from, key) {
+  const index = rows.indexOf(from);
+  if (index < 0) return undefined;
+  const to = { ArrowUp: Math.max(0, index - 1), ArrowDown: Math.min(rows.length - 1, index + 1), Home: 0, End: rows.length - 1 }[key];
+  return rows[to];
+}
+
 const THRESHOLD = 5;
 const EDGE = 32;
 
