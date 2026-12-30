@@ -14,12 +14,12 @@ pub(crate) const MAX_METADATA_BYTES: u64 = 64 * 1024 * 1024;
 /// client briefly does, reports access denied (5), a sharing violation (32)
 /// or a lock violation (33). Opening or replacing it is tried again for up
 /// to about a second.
-const BUSY_RETRIES: u64 = if cfg!(windows) { 8 } else { 0 };
+const BUSY_RETRIES: u64 = 8;
 
 fn busy(error: &io::Error, attempt: u64) -> bool {
     let held = error.kind() == io::ErrorKind::PermissionDenied
         || matches!(error.raw_os_error(), Some(32 | 33));
-    let retry = attempt < BUSY_RETRIES && held;
+    let retry = cfg!(windows) && attempt < BUSY_RETRIES && held;
     if retry {
         std::thread::sleep(std::time::Duration::from_millis(25 * (attempt + 1)));
     }

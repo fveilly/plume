@@ -1,16 +1,19 @@
 //! Several books in one project: each keeps its chapters, its numbering and its history.
 
-use narrative_core::ContentHash;
-use narrative_project::{
-    CreationPlacement, Error, ManuscriptWatcher, PatchEdit, PatchProposal, Project,
-    RevisionBinding,
-    change_impact::{
-        Limits, Mutation, Request,
-        repairs::{Disposition, Group, Request as RepairRequest, ScenePatch},
-    },
-};
+use narrative_project::{CreationPlacement, Error, ManuscriptWatcher, Project, RevisionBinding};
 use std::{fs, path::PathBuf};
 use uuid::Uuid;
+#[cfg(windows)]
+use {
+    narrative_core::ContentHash,
+    narrative_project::{
+        PatchEdit, PatchProposal,
+        change_impact::{
+            Limits, Mutation, Request,
+            repairs::{Disposition, Group, Request as RepairRequest, ScenePatch},
+        },
+    },
+};
 
 struct Saga {
     scratch: tempfile::TempDir,
