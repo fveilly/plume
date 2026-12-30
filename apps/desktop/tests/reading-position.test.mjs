@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readingPosition, restoreReading } from "../frontend/reading-position.mjs";
+import { keepEnd, readingPosition, restoreReading } from "../frontend/reading-position.mjs";
 
 /** A view 100 high on messages of the given heights. */
 function transcript(heights, scrollTop) {
@@ -45,4 +45,22 @@ test("what the author asks for is shown wherever they were reading", () => {
 test("a message that grows above does not move the one being read", () => {
   assert.equal(transcript([200, 400], 250).change([260, 400]), 310);
   assert.equal(transcript([200, 400], 250).change([200, 500]), 250);
+});
+
+test("the end stays in sight while the prompt grows, and only the end", t => {
+  let resized;
+  let scrolled;
+  globalThis.ResizeObserver = class { constructor(run) { resized = run; } observe() {} };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  const view = { clientHeight: 100, scrollHeight: 400, top: 300, addEventListener: (_, run) => { scrolled = run; },
+    get scrollTop() { return this.top; }, set scrollTop(value) { this.top = Math.min(value, this.scrollHeight - this.clientHeight); } };
+  keepEnd(view);
+  view.clientHeight = 40;
+  resized();
+  assert.equal(view.top, 360);
+  view.top = 120;
+  scrolled();
+  view.clientHeight = 20;
+  resized();
+  assert.equal(view.top, 120);
 });

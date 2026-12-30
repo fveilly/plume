@@ -1,3 +1,4 @@
+import { createPromptShape } from "./prompt-shape.mjs";
 import { formatNumber, locale, t } from "./localization.mjs";
 import { editorRange, editorText } from "./buffer.mjs";
 import { assistantCommand, assistantCommandHints, assistantCommandProgress } from "./assistant.mjs";
@@ -509,6 +510,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
   let viewVersion = 0;
   let session = newSession();
   let renderedProposal;
+  const shapePrompt = createPromptShape({ form, prompt });
   const commandHints = commandPicker(prompt, $("rewrite-command-hints"), element,
     () => !panel.hidden && !prompt.hidden && !prompt.disabled, assistant.gitAvailable, text => {
       session.prompt = prompt.value = text;
@@ -709,6 +711,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     setStatus("rewrite-document-status", panel.hidden && reviewing && (session.error || session.pending) ? notice : "",
       Boolean(session.pending && !session.error));
     if (reviewing) for (const input of inline.querySelectorAll("input")) input.disabled = session.pending;
+    shapePrompt();
     syncPassagePreview();
     commandHints.sync();
   }

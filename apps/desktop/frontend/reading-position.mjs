@@ -31,3 +31,17 @@ export function restoreReading(view, messages, before, place) {
   const message = messages.children[before.index];
   if (message) view.scrollTop += message.getBoundingClientRect().top - view.getBoundingClientRect().top - before.offset;
 }
+
+/** Keeps the end of the messages in sight while the prompt under them grows. An author who reads
+    further up stays there. */
+export function keepEnd(view) {
+  const isAtEnd = () => view.scrollHeight - view.scrollTop - view.clientHeight < 2;
+  let height = view.clientHeight;
+  let wasAtEnd = isAtEnd();
+  view.addEventListener("scroll", () => { if (view.clientHeight === height) wasAtEnd = isAtEnd(); });
+  new ResizeObserver(() => {
+    height = view.clientHeight;
+    if (wasAtEnd) view.scrollTop = view.scrollHeight;
+    else wasAtEnd = isAtEnd();
+  }).observe(view);
+}

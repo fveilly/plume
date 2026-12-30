@@ -726,7 +726,8 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .assistant-history-day > summary small { font-weight: 400; }
 .assistant-history-entry[aria-current="true"], .assistant-history-entry:hover { background: var(--selected); }
 #assistant-history-list > .assistant-report { margin-block: 10px; }
-#assistant-attached-review { flex: 0 1 auto; max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#assistant-attached-review { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#assistant-attached-review[hidden] { display: none; }
 /* Too narrow for the least width of both, which assistant-width.mjs holds. */
 @container (max-width: 780px) {
   .editor-frame.assisted-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 32%) auto; }
@@ -1240,14 +1241,20 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 .rewrite-icon-button, .rewrite-send-button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; }
 .rewrite-panel { flex: none; padding: 0 14px 12px; }
 .rewrite-compose { display: flex; align-items: end; gap: 7px; flex: none; }
-.rewrite-prompt-actions { position: relative; flex: none; }
+/* The menu opens above the whole prompt and not over its text. */
+.rewrite-prompt-actions { grid-area: actions; }
 .rewrite-prompt-actions summary { position: relative; list-style: none; border-radius: 50%; color: var(--muted); cursor: pointer; }
 .rewrite-prompt-actions summary::-webkit-details-marker { display: none; }
 .rewrite-prompt-actions summary:hover, .rewrite-prompt-actions[open] summary { background: var(--hover); color: var(--ink); }
-.rewrite-action-menu { position: absolute; z-index: 6; inset-inline-start: 0; inset-block-end: calc(100% + 10px); display: grid; min-width: max-content; padding: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 7px 22px #0003; }
+.rewrite-action-menu { position: absolute; z-index: 6; inset-inline-start: 0; inset-block-end: calc(100% + 6px); display: grid; min-width: max-content; padding: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 7px 22px #0003; }
 .rewrite-action-menu button { text-align: start; padding: 7px 10px; border: 0; border-radius: 4px; background: transparent; }
 .rewrite-action-menu button:not(:disabled):hover { background: var(--hover); }
-#rewrite-form { position: relative; display: flex; flex: 1; align-items: end; gap: 8px; min-width: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+/* A short message shares its line with the buttons. A longer one stands above them, under what is attached. */
+#rewrite-form { position: relative; display: grid; flex: 1; grid-template: "actions text send" auto / auto minmax(0, 1fr) auto; align-items: end; column-gap: 2px; min-width: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+#rewrite-form:is([data-tall], :has(> .rewrite-context > :not([hidden]))) { grid-template: "context context context" auto "text text text" auto "actions . send" auto / auto minmax(0, 1fr) auto; padding: 6px; }
+.rewrite-context { grid-area: context; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; padding: 4px 4px 2px; }
+.rewrite-context:not(:has(> :not([hidden]))) { display: none; }
+#rewrite-form > :is(#rewrite-send, #rewrite-stop) { grid-area: send; }
 #rewrite-form:has(#rewrite-instruction:focus-visible) { border-color: var(--focus); }
 .rewrite-command-hints {
   position: absolute;
@@ -1278,9 +1285,9 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 .rewrite-insertion-tip strong { font-size: 12px; }
 .rewrite-insertion-tip p { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 var(--display); }
 .rewrite-insertion-tip p span { padding-inline: 1px; color: var(--marker); font-weight: 750; }
-#rewrite-instruction { flex: 1; min-width: 0; max-height: min(calc(6lh + 14px), 30vh); field-sizing: content; padding: 7px 9px; overflow-y: auto; border: 0; background: transparent; resize: none; }
+#rewrite-instruction { grid-area: text; width: 100%; min-width: 0; max-height: min(calc(6lh + 14px), 30vh); field-sizing: content; padding: 7px 9px; overflow-y: auto; border: 0; background: transparent; resize: none; }
 #rewrite-instruction:focus { outline: none; }
-#rewrite-generating { flex: 1; align-self: center; min-width: 0; min-height: calc(1.5rem + 14px); padding: 7px 9px; color: var(--muted); font-size: 13px; line-height: 1.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#rewrite-generating { grid-area: text; align-self: center; min-width: 0; min-height: calc(1.5rem + 14px); padding: 7px 9px; color: var(--muted); font-size: 13px; line-height: 1.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (forced-colors: active) {
   :focus-visible { outline: 2px solid Highlight; }
   :is(#manuscript, #rewrite-instruction):focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
@@ -1291,7 +1298,6 @@ dialog p, dialog label { margin: 12px 0; display: block; }
   .rewrite-command-hints li[aria-selected="true"] { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 .rewrite-send-button { border-radius: 50%; }
-#rewrite-stop { margin-inline-start: auto; }
 .rewrite-status { margin: 0; color: var(--muted); font-size: 13px; }
 #editor-frame[data-review] #format-toolbar, #editor-frame[data-review] #find-bar, #editor-frame[data-review] #find-mark { display: none; }
 .rewrite-document { flex: 1; container-type: inline-size; }

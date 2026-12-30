@@ -40,6 +40,7 @@ import { createBooksImport } from "./books-import.mjs";
 import { createClosing } from "./closing.mjs";
 import { createAssistantWidth } from "./assistant-width.mjs";
 import { createPageWidth, pageWidths } from "./page-width.mjs";
+import { keepEnd } from "./reading-position.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
@@ -2685,6 +2686,7 @@ const chapterColumn = createChapterColumn({
 tightWindow.addEventListener("change", renderManuscriptLayout);
 $("toggle-library").addEventListener("click", chapterColumn.toggle);
 
+keepEnd(document.querySelector(".assistant-scroll"));
 createAssistantWidth({ frame: $("editor-frame"), divider: $("assistant-divider"), storage: localStorage });
 const diagnosticRequest = (operation, values = {}) => request("diagnostics", { command: { operation, ...values } });
 const spelling = createSpelling({

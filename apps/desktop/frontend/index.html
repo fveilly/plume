@@ -199,6 +199,17 @@
         <section id="rewrite-panel" class="rewrite-panel" aria-labelledby="toggle-rewrite" hidden>
           <div class="rewrite-compose">
             <form id="rewrite-form">
+              <div class="rewrite-context">
+                <div id="rewrite-attachment" class="rewrite-attachment" hidden>
+                  <button type="button" class="button secondary compact rewrite-scope-chip" id="rewrite-clear-passage">
+                    <span data-l10n="workflow-selection">Selection</span><span aria-hidden="true">×</span>
+                  </button>
+                  <div id="rewrite-insertion-tip" class="rewrite-insertion-tip" role="tooltip" hidden>
+                    <strong></strong><p></p>
+                  </div>
+                </div>
+                <button id="assistant-attached-review" type="button" class="button secondary compact rewrite-scope-chip" hidden></button>
+              </div>
               <details class="rewrite-prompt-actions" id="rewrite-actions">
                 <summary class="rewrite-icon-button" data-l10n-label="rewrite-actions" data-l10n-title="rewrite-actions" aria-label="Chat actions"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></summary>
                 <div class="rewrite-action-menu">
@@ -214,15 +225,6 @@
                   <button type="button" id="rewrite-open-history" data-l10n="rewrite-change-history">AI change history</button>
                 </div>
               </details>
-              <div id="rewrite-attachment" class="rewrite-attachment" hidden>
-                <button type="button" class="button secondary compact rewrite-scope-chip" id="rewrite-clear-passage">
-                  <span data-l10n="workflow-selection">Selection</span><span aria-hidden="true">×</span>
-                </button>
-                <div id="rewrite-insertion-tip" class="rewrite-insertion-tip" role="tooltip" hidden>
-                  <strong></strong><p></p>
-                </div>
-              </div>
-              <button id="assistant-attached-review" type="button" class="button secondary compact rewrite-scope-chip" hidden></button>
               <label id="rewrite-instruction-label" for="rewrite-instruction" class="sr-only" data-l10n="rewrite-instruction">What would you like to change?</label>
               <textarea rows="1" id="rewrite-instruction" aria-autocomplete="list" aria-controls="rewrite-command-hints" data-l10n-placeholder="rewrite-instruction" placeholder="What would you like to change?"></textarea>
               <ul id="rewrite-command-hints" class="rewrite-command-hints" role="listbox" aria-label="Chat commands" data-l10n-label="assistant-commands" hidden></ul>
