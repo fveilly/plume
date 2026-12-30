@@ -185,7 +185,9 @@ h1, h2, h3, p { margin: 0; }
 .topbar-button:last-child { justify-self: end; }
 .topbar-button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .topbar-button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-.topbar-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+/* The drawings of the tools: one size, and one thickness whatever the grid they are drawn on. */
+.topbar-button svg, .library-add svg, .assistant-icon svg, .tool-icon, .rewrite-icon-button svg, .rewrite-send-button svg { flex: none; display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3px; stroke-linecap: round; stroke-linejoin: round; }
+:is(.topbar-button, .library-add, .assistant-icon, .rewrite-icon-button, .rewrite-send-button) svg > *, .tool-icon > * { vector-effect: non-scaling-stroke; }
 #save-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .save-state { display: flex; align-items: center; color: var(--muted); min-width: 0; gap: 7px; }
 .save-state > span:first-child { width: 7px; height: 7px; flex: none; background: #909384; border-radius: 50%; }
@@ -338,7 +340,6 @@ h1, h2, h3, p { margin: 0; }
 .library-heading h2 { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .library-add { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .library-add:is(:hover, [aria-expanded="true"]):not(:disabled) { background: var(--hover); color: var(--ink); }
-.library-add svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 #chapter-divider { position: absolute; z-index: 3; inset: 0 -4px 0 auto; width: 8px; cursor: ew-resize; touch-action: none; }
 #chapter-divider::after { content: ""; position: absolute; inset: 0 3px; background: var(--muted); opacity: 0; pointer-events: none; }
 #chapter-divider:is(:hover, :active, :focus-visible)::after { opacity: 1; }
@@ -460,7 +461,6 @@ h1, h2, h3, p { margin: 0; }
 .assistant-header { display: flex; justify-content: flex-end; align-items: center; flex: none; min-width: 0; gap: 3px; padding: 8px 12px; }
 .assistant-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 .assistant-icon:is(:hover, [aria-expanded="true"]):not(:disabled) { background: var(--selected); color: var(--ink); }
-.assistant-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
 .assistant-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 14px; }
 #assistant-messages, #assistant-history-list { max-inline-size: 70ch; margin-inline: auto; }
 #assistant-messages { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -724,7 +724,6 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; }
 .editor-bar { flex: none; min-height: 43px; flex-wrap: wrap; padding: 5px 14px; border-bottom: 1px solid var(--line); }
 .editor-bar .button:has(.tool-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding-inline: 10px; }
-.tool-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 /* Without room for every name, only the mode in use keeps its own. The others show it under the mouse. */
 @container (max-width: 760px) {
   .editor-bar .button:not([aria-pressed="true"]) .tool-icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1208,7 +1207,6 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 #authoring-session .button + .button { margin-left: 6px; }
 #authoring-session [role=status], dialog [role=alert] { color: var(--negative-ink); }
 .rewrite-icon-button, .rewrite-send-button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; }
-.rewrite-icon-button svg, .rewrite-send-button svg { display: block; width: 16px; height: 16px; }
 .rewrite-panel { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--line); }
 .rewrite-compose { display: flex; align-items: end; gap: 7px; flex: none; }
 .rewrite-prompt-actions { position: relative; flex: none; }
