@@ -28,6 +28,8 @@ const colorOf = theme => name => {
   const link = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
   return rgb(link ? theme[link] : value);
 };
+// Without an accent of the author, the accent is the one of the theme.
+const lineOf = name => /:root:is\(([^{]*)\) \{ --accent-line: var\(--accent-strong\); \}/.exec(css)[1].includes(`"${name}"`) ? "base-accent-strong" : "base-accent";
 
 for (const [name, theme] of Object.entries(themes)) {
   const color = colorOf(theme);
@@ -41,6 +43,7 @@ for (const [name, theme] of Object.entries(themes)) {
       for (const text of ["ink", "muted", "base-accent-strong", "green"]) readable(`${text} on ${back}`, color(text), color(back));
       readable(`the focus ring on ${back}`, color("focus"), color(back), 3);
     }
+    for (const back of ["paper", "panel"]) readable(`the line of the open tab on ${back}`, color(lineOf(name)), color(back), 3);
     readable("a primary button", [255, 255, 255], color("base-accent"));
   });
 
@@ -67,3 +70,16 @@ for (const [name, theme] of Object.entries(themes)) {
     }
   });
 }
+
+test("the tools of the editor keep their icon when their name changes", () => {
+  const html = readFileSync(new URL("../frontend/index.html", import.meta.url), "utf8");
+  const bar = html.slice(html.indexOf('<div class="editor-bar">'), html.indexOf('id="format-toolbar"'));
+  const buttons = bar.match(/<button[\s\S]*?<\/button>/g);
+  assert.equal(buttons.length, 8);
+  for (const button of buttons) {
+    assert.match(button, /<svg[^>]*aria-hidden="true"/);
+    // Translating a label replaces all that its element holds.
+    assert.doesNotMatch(button.slice(0, button.indexOf(">")), /data-l10n="/);
+    assert.match(button, /<span data-l10n="|data-l10n-label="/);
+  }
+});

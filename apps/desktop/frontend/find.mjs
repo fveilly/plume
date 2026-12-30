@@ -18,6 +18,24 @@ export function scanMatches(text, query, start, end) {
   return result;
 }
 
+/** The font of an element, part by part: with high contrast on, Windows leaves the short form empty. */
+const fontOf = styles => Object.fromEntries(["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch", "lineHeight"]
+  .map(name => [name, styles[name]]));
+
+/** What decides where each word of the editor is drawn. */
+export function layoutOf(editor) {
+  const styles = getComputedStyle(editor);
+  return [editor.clientWidth, ...Object.values(fontOf(styles)), styles.padding, styles.letterSpacing].join("/");
+}
+
+/** Calls `changed` when what is drawn over the text may have to move. The lines change with the
+    width of the text, and their place with the width of the page, which can grow alone. */
+export function watchSize(editor, changed) {
+  const observer = new ResizeObserver(changed);
+  observer.observe(editor);
+  observer.observe(editor.parentElement);
+}
+
 export function measureEditor(editor, measure) {
   const styles = getComputedStyle(editor);
   const mirror = document.createElement("div");
@@ -25,7 +43,7 @@ export function measureEditor(editor, measure) {
   Object.assign(mirror.style, {
     width: `${editor.clientWidth}px`,
     padding: styles.padding,
-    font: styles.font,
+    ...fontOf(styles),
     letterSpacing: styles.letterSpacing,
     tabSize: styles.tabSize,
     direction: styles.direction,
@@ -118,6 +136,6 @@ export function createFindMark(editor, layer) {
 
   editor.addEventListener("focus", () => show(null));
   editor.addEventListener("scroll", () => { if (shown) position(); });
-  new ResizeObserver(() => { if (shown) show(shown); }).observe(editor);
+  watchSize(editor, () => { if (shown) show(shown); });
   return { show };
 }

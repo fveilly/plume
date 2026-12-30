@@ -22,7 +22,7 @@ import { createBackgroundActivity } from "./background-activity.mjs";
 import { assistantInstruction, assistantIntent, assistantScope, createAssistant } from "./assistant.mjs";
 import { createDiagnostics, diagnosticMatchesEditor, sameDiagnosticPassage } from "./diagnostics.mjs";
 import { createSpelling } from "./spelling.mjs";
-import { createFindMark, measureEditor, revealMatch, scanMatches } from "./find.mjs";
+import { createFindMark, measureEditor, revealMatch, scanMatches, watchSize } from "./find.mjs";
 import { applyTextEdit, editContextMenu, formattingEdit, indentationEdit, linkEdit } from "./editing.mjs";
 import { connectionsInUse, planProviders, sourceName } from "./ai-settings.mjs";
 import { createPreferences } from "./preferences.mjs";
@@ -418,7 +418,7 @@ function updateWordCount() {
 }
 
 function updateControls() {
-  for (const id of ["empty-action", "empty-alternative", "book-menu", "welcome-settings", "welcome-about", "import-chapters", "new-chapter", "workflow-list", "task", "budget", "toggle-focus"]) {
+  for (const id of ["empty-action", "empty-alternative", "book-menu", "open-settings", "welcome-settings", "welcome-about", "import-chapters", "new-chapter", "workflow-list", "task", "budget", "toggle-focus"]) {
     $(id).disabled = state.busy;
   }
   for (const control of document.querySelectorAll("#chapter-tree button, #block-list input, .inspector-actions button")) {
@@ -793,7 +793,6 @@ function renderManuscriptLayout() {
   bookCheck.follow();
   $("manuscript-view").classList.toggle("inspector-open", inspector || diagnosticsVisible || people);
   $("toggle-focus").setAttribute("aria-pressed", String(state.focusMode));
-  $("toggle-focus").textContent = t("focus");
   $("toggle-focus").title = `${t("focus-mode")} (F11)`;
   $("editor-modes").hidden = focus && !settings.focus_show_modes;
   lineNumbers.setEnabled(settings.show_line_numbers && (!focus || settings.focus_show_line_numbers));
@@ -1482,9 +1481,9 @@ function previewPassage(passage, remeasure = false) {
 manuscript.addEventListener("scroll", () => {
   if (passagePreview) positionPassagePreview();
 });
-new ResizeObserver(() => {
+watchSize(manuscript, () => {
   if (passagePreview && manuscript.clientHeight) previewPassage(passagePreview.passage, true);
-}).observe(manuscript);
+});
 
 const rewrite = createRewrite({
   $, element, request, shortcut: rewriteShortcut, reportError: notify,
@@ -3380,6 +3379,7 @@ $("import-chapters").addEventListener("click", importFiles);
 $("empty-action").addEventListener("click", () => state.project ? newChapter() : newProject());
 $("empty-alternative").addEventListener("click", () => state.project ? importFiles() : openProject());
 $("welcome-settings").addEventListener("click", () => dispatchMenu("settings"));
+$("open-settings").addEventListener("click", () => dispatchMenu("settings"));
 $("welcome-about").addEventListener("click", () => dispatchMenu("about-plume"));
 $("about-licences").addEventListener("click", () => action(() => invoke("open_licences")));
 $("about-update").addEventListener("click", () => { $("about-plume").close(); dispatchMenu("check-updates"); });

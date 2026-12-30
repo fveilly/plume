@@ -11,11 +11,13 @@
 </head>
 <body>
   <header class="topbar" id="workspace-header" hidden>
+    <span class="topbar-brand" role="img" aria-label="Plume"></span>
     <nav class="workspaces" aria-label="Workspaces" data-l10n-label="workspaces">
       <button id="open-manuscript-view" type="button" aria-pressed="true" aria-controls="manuscript-view" data-l10n="manuscript">Manuscript</button>
       <button id="open-worldbuilding-view" type="button" aria-pressed="false" aria-controls="worldbuilding-view" data-l10n="story-bible" disabled>Story Bible</button>
       <button id="open-translation-view" type="button" aria-pressed="false" aria-controls="translation-view" data-l10n="translation" disabled>Translation</button>
     </nav>
+    <button id="open-settings" class="topbar-settings" type="button" title="Settings" aria-label="Settings" data-l10n-title="settings-menu" data-l10n-label="settings-menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2 .2 2 3.5-1 1.8v3l1 1.8-2 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3.5 1-1.8v-3L3 8.7l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </header>
   <main class="workspace" id="manuscript-view">
     <aside class="library" id="chapter-library" aria-label="Manuscript navigation" hidden data-l10n-label="library-navigation">
@@ -67,16 +69,16 @@
       <div class="editor-frame" id="editor-frame" hidden>
         <div class="editor-bar">
           <div id="editor-modes" class="editor-modes" role="group" aria-label="Editor display" data-l10n-label="editor-mode">
-            <button type="button" class="button secondary compact" data-mode="write" data-l10n="write" aria-pressed="true">Write</button>
-            <button type="button" class="button secondary compact" data-mode="split" data-l10n="split" aria-pressed="false">Split</button>
-            <button type="button" class="button secondary compact" data-mode="preview" data-l10n="preview" aria-pressed="false">Preview</button>
-            <button type="button" class="button secondary compact" data-mode="assisted" data-l10n="assisted" aria-pressed="false" hidden>Assisted</button>
-            <button type="button" class="button secondary compact" id="rewrite-show" data-l10n="rewrite-changes" aria-pressed="false" aria-controls="rewrite-document" hidden>Changes</button>
+            <button type="button" class="button secondary compact" data-mode="write" title="Write" data-l10n-title="write" aria-pressed="true"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 13 .7-2.9 7-7a1.1 1.1 0 0 1 1.6 0l.6.6a1.1 1.1 0 0 1 0 1.6l-7 7L3 13Zm6.4-8.6 2.2 2.2"/></svg><span data-l10n="write">Write</span></button>
+            <button type="button" class="button secondary compact" data-mode="split" title="Split" data-l10n-title="split" aria-pressed="false"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="3" width="11.5" height="10" rx="1.25"/><path d="M8 3v10"/></svg><span data-l10n="split">Split</span></button>
+            <button type="button" class="button secondary compact" data-mode="preview" title="Preview" data-l10n-title="preview" aria-pressed="false"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z"/><circle cx="8" cy="8" r="1.9"/></svg><span data-l10n="preview">Preview</span></button>
+            <button type="button" class="button secondary compact" data-mode="assisted" title="Assisted" data-l10n-title="assisted" aria-pressed="false" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.25 9.5 6.5 13.75 8 9.5 9.5 8 13.75 6.5 9.5 2.25 8 6.5 6.5Z"/></svg><span data-l10n="assisted">Assisted</span></button>
+            <button type="button" class="button secondary compact" id="rewrite-show" title="Changes" data-l10n-title="rewrite-changes" aria-pressed="false" aria-controls="rewrite-document" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v5.5M5.25 5.75h5.5M5.25 12.25h5.5"/></svg><span data-l10n="rewrite-changes">Changes</span></button>
           </div>
           <div class="editor-actions">
-            <button type="button" class="button secondary compact" id="toggle-footnotes" aria-expanded="false" aria-controls="editor-footnotes" data-l10n="footnotes" hidden>Footnotes</button>
+            <button type="button" class="button secondary compact" id="toggle-footnotes" aria-expanded="false" aria-controls="editor-footnotes" title="Footnotes" data-l10n-title="footnotes" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7m-7 4h5m-5 4h7M12 3.5 13.25 3v4"/></svg><span data-l10n="footnotes">Footnotes</span></button>
             <button type="button" class="button secondary compact rewrite-icon-button" id="toggle-rewrite" aria-expanded="false" aria-controls="rewrite-panel" aria-label="Rewrite chat" data-l10n-label="rewrite-chat" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.75h8a1.75 1.75 0 0 1 1.75 1.75v5A1.75 1.75 0 0 1 12 11.25H7.75l-3 2.5v-2.5H4A1.75 1.75 0 0 1 2.25 9.5v-5A1.75 1.75 0 0 1 4 2.75Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
-            <button id="toggle-focus" class="button secondary compact" aria-controls="workspace-header chapter-library editorial-inspector editor-modes format-toolbar line-numbers workspace-status" aria-pressed="false" title="Focus Mode (F11)">Focus</button>
+            <button id="toggle-focus" class="button secondary compact" aria-controls="workspace-header chapter-library editorial-inspector editor-modes format-toolbar line-numbers workspace-status" aria-pressed="false" title="Focus Mode (F11)"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="2"/></svg><span data-l10n="focus">Focus</span></button>
           </div>
         </div>
         <div class="writing-surface">

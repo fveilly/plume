@@ -1,4 +1,4 @@
-import { measureEditor } from "./find.mjs";
+import { measureEditor, watchSize } from "./find.mjs";
 
 export function visibleLines(rowCount, lineHeight, padding, scrollTop, viewportHeight) {
   const first = Math.max(0, Math.floor((scrollTop - padding) / lineHeight));
@@ -50,8 +50,7 @@ export function createLineNumbers(editor, gutter) {
   }
 
   editor.addEventListener("scroll", schedule);
-  const observer = new ResizeObserver(refresh);
-  observer.observe(editor);
+  watchSize(editor, refresh);
   return {
     refresh,
     setEnabled(enabled) {

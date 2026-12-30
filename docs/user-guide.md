@@ -27,7 +27,7 @@ Select a chapter to edit it in full, or select a scene to edit that scene. The i
 
 ### Views
 
-Use **Write** or **Preview** to give the current page the full writing area, or choose **Split** to put the writer and live Markdown preview on separate sheets. Scrolling either sheet follows the same passage in the other by default. **File → Settings** lets you turn off scroll sync.
+Use **Write** or **Preview** to give the current page the full writing area, or choose **Split** to put the writer and live Markdown preview side by side. In a narrow window, the tools show their icon, and their name under the mouse. Scrolling either sheet follows the same passage in the other by default. **File → Settings**, or the gear at the top right, lets you turn off scroll sync.
 
 The preview supports headings, formatting, tables, lists, and local PNG, JPEG, GIF, and WebP files linked from the manuscript. Remote images appear as their text descriptions.
 

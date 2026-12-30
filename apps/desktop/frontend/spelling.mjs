@@ -1,5 +1,5 @@
 import { applyTextEdit } from "./editing.mjs";
-import { measureEditor } from "./find.mjs";
+import { layoutOf, measureEditor, watchSize } from "./find.mjs";
 
 const wordPattern = String.raw`[\p{L}\p{M}]+(?:[’'-][\p{L}\p{M}]+)*`;
 const wholeWord = new RegExp(`^${wordPattern}$`, "u");
@@ -74,8 +74,7 @@ export function createSpelling({ editor, marks, context, invoke, request, t, hin
         marks.hidden = true;
         return;
       }
-      const font = getComputedStyle(editor);
-      const layout = `${editor.clientWidth}/${font.font}/${font.padding}/${font.letterSpacing}`;
+      const layout = layoutOf(editor);
       if (geometry?.findings !== findings || geometry.layout !== layout) {
         geometry = { findings, layout, rects: measureEditor(editor, (_, __, rectangles) =>
           findings.flatMap(row => rectangles(row.start, row.end))) };
@@ -220,7 +219,7 @@ export function createSpelling({ editor, marks, context, invoke, request, t, hin
   }
 
   editor.addEventListener("scroll", draw, { passive: true });
-  new ResizeObserver(draw).observe(editor);
+  watchSize(editor, draw);
   return { sync, input, commands, draw, reloadVocabulary() {
     vocabulary = scan = null;
     sync();

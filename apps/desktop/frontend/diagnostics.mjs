@@ -1,5 +1,5 @@
 import { editorText } from "./buffer.mjs";
-import { measureEditor } from "./find.mjs";
+import { layoutOf, measureEditor, watchSize } from "./find.mjs";
 import { formatNumber, t } from "./localization.mjs";
 import { wordDiff } from "./rewrite.mjs";
 
@@ -284,7 +284,7 @@ export function createDiagnostics({ $, element, button, editor, request, context
       scheduledMark = 0;
       const latest = context();
       if (!latest.inline || !active || !sameInput(latest, inputs) || !editor.clientWidth) return;
-      const layout = `${editor.clientWidth}/${editor.clientHeight}/${getComputedStyle(editor).font}`;
+      const layout = `${editor.clientHeight}/${layoutOf(editor)}`;
       if (lastRectKey !== rectKey || marks.dataset.layout !== layout) {
         lastRectKey = rectKey;
         marks.dataset.layout = layout;
@@ -439,7 +439,7 @@ export function createDiagnostics({ $, element, button, editor, request, context
     if (row && context().inline) showPopover(row, event.clientX - 20, event.clientY + 13, false);
   });
   editor.addEventListener("scroll", () => { hidePopover(); refreshMarks(); });
-  new ResizeObserver(refreshMarks).observe(editor);
+  watchSize(editor, refreshMarks);
   popover.addEventListener("pointerenter", () => clearTimeout(closeTimer));
   popover.addEventListener("pointerleave", () => { if (!popover.contains(document.activeElement)) hidePopover(); });
   document.addEventListener("pointerdown", event => { if (!popover.contains(event.target) && event.target !== editor) hidePopover(); });
