@@ -676,3 +676,211 @@ async fn a_version_of_a_passage_is_judged_applied_undone_and_discussed_further()
         "buffer": buffer(&applied)}));
     assert_eq!(editor.chapter(document).unwrap().text, SOURCE);
 }
+
+/// The passage in the book, the author's own version of it, and that version corrected.
+const PASSAGE: &str = "— Cache-la, dit-elle. Ne dis à personne que tu l’as.\n\nSoazig regarda autour d’elle, souleva le couvercle de la huche et enfonça la clé dans la farine.";
+const DRAFT: &str = "Jeanne se pencha à l’oreille droite de Soazig.\n\n— Cache-la, souffla-t-elle. Ne dis à personne que tu l’as.\n\nSoazig hocha la tête et enfonça la clé dans la farine.";
+
+struct Opinion {
+    editor: Editor,
+    path: std::path::PathBuf,
+    document: Uuid,
+    conversation: Value,
+    turn: Uuid,
+}
+
+impl Opinion {
+    /// A book whose first chapter holds the passage, twice when `repeated`,
+    /// and a stored opinion about its first place.
+    fn new(root: &std::path::Path, passage: &str, ending: &str, repeated: bool) -> Self {
+        let again = if repeated {
+            format!("\n\n{passage}")
+        } else {
+            String::new()
+        };
+        let source = format!("\u{feff}# La *farine* 🦊\n\nLe vent tourne.\n\n{passage}{again}\n\nFin.[^1]\n\n[^1]: Une note.\n")
+            .replace('\n', ending);
+        let project = Project::init(root, "fr-FR".parse().unwrap(), "***".into()).unwrap();
+        let path = root.join("source.md");
+        fs::write(&path, &source).unwrap();
+        project.import(&path).unwrap();
+        let document = project.chapter(1).unwrap().chapter().document_id;
+        let editor = Editor::open(root).unwrap();
+        let binding = editor.chapter(document).unwrap().binding;
+        let written = passage.replace('\n', ending);
+        let start = source.find(&written).unwrap();
+        let range = json!({"start": start, "end": start + written.len()});
+        let conversation = command(&editor, json!({"operation": "new"})).unwrap()["id"].clone();
+        let turn = Uuid::new_v4();
+        let version = |kind: &str, text: &str| json!({"kind": kind, "note": "", "text": text});
+        command(
+            &editor,
+            json!({"operation": "append", "id": conversation, "turn": {
+                "id": turn, "text": "Avis", "source": binding,
+                "context": {"source": {"document_id": binding.document_id, "revision_id": binding.revision_id,
+                    "sha256": binding.revision_sha256}, "target": {"kind": "selection", "scene_id": null}, "range": range},
+                "reply": {"kind": "opinion", "request": "Ma version", "simulated": true, "execution": null,
+                    "scope": {"kind": "selection", "scene_id": null, "selection_utf16": {"start": 0, "end": 1}},
+                    "opinion": {"opinion": "Un avis.", "gains": [], "losses": [], "conflicts": [], "versions": [
+                        version("corrected", &DRAFT.replace("droite", "gauche")), version("yours", DRAFT)]}}}}),
+        )
+        .unwrap();
+        let path = fs::read_dir(root.join("manuscript"))
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        Self {
+            editor,
+            path,
+            document,
+            conversation,
+            turn,
+        }
+    }
+
+    fn take(&self, version: usize, passage: Value) -> Result<Value, narrative_editor::Error> {
+        let row = command(
+            &self.editor,
+            json!({"operation": "take_version", "id": self.conversation, "turn": self.turn,
+                "version": version, "passage": passage}),
+        )?;
+        let taken = row["turns"][0]["reply"]["taken"].as_array().unwrap();
+        Ok(taken
+            .iter()
+            .find(|item| item["version"] == version)
+            .unwrap()["reference"]
+            .clone())
+    }
+
+    fn authoring(&self, value: Value) -> Result<Value, narrative_editor::Error> {
+        let answer = self
+            .editor
+            .authoring(serde_json::from_value(value).unwrap())?;
+        Ok(serde_json::to_value(answer).unwrap())
+    }
+
+    /// The passage before and after, as the review shows them.
+    fn compared(&self, reference: &Value) -> (String, String) {
+        let view = self
+            .authoring(json!({"operation": "inspect", "id": reference["session_id"]}))
+            .unwrap();
+        let hunks = view["candidates"][0]["diff"]["hunks"]
+            .as_array()
+            .unwrap()
+            .clone();
+        let side = |name: &str| {
+            hunks
+                .iter()
+                .map(|hunk| hunk[name].as_str().unwrap())
+                .collect::<String>()
+        };
+        (side("before"), side("after"))
+    }
+
+    fn buffer(&self) -> Value {
+        let chapter = self.editor.chapter(self.document).unwrap();
+        json!({"saved": {"document_id": self.document, "revision_id": chapter.binding.revision_id,
+            "sha256": chapter.binding.revision_sha256}, "scene_id": null, "text": chapter.text})
+    }
+
+    fn apply(&self, reference: &Value, buffer: Value) -> Result<Value, narrative_editor::Error> {
+        let view =
+            self.authoring(json!({"operation": "inspect", "id": reference["session_id"]}))?;
+        self.authoring(json!({"operation": "apply", "id": reference["session_id"],
+            "proposal": reference["sha256"], "result": view["candidates"][0]["diff"]["result_sha256"],
+            "buffer": buffer}))
+    }
+
+    fn bytes(&self) -> Vec<u8> {
+        fs::read(&self.path).unwrap()
+    }
+}
+
+#[test]
+fn a_version_is_compared_with_the_book_before_it_is_applied_and_undone() {
+    let scratch = tempfile::tempdir().unwrap();
+    let endings = [("\n", false), ("\r\n", false), ("\r\n", true)];
+    let versions = [
+        (1, DRAFT.to_owned()),
+        (0, DRAFT.replace("droite", "gauche")),
+    ];
+    for (index, ((ending, repeated), (version, text))) in endings
+        .iter()
+        .flat_map(|ending| versions.iter().map(move |version| (ending, version)))
+        .enumerate()
+    {
+        let root = scratch.path().join(index.to_string());
+        let book = Opinion::new(&root, PASSAGE, ending, *repeated);
+        let original = book.bytes();
+        let written = |text: &str| text.replace('\n', ending);
+        let reference = book.take(*version, Value::Null).unwrap();
+        // Looking changes nothing, and looking again writes no second proposal.
+        assert_eq!(book.bytes(), original);
+        assert_eq!(book.take(*version, Value::Null).unwrap(), reference);
+        assert_eq!(book.compared(&reference), (written(PASSAGE), written(text)));
+        let applied = book.apply(&reference, book.buffer()).unwrap();
+        // Only the first place changes, with every other byte as it was.
+        let expected = String::from_utf8(original.clone()).unwrap();
+        let expected = expected.replacen(&written(PASSAGE), &written(text), 1);
+        assert_eq!(applied["text"], expected);
+        assert_eq!(book.bytes(), expected.as_bytes());
+        assert!(book.apply(&reference, book.buffer()).is_err());
+        assert_eq!(book.bytes(), expected.as_bytes());
+        book.authoring(json!({"operation": "undo", "id": reference["session_id"],
+            "buffer": book.buffer()}))
+            .unwrap();
+        assert_eq!(book.bytes(), original);
+    }
+}
+
+#[test]
+fn a_changed_passage_is_never_replaced_without_the_author_choosing_it_again() {
+    let scratch = tempfile::tempdir().unwrap();
+    let book = Opinion::new(&scratch.path().join("changed"), PASSAGE, "\r\n", false);
+    let reference = book.take(0, Value::Null).unwrap();
+    let before = book.buffer();
+    // The author writes in the passage while the comparison is open.
+    let edited = before["text"]
+        .as_str()
+        .unwrap()
+        .replace("Cache-la", "Garde-la");
+    let binding = serde_json::from_value(json!({"document_id": book.document,
+        "revision_id": before["saved"]["revision_id"], "revision_sha256": before["saved"]["sha256"]}))
+    .unwrap();
+    book.editor.save(&binding, &edited).unwrap();
+    let saved = book.bytes();
+    assert!(book.apply(&reference, before).is_err());
+    assert!(book.apply(&reference, book.buffer()).is_err());
+    assert!(book.take(0, Value::Null).is_err());
+    assert_eq!(book.bytes(), saved);
+
+    // Selected again, the new words are what the version is compared with.
+    let chapter = book.editor.chapter(book.document).unwrap();
+    let shown = chapter
+        .text
+        .trim_start_matches('\u{feff}')
+        .replace("\r\n", "\n");
+    let now = PASSAGE.replace("Cache-la", "Garde-la");
+    let start = shown[..shown.find(&now).unwrap()].encode_utf16().count();
+    let chosen = json!({"binding": chapter.binding, "scope": {"kind": "selection", "scene_id": null,
+        "selection_utf16": {"start": start, "end": start + now.encode_utf16().count()}}});
+    let fresh = book.take(0, chosen.clone()).unwrap();
+    assert_ne!(fresh, reference);
+    assert_eq!(book.take(0, chosen).unwrap(), fresh);
+    assert_eq!(book.compared(&fresh).0, now.replace('\n', "\r\n"));
+    book.apply(&fresh, book.buffer()).unwrap();
+    let text = String::from_utf8(book.bytes()).unwrap();
+    assert!(text.contains("oreille gauche") && !text.contains("Garde-la, dit-elle"));
+}
+
+#[test]
+fn a_draft_already_in_the_book_differs_from_its_correction_by_one_word() {
+    let scratch = tempfile::tempdir().unwrap();
+    let book = Opinion::new(&scratch.path().join("draft"), DRAFT, "\n", false);
+    let (before, after) = book.compared(&book.take(0, Value::Null).unwrap());
+    assert_eq!(before.replace("droite", "gauche"), after);
+    // There is nothing to change for the draft itself.
+    assert!(book.take(1, Value::Null).is_err());
+}

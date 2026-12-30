@@ -168,7 +168,9 @@ What leaves your computer is described in [Privacy](privacy.md).
 
 ### Ask, rewrite and review
 
-Choose **Assisted** or press **Ctrl+4** (**⌘4** on macOS). The manuscript stands above one shared prompt. Ask a question about the book, or select a passage and say what to change. Press **Shift+Enter** for a new line. A proposal appears as a diff: accept or reject it, or refine it with another message. Nothing enters the manuscript before you accept it.
+Choose **Assisted** or press **Ctrl+4** (**⌘4** on macOS). The manuscript stands above one shared prompt. Ask a question about the book, or select a passage and say what to change. Press **Shift+Enter** for a new line. A proposal appears as a diff: accept or reject it, or refine it with another message. Nothing enters the manuscript before you accept it. When a proposal is too long for the chat, **Review changes** shows it in the manuscript first.
+
+You can also select a passage, write your own version of it in the chat and ask whether it is good. The reply gives an opinion and your version, corrected if it has a mistake. **Preview my draft** and **Preview correction** show what would change in the manuscript: accept or reject it there, or close the preview with **×** and decide later. If you change the chapter in the meantime, select the passage to replace and compare again.
 
 In assisted mode, select text and press **Ctrl+Space** or right-click and choose **Revise passage**. To add text at the cursor, right-click and choose **Insert here** or press **Ctrl+Alt+I**. Enter an instruction in the rewrite chat and send it. Metered requests ask for separate approval. Compare the proposal with the original, refine it with a follow-up, or apply it to the manuscript.
 

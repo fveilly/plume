@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cardTitle, describeChange, proposalCard, shownChanges } from "../frontend/proposal-card.mjs";
+import { cardTitle, describeChange, proposalCard, shownChanges, shownWhole } from "../frontend/proposal-card.mjs";
 
 const change = (before, after, approved = false) => ({ approved, changes: [{ before, after }] });
 
@@ -48,4 +48,11 @@ test("a proposal that was refused or replaced takes one line", () => {
     assert.equal(card.children.length, 1);
     assert.equal(card.all("proposal-folded")[0].all("proposal-change").length, 2);
   }
+});
+
+test("only a short proposal is shown whole on its card", () => {
+  const short = change("Un.", "Deux.");
+  assert.equal(shownWhole([short, short, short]), true);
+  assert.equal(shownWhole([short, short, short, short]), false);
+  assert.equal(shownWhole([change("mot ".repeat(400), "")]), false);
 });

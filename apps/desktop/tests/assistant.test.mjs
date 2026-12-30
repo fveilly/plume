@@ -113,7 +113,7 @@ class NodeStub {
   addEventListener(event, callback) { this.events[event] = callback; }
 }
 
-function assistantFixture({ billing = "local", progressOf, save, review, savedConversation, jump, run, interpret, comparison, summaries, councils, openImpact, openDecision, prepareEdit, stageInterpretedEdit, changes, regenerateProposal, copy, decideProposal, chapterName, sceneChecks, notify = () => {}, proposalSelection = () => null } = {}) {
+function assistantFixture({ billing = "local", progressOf, save, review, savedConversation, jump, run, interpret, comparison, summaries, councils, openImpact, openDecision, prepareEdit, stageInterpretedEdit, changes, regenerateProposal, copy, decideProposal, openProposal, takeVersion, chapterName, sceneChecks, notify = () => {}, proposalSelection = () => null } = {}) {
   const nodes = new Map();
   const $ = id => {
     if (!nodes.has(id)) nodes.set(id, new NodeStub());
@@ -131,6 +131,7 @@ function assistantFixture({ billing = "local", progressOf, save, review, savedCo
       if (operation === "list") return savedConversation ? [{ id: savedConversation.id, title: savedConversation.title }] : [];
       if (operation === "show") return savedConversation;
       if (operation === "proposal_changes" && changes) return changes(args.proposal);
+      if (operation === "take_version" && takeVersion) await takeVersion(args);
       if (operation === "reserve_creation") return { grant_sha256: "grant" };
       if (args?.turn) turns.push(args.turn);
       return { id: "c", turns: [...turns] };
@@ -154,7 +155,7 @@ function assistantFixture({ billing = "local", progressOf, save, review, savedCo
     clear: () => calls.push("clear"),
     prompt: text => { calls.push(text); return true; },
     retry: text => calls.push(`retry:${text}`),
-    regenerateProposal, copy, decideProposal, proposalSelection,
+    regenerateProposal, copy, decideProposal, openProposal, proposalSelection,
     resetEdit: () => calls.push("reset-edit"),
     jump: jump ?? (async () => {}),
   });
@@ -1458,23 +1459,112 @@ test("a version typed without a selection stays in the prompt until a passage is
   assert.equal(calls.includes("dispatch"), false);
 });
 
-test("a version is taken once and applied like any other proposal", async () => {
-  const decided = [];
-  const { assistant, $, active, calls } = assistantFixture({
-    decideProposal: async (entry, ticket, accept) => { decided.push([entry.reference.sha256, entry.status, ticket.id, accept]); },
+async function opinionFixture(options = {}) {
+  const opened = [], decided = [], taken = [], notices = [];
+  const fixture = assistantFixture({
+    openProposal: async (entry, ticket) => { opened.push([entry.reference.sha256, entry.status, ticket.id, entry.version]); },
+    decideProposal: async (...args) => { decided.push(args); },
+    takeVersion: async args => { taken.push(args); },
+    notify: error => notices.push(error.message ?? error),
+    ...options,
   });
-  const nodes = () => nodesWithin($("assistant-messages"));
+  const { assistant, $, active } = fixture;
   const reply = { kind: "opinion", request: "Ma version", ...opinionReply([["corrected", "Il se tut."], ["yours", "Il se tue."]]), scope: {},
-    taken: [{ version: 0, reference: { kind: "passage", session_id: "s", sha256: "v0" }, status: "ready" }] };
+    taken: [0, 1].map(version => ({ version, reference: { kind: "passage", session_id: "s", sha256: `v${version}` }, status: "ready" })) };
   const ticket = await assistant.startEdit("Ma version", active.chapter.binding);
   await assistant.append(ticket, reply);
-  const control = label => nodes().find(node => node.textContent === label);
-  assert.ok(control("opinion-use-as-written"));
-  await control("opinion-use").click();
-  await settle();
-  assert.ok(calls.includes("take_version"));
-  assert.deepEqual(decided, [["v0", "ready", "c", true]]);
+  const control = label => nodesWithin($("assistant-messages")).find(node => node.textContent === label);
+  return { ...fixture, opened, decided, taken, notices, reply, control };
+}
+
+test("a version is compared with the manuscript first, and never accepted by looking at it", async () => {
+  const { assistant, active, opened, decided, taken, control } = await opinionFixture();
+  await control("opinion-preview-yours").click();
+  await control("opinion-preview-corrected").click();
+  assert.deepEqual(taken.map(({ version, passage }) => [version, passage]), [[1, undefined], [0, undefined]]);
+  assert.deepEqual(opened, [["v1", "ready", "c", "opinion-version-yours"], ["v0", "ready", "c", "opinion-version-corrected"]]);
+  assert.deepEqual(decided, []);
   active.chapter = { ...active.chapter, binding: { ...active.chapter.binding, revision_id: "later" } };
   assistant.update();
-  assert.equal(control("opinion-use").hidden, true);
+  assert.equal(control("opinion-preview-yours").hidden, true);
+  assert.equal(control("opinion-preview-corrected").hidden, true);
+});
+
+test("a version is prepared once, whatever the clicks, and not over unsaved words", async () => {
+  let release;
+  const { assistant, active, opened, taken, control } = await opinionFixture({
+    takeVersion: args => { taken.push(args); return new Promise(resolve => { release = resolve; }); },
+  });
+  const first = control("opinion-preview-corrected").click();
+  assert.equal(control("opinion-preview-corrected").disabled, true);
+  await control("opinion-preview-corrected").click();
+  await control("opinion-preview-yours").click();
+  release();
+  await first;
+  assert.equal(taken.length, 1);
+  assert.equal(opened.length, 1);
+  assert.equal(control("opinion-preview-corrected").disabled, false);
+  active.dirty = true;
+  assistant.update();
+  assert.equal(control("opinion-preview-corrected").disabled, true);
+  await control("opinion-preview-corrected").click();
+  assert.equal(taken.length, 1);
+});
+
+test("a version prepared for a project that closed meanwhile opens nothing", async () => {
+  let fixture;
+  fixture = await opinionFixture({ takeVersion: async () => { fixture.active.projectId = "other"; fixture.assistant.reset(); } });
+  await fixture.control("opinion-preview-corrected").click();
+  assert.deepEqual(fixture.opened, []);
+  assert.deepEqual(fixture.notices, []);
+});
+
+test("a comparison that cannot open says so, decides nothing and can be tried again", async () => {
+  let fails = true;
+  const { opened, decided, notices, control } = await opinionFixture({
+    openProposal: async entry => { if (fails) throw new Error("gone"); opened.push(entry.reference.sha256); },
+  });
+  await control("opinion-preview-corrected").click();
+  assert.deepEqual(notices, ["gone"]);
+  fails = false;
+  await control("opinion-preview-corrected").click();
+  assert.deepEqual([opened, decided], [["v0"], []]);
+});
+
+test("once the chapter has changed, a version is compared only with a passage the author selects", async () => {
+  const { assistant, active, opened, taken, notices, control } = await opinionFixture();
+  assert.equal(control("opinion-changed").hidden, true);
+  const binding = { ...active.chapter.binding, revision_id: "later" };
+  active.chapter = { ...active.chapter, binding };
+  assistant.update();
+  assert.equal(control("opinion-changed").hidden, false);
+  await control("opinion-compare-corrected").click();
+  assert.deepEqual([taken, notices], [[], ["opinion-changed"]]);
+  active.selection = { start: 4, end: 9 };
+  await control("opinion-compare-corrected").click();
+  assert.deepEqual(taken[0].passage, { binding, scope: { kind: "selection", scene_id: null, selection_utf16: { start: 4, end: 9 } } });
+  assert.equal(opened.length, 1);
+});
+
+test("a proposal too long for its card is read in the manuscript before it can be accepted", async () => {
+  const opened = [], decided = [];
+  let selected = null;
+  const { assistant, $, active } = assistantFixture({
+    changes: () => ({ message: "", groups: [{ approved: false, changes: [{ before: "Un. ".repeat(500), after: "Deux." }] }] }),
+    openProposal: async reply => { opened.push(reply.reference.sha256); },
+    decideProposal: async (_reply, _ticket, accept) => { decided.push(accept); },
+    proposalSelection: () => selected,
+  });
+  const control = label => nodesWithin($("assistant-messages")).find(node => node.textContent?.startsWith(label));
+  const ticket = await assistant.startEdit("one", active.chapter.binding);
+  await assistant.append(ticket, { kind: "proposal", reference: { kind: "rewrite", run_id: "p", sha256: "p" }, status: "ready", simulated: false });
+  await settle();
+  const button = control("proposal-review");
+  await button.click();
+  assert.deepEqual([opened, decided], [["p"], []]);
+  selected = { count: 1, total: 1, reviewed: true };
+  assistant.update();
+  assert.equal(button.textContent, "proposal-accept");
+  await button.click();
+  assert.deepEqual(decided, [true]);
 });

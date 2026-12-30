@@ -16,6 +16,7 @@ test("plain words adjust the open proposal; commands, a new passage or an applie
   assert.equal(refinesProposal("Plus sec.", { ...open, accepted: {} }), false);
   assert.equal(refinesProposal("Plus sec.", { ...open, proposal: { changes: [] } }), false);
   assert.equal(refinesProposal("Plus sec.", { ...open, proposal: null }), false);
+  assert.equal(refinesProposal("Et comme ça ?", { ...open, version: "Votre version" }), false);
 });
 
 test("a new version restarts from the first request with the author's comment and the version not kept", () => {
@@ -39,6 +40,19 @@ test("distant blank line changes leave a long manuscript aligned", () => {
   ]);
   assert.deepEqual(rows.flatMap(row => row.before ? [row.before.text] : []), before);
   assert.deepEqual(rows.flatMap(row => row.after ? [row.after.text] : []), after);
+});
+
+test("a reworded line stands beside its new wording, whatever is added before it", () => {
+  const before = ["— Cache-la, dit-elle. Ne dis à personne que tu l’as.", "", "Soazig regarda autour d’elle, souleva le couvercle de la huche et enfonça la clé dans la farine."];
+  const after = ["Jeanne se pencha à l’oreille gauche de Soazig.", "", "— Cache-la, souffla-t-elle. Ne dis à personne que tu l’as.", "", "Soazig hocha la tête et enfonça la clé dans la farine."];
+  const rows = alignDiffLines(before, after);
+  assert.deepEqual(rows.map(row => [row.before?.text, row.after?.text]), [
+    [undefined, after[0]], [undefined, ""], [before[0], after[2]], ["", ""], [before[2], after[4]],
+  ]);
+  assert.deepEqual(rows.map(row => [row.before?.number, row.after?.number]), [[undefined, 1], [undefined, 2], [1, 3], [2, 4], [3, 5]]);
+  // Lines that are repeated keep their order, and one replaced whole keeps its place.
+  assert.deepEqual(alignDiffLines(["Oui.", "Oui.", "Non."], ["Oui.", "Peut-être bien."]).map(row => [row.before?.text, row.after?.text, row.same]),
+    [["Oui.", "Oui.", true], ["Oui.", "Peut-être bien.", false], ["Non.", undefined, false]]);
 });
 
 test("the chat shortcut attaches a new selection and toggles for the same passage or an empty selection", () => {
@@ -175,4 +189,21 @@ test("a caret proposal inserts at an exact UTF-8 boundary without removing sourc
   assert.deepEqual(rewriteDiff("", 0, [[{ ...edit, byte_range: { start: 0, end: 0 } }]])[0].rows[0], {
     before: null, after: { number: 1, text: edit.after }, same: false,
   });
+});
+
+test("a corrected draft shows every change to the manuscript, not only its correction", () => {
+  const saved = "— Cache-la, dit-elle. Ne dis à personne que tu l’as.\r\n\r\nSoazig regarda autour d’elle, souleva le couvercle de la huche et enfonça la clé dans la farine.";
+  const draft = "Jeanne se pencha à l’oreille droite de Soazig.\r\n\r\n— Cache-la, souffla-t-elle. Ne dis à personne que tu l’as.\r\n\r\nSoazig hocha la tête et enfonça la clé dans la farine.";
+  const corrected = draft.replace("droite", "gauche");
+  const shown = (before, after) => {
+    const source = `\uFEFF# La farine\r\n\r\n${before}\r\n\r\nFin.\r\n`;
+    const start = Buffer.byteLength(source.slice(0, source.indexOf(before)));
+    const rows = rewriteDiff(source, 0, [[{ before, after, byte_range: { start, end: start + Buffer.byteLength(before) } }]]).flatMap(block => block.rows);
+    const side = name => rows.filter(row => !row.same && row[name]).map(row => row[name].text).join("\n");
+    return [side("before"), side("after")];
+  };
+  const [removed, added] = shown(saved, corrected);
+  assert.ok(removed.includes("souleva le couvercle") && removed.includes("dit-elle"));
+  assert.ok(added.includes("oreille gauche") && added.includes("souffla-t-elle") && added.includes("hocha la tête"));
+  assert.deepEqual(shown(draft, corrected), ["Jeanne se pencha à l’oreille droite de Soazig.", "Jeanne se pencha à l’oreille gauche de Soazig."]);
 });

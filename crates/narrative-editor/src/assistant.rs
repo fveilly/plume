@@ -8,7 +8,8 @@ use crate::{
 use narrative_context::authoring::Budget;
 use narrative_core::{ContentHash, SourceRef};
 use narrative_project::{
-    CreationPlacement, Error as ProjectError, Project, authoring::FormatVersion, canon::SceneRef,
+    CreationPlacement, Error as ProjectError, Project, authoring::EditTarget,
+    authoring::FormatVersion, canon::SceneRef,
 };
 use narrative_workflows::authoring::{self, Mode, Prepare};
 use narrative_workflows::editorial_review::{EditorialReview, Execution, ReviewScope, Target};
@@ -57,17 +58,29 @@ pub enum AssistantRequest {
         id: Uuid,
         turn: Box<Turn>,
     },
-    /// Makes one version of an opinion a proposal for the passage, ready to apply.
+    /// Makes one version of an opinion a proposal for the passage, ready to
+    /// be looked at. Nothing changes in the manuscript.
     TakeVersion {
         id: Uuid,
         turn: Uuid,
         version: usize,
+        /// The passage the author selected since, once the one the opinion
+        /// was about has changed.
+        #[serde(default)]
+        passage: Option<ChosenPassage>,
     },
     ProposalStatus {
         id: Uuid,
         proposal: ProposalReference,
         status: ProposalStatus,
     },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChosenPassage {
+    binding: ChapterBinding,
+    scope: EditorialScope,
 }
 
 #[derive(Debug, Deserialize)]
@@ -416,9 +429,16 @@ impl Editor {
                 row.turns.push(*turn);
                 Ok(())
             }),
-            AssistantRequest::TakeVersion { id, turn, version } => {
+            AssistantRequest::TakeVersion {
+                id,
+                turn,
+                version,
+                passage,
+            } => {
                 let project = &project.reopen()?;
-                update(project, id, |row| take_version(project, row, turn, version))
+                update(project, id, |row| {
+                    take_version(project, row, turn, version, passage.as_ref())
+                })
             }
             AssistantRequest::ProposalStatus {
                 id,
@@ -623,6 +643,7 @@ fn take_version(
     row: &mut Conversation,
     turn: Uuid,
     version: usize,
+    chosen: Option<&ChosenPassage>,
 ) -> Result<()> {
     let unavailable = || Error::InvalidTask("This version is unavailable.");
     let turn = row.turns.iter_mut().find(|item| item.id == turn);
@@ -639,20 +660,44 @@ fn take_version(
     else {
         return Err(unavailable());
     };
-    // A version waiting for the author's decision keeps its proposal.
-    if taken
-        .iter()
-        .any(|item| item.version == version && matches!(item.status, ProposalStatus::Ready))
-    {
-        return Ok(());
-    }
     let text = &opinion.versions.get(version).ok_or_else(unavailable)?.text;
+    // Never looked for by its words: the passage is the one the opinion was
+    // about, or one the author selected.
+    let selected = chosen
+        .map(|chosen| {
+            let chapter = project.chapter_by_id(chosen.binding.document_id)?;
+            resolve(&chapter, &chosen.binding, &chosen.scope)
+        })
+        .transpose()?;
+    let (source, context) = match (chosen, &selected) {
+        (Some(chosen), Some(selected)) => (&chosen.binding, selected),
+        _ => (source, context),
+    };
     let Target::Selection { scene_id: view } = context.target else {
         return Err(unavailable());
     };
     let chapter = project.chapter_by_id(source.document_id)?;
     if context.source != source.revision() || chapter.revision().id != source.revision_id {
         return Err(Error::ChangedChapter);
+    }
+    // A version waiting for the author's decision keeps its proposal, as long
+    // as it is about this same passage.
+    let waiting = taken
+        .iter()
+        .find(|item| item.version == version && matches!(item.status, ProposalStatus::Ready));
+    if let Some(TakenVersion {
+        reference: ProposalReference::Passage { session_id, .. },
+        ..
+    }) = waiting
+    {
+        let session = authoring::inspect(project, *session_id)?.session;
+        if let Some(EditTarget::Ranges { base, ranges }) =
+            session.request.edit_scope.map(|scope| scope.target)
+            && base.saved == context.source
+            && matches!(ranges.as_slice(), [range] if range.byte_range == context.range)
+        {
+            return Ok(());
+        }
     }
     let passage = context.range.slice(chapter.source());
     let passage = passage.ok_or(Error::ChangedChapter)?;

@@ -7,7 +7,7 @@ import { fillWorkLine, researchProgress, researchSummary, tokensOf, watchRun, wo
 import { knowledgeValueLabel } from "./knowledge.mjs";
 import { evidenceMatches } from "./stylist.mjs";
 import { opinionCard } from "./opinion-card.mjs";
-import { proposalCard } from "./proposal-card.mjs";
+import { proposalCard, shownWhole } from "./proposal-card.mjs";
 import { editorialDate, inlineEditorialReport } from "./editorial-review.mjs";
 import { MAX_CONFIGURATIONS, MIN_CONFIGURATIONS, nextComparisonConfiguration } from "./model-trial.mjs";
 
@@ -319,6 +319,8 @@ export function createAssistant({
   const historyChecks = [];
   // Days the author opened or closed in the history, by tab and day.
   const openDays = new Map();
+  /** A version of an opinion is on its way to its preview. */
+  let preparing = false;
   const busy = () => {
     const active = context();
     return Boolean(pending || active.editingBusy || active.busy);
@@ -1774,61 +1776,88 @@ export function createAssistant({
         control.hidden = active.chapter?.binding.document_id === turn.source?.document_id && !evidenceMatches(active.chapter, turn.source);
       });
       return control;
-    }, remember: (key, className) => rememberedPanel(`${turn.id}/${key}`, false, className) },
-    { groups: view.groups, state, open, decision: state === "ready" ? decision(turn, ticket) : null });
+    }, remember: (key, className, open = false) => rememberedPanel(`${turn.id}/${key}`, open, className) },
+    { groups: view.groups, state, open, decision: state === "ready" ? decision(turn, ticket, shownWhole(view.groups)) : null });
     result.append(card);
     return result;
   }
 
   function opinionResponse(turn) {
     const { opinion, taken = [], simulated, execution } = turn.reply;
+    const applied = taken.some(item => item.status === "applied");
     const parts = opinionCard(element, {
       opinion,
       statusOf: index => taken.find(item => item.version === index)?.status,
       tools: version => [copyButton(version.text)],
-      use: (index, label, kind) => {
-        const control = button(label, () => void takeVersion(turn, index).catch(notify), kind);
+      preview: (version, kind) => {
+        const open = () => previewVersion(turn, version).catch(notify);
+        const control = button(t(`opinion-preview-${version.kind}`), open, kind);
+        const again = button(t(`opinion-compare-${version.kind}`), open, "secondary compact");
         transcriptChecks.push(active => {
-          // A version replaces the exact text it was written for.
-          control.hidden = !stillCurrent(active, turn.source);
-          control.disabled = busy() || Boolean(active.dirty);
+          // A version replaces the exact text it was written for. Once that
+          // has changed, the author says which passage it is about.
+          const current = stillCurrent(active, turn.source);
+          control.hidden = !current;
+          again.hidden = current || applied;
+          control.disabled = again.disabled = busy() || preparing || Boolean(active.dirty);
         });
-        return control;
+        return [control, again];
       },
     });
+    if (!applied) {
+      const changed = element("p", t("opinion-changed"), "muted");
+      transcriptChecks.push(active => { changed.hidden = stillCurrent(active, turn.source); });
+      parts.push(changed);
+    }
     if (simulated) parts.push(element("small", t("editorial-simulation")));
     const consulted = researchSummary(execution?.receipt?.research);
     if (consulted) parts.push(element("small", consulted, "assistant-research"));
     return parts;
   }
 
-  /** Puts one version of an opinion in the manuscript, through the same
-   * proposal as any other change, so it can be undone. */
-  async function takeVersion(turn, index) {
-    if (busy()) return;
+  /** Compares one version of an opinion with the manuscript. It becomes a
+   * proposal like any other change, and the author decides on it there. */
+  async function previewVersion(turn, version) {
+    const active = context();
+    if (busy() || preparing || active.dirty) return;
     const ticket = { project, id: conversation.id };
-    const row = await request("take_version", { id: ticket.id, turn: turn.id, version: index }, ticket.project);
-    if (project !== ticket.project || conversation?.id !== ticket.id) return;
-    conversation = row;
-    render();
-    const { reference } = row.turns.find(item => item.id === turn.id).reply.taken.find(item => item.version === index);
-    await decideProposal({ reference, status: "ready" }, ticket, true);
+    let passage;
+    if (!stillCurrent(active, turn.source)) {
+      if (!active.selection || active.chapter?.binding.document_id !== turn.source?.document_id) throw new Error(t("opinion-changed"));
+      passage = { binding: active.chapter.binding,
+        scope: { kind: "selection", scene_id: active.editScene ?? null, selection_utf16: active.selection } };
+    }
+    preparing = true;
+    update();
+    try {
+      const row = await request("take_version", { id: ticket.id, turn: turn.id, version: version.index, ...(passage ? { passage } : {}) }, ticket.project);
+      if (project !== ticket.project || conversation?.id !== ticket.id) return;
+      conversation = row;
+      render();
+      const { reference } = row.turns.find(item => item.id === turn.id).reply.taken.find(item => item.version === version.index);
+      await openProposal({ reference, status: "ready", version: t(`opinion-version-${version.kind}`) }, ticket);
+    } finally {
+      preparing = false;
+      update();
+    }
   }
 
   /** Rejects a proposal, or accepts the changes selected in it. */
-  function decision(turn, ticket) {
+  function decision(turn, ticket, whole) {
     const { reply } = turn;
     const row = element("div", undefined, "proposal-decision");
     const decide = accept => void decideProposal(reply, ticket, accept).catch(notify);
     const reject = button(t("proposal-reject"), () => decide(false), "secondary compact");
-    const accept = button(t("proposal-accept"), () => decide(true), "primary compact");
+    // Nothing is accepted unseen: a change the card does not show whole opens first.
+    const unseen = () => !whole && !proposalSelection(reply.reference)?.reviewed;
+    const accept = button(t("proposal-accept"), () => unseen() ? void openProposal(reply, ticket).catch(notify) : decide(true), "primary compact");
     row.append(reject, accept);
     transcriptChecks.push(active => {
       // The decision is about the exact text the proposal was written for.
       row.hidden = !stillCurrent(active, turn.source);
       const selected = proposalSelection(reply.reference);
       const partial = selected && selected.count < selected.total;
-      accept.textContent = partial ? `${t("proposal-accept")} ${formatNumber(selected.count)} / ${formatNumber(selected.total)}` : t("proposal-accept");
+      accept.textContent = unseen() ? t("proposal-review") : partial ? `${t("proposal-accept")} ${formatNumber(selected.count)} / ${formatNumber(selected.total)}` : t("proposal-accept");
       reject.disabled = busy() || Boolean(active.dirty);
       accept.disabled = reject.disabled || selected?.count === 0;
     });

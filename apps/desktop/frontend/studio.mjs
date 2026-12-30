@@ -1499,6 +1499,7 @@ const rewrite = createRewrite({
     status: () => assistant.status(),
     followEdit: (generation, done) => assistant.followEdit(generation, done),
     refresh: () => assistant.update(),
+    leaveReview: () => manuscript.focus({ preventScroll: true }),
     cancel: () => assistant.cancel(),
     begin: (text, binding) => assistant.startEdit(text, binding),
     record: (ticket, reply) => assistant.append(ticket, reply),
@@ -2296,7 +2297,8 @@ const assistant = createAssistant({
   prompt: rewrite.fillPrompt, retry: rewrite.retryPrompt, clear: rewrite.clearPrompt,
   enter: () => showEditorMode("assisted", false),
   openReviewOptions, resetEdit: rewrite.resetThread, clearPassage: rewrite.clearPassage,
-  openProposal: rewrite.showProposal, regenerateProposal: rewrite.regenerateProposal,
+  // An earlier message must not cover the buttons that decide.
+  openProposal: (entry, ticket) => { notice.hide(); return rewrite.showProposal(entry, ticket); }, regenerateProposal: rewrite.regenerateProposal,
   decideProposal: rewrite.decideProposal, proposalSelection: rewrite.selection,
   chapterName: id => {
     const chapter = state.project?.chapters.find(item => item.document_id === id);

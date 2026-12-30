@@ -2,6 +2,8 @@ import { formatNumber, t } from "./localization.mjs";
 import { wordDiff } from "./rewrite.mjs";
 
 const SHOWN = 3;
+/** The characters a card can show at once and still be read. */
+const READABLE = 1500;
 const BAR = 56;
 
 const clean = text => text.replace(/^\uFEFF/u, "").replace(/\r\n?/gu, "\n");
@@ -20,6 +22,12 @@ export function describeChange({ approved, changes }) {
   }
   return { approved, diffs, added: count("ins"), removed: count("del"),
     excerpt: (excerpt ?? "").replace(/^#+\s+/u, "").replace(/\s+/gu, " ") };
+}
+
+/** Whether the card of a proposal shows every change in full. */
+export function shownWhole(groups) {
+  const length = groups.flatMap(({ changes }) => changes).reduce((total, { before, after }) => total + before.length + after.length, 0);
+  return groups.length <= SHOWN && length <= READABLE;
 }
 
 /** The changes a card is about: once applied, only those the author kept. */
@@ -49,9 +57,10 @@ export function proposalCard({ element, button, remember }, { groups, state, ope
   const title = [element("span", cardTitle(state, changes.length, total), "proposal-title"), ...counts(element, sum("added"), sum("removed"))];
   const show = button(t("proposal-show"), open, "text-button");
 
+  const whole = state === "ready" && shownWhole(groups);
   const largest = Math.max(1, ...changes.map(change => change.added + change.removed));
   const row = (change, index) => {
-    const panel = remember(`change-${index}`, "proposal-change");
+    const panel = remember(`change-${index}`, "proposal-change", whole);
     const summary = element("summary");
     const bar = element("span", undefined, "proposal-bar");
     for (const kind of ["added", "removed"]) {
@@ -65,7 +74,9 @@ export function proposalCard({ element, button, remember }, { groups, state, ope
     const numbers = element("span", undefined, "proposal-numbers");
     numbers.append(...counts(element, change.added, change.removed));
     size.append(bar, numbers);
-    summary.append(element("span", change.excerpt, "proposal-excerpt"), size);
+    const excerpt = element("span", `${change.excerpt} …`, "proposal-excerpt");
+    excerpt.title = t("proposal-excerpt");
+    summary.append(excerpt, size);
     panel.append(summary);
     for (const parts of change.diffs) {
       const text = element("div", undefined, "proposal-text");

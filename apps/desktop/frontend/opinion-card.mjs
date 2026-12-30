@@ -21,9 +21,9 @@ export function shownVersions(versions) {
 }
 
 /** What the author's version of a passage is worth, then the versions to
- * use. `statusOf` says what became of a version, `use` makes the button that applies
- * one, and `tools` gives what else can be done with its text. */
-export function opinionCard(element, { opinion, statusOf, use, tools }) {
+ * look at. `statusOf` says what became of a version, `preview` makes the buttons that
+ * compare one with the manuscript, and `tools` gives what else can be done with its text. */
+export function opinionCard(element, { opinion, statusOf, preview, tools }) {
   const parts = [element("p", opinion.opinion)];
   const points = SIGNS.flatMap(([kind, sign]) => opinion[kind].map(text => ({ kind, sign, text })));
   if (points.length) {
@@ -46,8 +46,10 @@ export function opinionCard(element, { opinion, statusOf, use, tools }) {
     head.append(element("span", version.title, "proposal-title"));
     if (version.note) head.append(element("span", version.note, "opinion-note"));
     const text = element("div", undefined, "proposal-text");
-    // A correction shows what it changed in the author's own words.
+    // A correction shows what it changed in the author's own words, which is
+    // not what it would change in the manuscript.
     if (version.kind === "corrected" && asWritten) {
+      head.append(element("span", t("opinion-draft-changes"), "opinion-compared"));
       for (const part of wordDiff(asWritten.text, version.text)) text.append(element(part.kind === "same" ? "span" : part.kind, part.text));
     } else text.textContent = version.text;
     const row = element("div", undefined, "proposal-decision");
@@ -55,10 +57,9 @@ export function opinionCard(element, { opinion, statusOf, use, tools }) {
     const choices = version.kind === "corrected" ? [asWritten, version] : [version];
     for (const choice of choices.filter(Boolean)) {
       const status = statusOf(choice.index);
-      const settled = ["applied", "undone"].includes(status);
-      const label = choice === asWritten ? "opinion-use-as-written" : "opinion-use";
+      const settled = ["applied", "undone", "rejected"].includes(status);
       if (settled) row.append(element("span", t(`opinion-${choice === asWritten ? "as-written-" : ""}${status}`), "opinion-status"));
-      if (status !== "applied") row.append(use(choice.index, t(label), choice === asWritten || place ? "secondary compact" : "primary compact"));
+      if (status !== "applied") row.append(...preview(choice, choice === asWritten || place ? "secondary compact" : "primary compact"));
     }
     card.append(head, text, row);
     parts.push(card);

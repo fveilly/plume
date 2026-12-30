@@ -131,10 +131,16 @@
         <aside id="editor-footnotes" aria-label="Footnotes" data-l10n-label="footnotes" hidden></aside>
         <section class="paper rewrite-document" id="rewrite-document" aria-label="Suggested changes" data-l10n-label="rewrite-review" hidden>
           <div class="rewrite-review-bar">
-            <h2 id="rewrite-document-title"></h2>
+            <div>
+              <h2 id="rewrite-document-title"></h2>
+              <p id="rewrite-document-kind" class="muted"></p>
+            </div>
             <div class="editor-modes" role="group" aria-label="Diff view" data-l10n-label="rewrite-diff-view">
               <button type="button" class="button secondary compact" id="rewrite-split" aria-pressed="true" data-l10n="rewrite-split">Side by side</button>
               <button type="button" class="button secondary compact" id="rewrite-unified" aria-pressed="false" data-l10n="rewrite-unified">Unified</button>
+              <button type="button" class="assistant-icon" id="rewrite-close-review" title="Close without deciding" aria-label="Close without deciding" data-l10n-label="rewrite-close-review" data-l10n-title="rewrite-close-review">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
+              </button>
             </div>
           </div>
           <div class="rewrite-diff-head">

@@ -326,6 +326,7 @@ impl Project {
             .slice(&source)
             .ok_or(PatchError::InvalidRange)?;
         let (left_anchor, right_anchor) = anchors(&source, scene, range.byte_range);
+        let replacement = with_line_endings(replacement, &source, range.byte_range.start);
         let patch = RangePatch {
             schema_version: FormatVersion,
             base: snapshot.clone(),
@@ -713,6 +714,20 @@ pub fn utf16_source_offset(original: &str, offset: usize) -> Option<usize> {
         }
     }
     (consumed == offset).then_some(original.len())
+}
+
+/// A new text comes with plain line feeds from a model or a text field. Lines
+/// that end like those around them keep the manuscript free of mixed endings.
+fn with_line_endings(text: String, source: &str, at: usize) -> String {
+    let after = source[at..].find('\n').map(|offset| at + offset);
+    let windows = after
+        .or_else(|| source.find('\n'))
+        .is_some_and(|end| source[..end].ends_with('\r'));
+    if windows && text.contains('\n') {
+        text.replace("\r\n", "\n").replace('\n', "\r\n")
+    } else {
+        text
+    }
 }
 
 fn anchors(source: &str, scene: &Scene, range: ByteRange) -> (Anchor, Anchor) {

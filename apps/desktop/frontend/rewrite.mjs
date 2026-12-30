@@ -15,8 +15,9 @@ export function remarkInstruction(text, remark) {
 
 /** Whether a message says what to change in the open proposal. A slash
  * command or a passage attached since goes to the chat instead. */
-export function refinesProposal(text, { proposal, accepted, passage }) {
-  return Boolean(text && !text.startsWith("/") && !passage && !accepted && proposal?.changes.length);
+export function refinesProposal(text, { proposal, accepted, passage, version }) {
+  // What follows an opinion goes on with the opinion, not with one of its versions.
+  return Boolean(text && !text.startsWith("/") && !passage && !accepted && !version && proposal?.changes.length);
 }
 
 /** The instruction for a new version written from the original text: the
@@ -194,6 +195,50 @@ function diffSequence(old, next) {
   return parts;
 }
 
+const words = text => new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu));
+
+/** How much of its words a line shares with its new wording, from 0 to 1. */
+function likeness(left, right) {
+  if (!left.size || !right.size) return 0;
+  let shared = 0;
+  for (const word of left) if (right.has(word)) shared += 1;
+  return 2 * shared / (left.size + right.size);
+}
+
+/** Puts each reworded line beside its new wording. The blank lines between
+ * paragraphs are all alike and must not decide what stands beside what.
+ * Nothing for a passage too long to compare line by line. */
+function pairedLines(old, next) {
+  if (old.length * next.length > 10_000) return null;
+  const left = old.map(words);
+  const right = next.map(words);
+  const score = (i, j) => {
+    if (old[i] === next[j]) return left[i].size ? 1.5 : 0.05;
+    const alike = likeness(left[i], right[j]);
+    return alike >= 0.4 ? alike : 0;
+  };
+  const best = Array.from({ length: old.length + 1 }, () => new Float64Array(next.length + 1));
+  for (let i = old.length - 1; i >= 0; i -= 1) {
+    for (let j = next.length - 1; j >= 0; j -= 1) {
+      const pair = score(i, j);
+      best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], pair && pair + best[i + 1][j + 1]);
+    }
+  }
+  const steps = [];
+  let i = 0;
+  let j = 0;
+  while (i < old.length || j < next.length) {
+    const pair = i < old.length && j < next.length ? score(i, j) : 0;
+    if (pair && best[i][j] === pair + best[i + 1][j + 1]) {
+      steps.push(old[i] === next[j] ? { kind: "same", values: [old[i]] } : { kind: "pair", values: [old[i], next[j]] });
+      i += 1;
+      j += 1;
+    } else if (j === next.length || (i < old.length && best[i + 1][j] >= best[i][j + 1])) steps.push({ kind: "del", values: [old[i++]] });
+    else steps.push({ kind: "ins", values: [next[j++]] });
+  }
+  return steps;
+}
+
 export function alignDiffLines(before, after, oldNumber = 1, newNumber = 1) {
   const rows = [];
   let removed = [];
@@ -209,12 +254,18 @@ export function alignDiffLines(before, after, oldNumber = 1, newNumber = 1) {
     removed = [];
     added = [];
   }
-  for (const { kind, values } of diffSequence(before, after)) {
+  for (const { kind, values } of pairedLines(before, after) ?? diffSequence(before, after)) {
     if (kind === "same") {
       flush();
       for (const text of values) rows.push({ before: { number: oldNumber++, text }, after: { number: newNumber++, text }, same: true });
     } else if (kind === "del") removed.push(...values);
-    else added.push(...values);
+    else if (kind === "ins") added.push(...values);
+    else {
+      flush();
+      removed.push(values[0]);
+      added.push(values[1]);
+      flush();
+    }
   }
   flush();
   return rows;
@@ -470,6 +521,10 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
   /** Whether a session still belongs to the project, open or left behind. */
   const kept = active => session === active || [...sessions.values()].includes(active);
 
+  /** Whether the session holds changes that another edit would replace. A
+   * version of an opinion only shown stays in the conversation. */
+  const undecided = () => Boolean(session.proposal && (!session.version || session.accepted));
+
   function newSession() {
     return { prompt: "", target: null, proposal: null, accepted: null, selected: new Set(), showDiff: false, pending: false, error: "" };
   }
@@ -565,7 +620,10 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     for (const mode of $("editor-modes").querySelectorAll("[data-mode]")) {
       mode.setAttribute("aria-pressed", String((!reviewing || workspace) && mode.dataset.mode === panes.dataset.mode));
     }
-    if (reviewing) $("rewrite-document-title").textContent = current.title;
+    if (reviewing) {
+      $("rewrite-document-title").textContent = current.title;
+      $("rewrite-document-kind").textContent = [t("rewrite-manuscript-changes"), session.version].filter(Boolean).join(" · ");
+    }
     prompt.disabled = Boolean(running || current.busy || background.pending || (!workspace && (stale || session.accepted)));
     const { passage } = session;
     const generation = running?.generation;
@@ -576,7 +634,7 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     else if (prompt.disabled && session.accepted) hint = "rewrite-new";
     else if (passage && session.editorialRemark) hint = "rewrite-remark-instruction";
     else if (instruction) hint = instruction;
-    else if (session.proposal && !stale && !session.accepted) hint = "rewrite-follow-up";
+    else if (session.proposal && !session.version && !stale && !session.accepted) hint = "rewrite-follow-up";
     prompt.placeholder = hint ? t(hint) : "";
     if (hint === "rewrite-remark-instruction") prompt.placeholder += ` « ${session.editorialRemark.length > 120 ? `${session.editorialRemark.slice(0, 120)}…` : session.editorialRemark} »`;
     $("rewrite-instruction-label").textContent = t(instruction || (workspace ? "assistant-input" : "rewrite-instruction"));
@@ -613,6 +671,8 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     $("rewrite-apply").disabled = !session.selected.size || Boolean(blocked);
     $("rewrite-reject").disabled = Boolean(running);
     $("rewrite-regenerate").disabled = Boolean(blocked) || !session.firstInstruction;
+    // A version of an opinion is the author's text or an answer to it.
+    $("rewrite-regenerate").hidden = Boolean(session.version);
     // Choosing among changes only makes sense when there are several.
     const total = session.proposal?.changes.length ?? 0;
     const every = session.selected.size === total;
@@ -1089,6 +1149,7 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     const text = session.prompt.trim();
     const remark = session.passage ? session.editorialRemark : null;
     if (panel.hidden || prompt.disabled || (!text && !remark)) return;
+    if (session.version && !session.accepted) setSession(newDraft(session.prompt));
     const prepared = Boolean(remark) || text === session.editorialInstruction?.trim();
     const refining = !prepared && refinesProposal(text, session) && !isStale(context());
     if (!prepared && !refining && assistant.route(text, session.passage)) return;
@@ -1143,6 +1204,12 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     active.showDiff = false;
   });
   $("rewrite-reject").addEventListener("click", () => void reject());
+  // Closing decides nothing: the proposal stays in the conversation.
+  $("rewrite-close-review").addEventListener("click", () => {
+    session.showDiff = false;
+    render();
+    assistant.leaveReview();
+  });
   // Both read the comment written in the chat box, so there is one place to
   // say what is wrong with a proposal.
   function regenerate() {
@@ -1204,7 +1271,7 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     resetThread() {
       setSession(newDraft(session.prompt, isStale(context()) ? null : session.passage));
     },
-    editorialDraft: () => ({ prompt: session.prompt, blocked: Boolean(session.pending || session.proposal) }),
+    editorialDraft: () => ({ prompt: session.prompt, blocked: Boolean(session.pending || undecided()) }),
     clearPassage() {
       if (!session.passage) return;
       session.passage = session.editorialInstruction = session.editorialRemark = null;
@@ -1240,7 +1307,9 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
       if (entry.status !== "ready") { await openHistory(); return; }
       if (!await takeUp(entry, ticket)) return;
       session.showDiff = session.reviewOpened = true;
+      session.version = entry.version;
       render();
+      assistant.refresh();
       inline.focus({ preventScroll: true });
     },
     /** Asks for another version of a proposal, like the button of the review
@@ -1253,9 +1322,9 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
       if (await takeUp(entry, ticket) && !$(accept ? "rewrite-apply" : "rewrite-reject").disabled) await (accept ? apply() : reject());
     },
     /** How many changes of the proposal under review are selected. */
-    selection: reference => holds(reference) ? { count: session.selected.size, total: session.proposal.changes.length } : null,
+    selection: reference => holds(reference) ? { count: session.selected.size, total: session.proposal.changes.length, reviewed: Boolean(session.reviewOpened) } : null,
     seedEditorialEdit(passage, instruction, expectedPrompt, binding, { asRemark = false, scene = null } = {}) {
-      if (!context().available || context().hiddenByFocus || !(passage || binding) || session.pending || session.proposal
+      if (!context().available || context().hiddenByFocus || !(passage || binding) || session.pending || undecided()
           || session.prompt !== expectedPrompt) return false;
       open = true;
       actions.open = false;
