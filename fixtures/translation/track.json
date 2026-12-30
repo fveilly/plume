@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "source_locale": "fr-FR",
+  "target_locale": "en-GB",
+  "require_native_review": true,
+  "allow_provisional_terms": false,
+  "blocking_decision_priorities": ["P0"]
+}

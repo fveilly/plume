@@ -1,0 +1,450 @@
+[
+  {
+    "id": "X01",
+    "scene": 1,
+    "reply": {
+      "schema_version": 1,
+      "candidates": [
+        {
+          "finding": {
+            "kind": "mention",
+            "entity_kind": "character",
+            "anchor": {
+              "block": 1,
+              "quote": "Maëlle"
+            }
+          },
+          "epistemic_status": "observation",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 1,
+                "quote": "Maëlle"
+              },
+              "attribution": {
+                "kind": "narrator"
+              }
+            }
+          ]
+        },
+        {
+          "finding": {
+            "kind": "mention",
+            "entity_kind": "location",
+            "anchor": {
+              "block": 1,
+              "quote": "Gare des Vents"
+            }
+          },
+          "epistemic_status": "observation",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 1,
+                "quote": "Gare des Vents"
+              },
+              "attribution": {
+                "kind": "narrator"
+              }
+            }
+          ]
+        },
+        {
+          "finding": {
+            "kind": "mention",
+            "entity_kind": "institution",
+            "anchor": {
+              "block": 1,
+              "quote": "Guilde des Lanternes"
+            }
+          },
+          "epistemic_status": "observation",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 1,
+                "quote": "Guilde des Lanternes"
+              },
+              "attribution": {
+                "kind": "narrator"
+              }
+            }
+          ]
+        },
+        {
+          "finding": {
+            "kind": "event",
+            "title": "Entrée à la gare",
+            "state": "occurred",
+            "participants": [
+              {
+                "block": 1,
+                "quote": "Maëlle"
+              }
+            ]
+          },
+          "epistemic_status": "observation",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 1,
+                "quote": "Maëlle entre à la Gare des Vents"
+              },
+              "attribution": {
+                "kind": "narrator"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expected": [
+      {
+        "category": "characters_and_mentions",
+        "finding": {
+          "kind": "mention",
+          "surface": "Maëlle",
+          "identity": {
+            "kind": "unknown"
+          }
+        },
+        "epistemic_status": "observation",
+        "evidence": [
+          {
+            "quote": "Maëlle",
+            "attribution": {
+              "kind": "narrator"
+            }
+          }
+        ]
+      },
+      {
+        "category": "locations_and_geography",
+        "finding": {
+          "kind": "mention",
+          "surface": "Gare des Vents",
+          "identity": {
+            "kind": "unknown"
+          }
+        },
+        "epistemic_status": "observation",
+        "evidence": [
+          {
+            "quote": "Gare des Vents",
+            "attribution": {
+              "kind": "narrator"
+            }
+          }
+        ]
+      },
+      {
+        "category": "institutions_culture_and_economy",
+        "finding": {
+          "kind": "mention",
+          "surface": "Guilde des Lanternes",
+          "identity": {
+            "kind": "unknown"
+          }
+        },
+        "epistemic_status": "observation",
+        "evidence": [
+          {
+            "quote": "Guilde des Lanternes",
+            "attribution": {
+              "kind": "narrator"
+            }
+          }
+        ]
+      },
+      {
+        "category": "events_and_chronology",
+        "finding": {
+          "kind": "event",
+          "title": "Entrée à la gare",
+          "state": "occurred",
+          "participants": [
+            {
+              "kind": "unknown"
+            }
+          ]
+        },
+        "epistemic_status": "observation",
+        "evidence": [
+          {
+            "quote": "Maëlle entre à la Gare des Vents",
+            "attribution": {
+              "kind": "narrator"
+            }
+          }
+        ],
+        "story_time": {
+          "kind": "unknown"
+        },
+        "time_qualification": null
+      }
+    ]
+  },
+  {
+    "id": "X02",
+    "scene": 2,
+    "reply": {
+      "schema_version": 1,
+      "candidates": [
+        {
+          "finding": {
+            "kind": "claim",
+            "category": "events_and_chronology",
+            "subject": {
+              "block": 1,
+              "quote": "Maëlle"
+            },
+            "predicate": "crossed_jetty",
+            "object": {
+              "kind": "boolean",
+              "value": true
+            },
+            "negated": false,
+            "qualification": "peut-être"
+          },
+          "epistemic_status": "rumour",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 1,
+                "quote": "Maëlle a peut-être déjà passé la jetée."
+              },
+              "attribution": {
+                "kind": "character",
+                "speaker": null
+              }
+            }
+          ]
+        },
+        {
+          "finding": {
+            "kind": "claim",
+            "category": "characters_and_mentions",
+            "subject": {
+              "block": 2,
+              "quote": "elle"
+            },
+            "predicate": "age",
+            "object": {
+              "kind": "quantity",
+              "value": 20,
+              "unit": "years",
+              "approximate": true
+            },
+            "negated": false,
+            "qualification": "environ vingt ans"
+          },
+          "epistemic_status": "assertion",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 2,
+                "quote": "Le veilleur prétend qu'elle a environ vingt ans."
+              },
+              "attribution": {
+                "kind": "character",
+                "speaker": {
+                  "block": 2,
+                  "quote": "Le veilleur"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "finding": {
+            "kind": "claim",
+            "category": "events_and_chronology",
+            "subject": null,
+            "predicate": "saw_her_on_jetty",
+            "object": {
+              "kind": "boolean",
+              "value": true
+            },
+            "negated": true,
+            "qualification": "jamais"
+          },
+          "epistemic_status": "assertion",
+          "story_time": {
+            "kind": "unknown"
+          },
+          "time_qualification": null,
+          "evidence": [
+            {
+              "anchor": {
+                "block": 2,
+                "quote": "Je ne l'ai jamais vue sur la jetée."
+              },
+              "attribution": {
+                "kind": "narrator"
+              }
+            }
+          ]
+        },
+        {
+          "finding": {
+            "kind": "event",
+            "title": "Sonnerie de la cloche",
+            "state": "uncertain",
+            "participants": []
+          },
+          "epistemic_status": "hypothesis",
+          "story_time": {
+            "kind": "approximate",
+            "earliest": 300,
+            "latest": 360
+          },
+          "time_qualification": "vers cinq ou six heures",
+          "evidence": [
+            {
+              "anchor": {
+                "block": 3,
+                "quote": "La cloche aurait sonné vers cinq ou six heures."
+              },
+              "attribution": {
+                "kind": "unknown"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "expected": [
+      {
+        "category": "events_and_chronology",
+        "finding": {
+          "kind": "claim",
+          "subject": {
+            "kind": "unknown"
+          },
+          "predicate": "crossed_jetty",
+          "object": {
+            "kind": "boolean",
+            "value": true
+          },
+          "negated": false,
+          "qualification": "peut-être"
+        },
+        "epistemic_status": "rumour",
+        "evidence": [
+          {
+            "quote": "Maëlle a peut-être déjà passé la jetée.",
+            "attribution": {
+              "kind": "character",
+              "speaker": {
+                "kind": "unknown"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "category": "characters_and_mentions",
+        "finding": {
+          "kind": "claim",
+          "subject": {
+            "kind": "unknown"
+          },
+          "predicate": "age",
+          "object": {
+            "kind": "quantity",
+            "value": 20,
+            "unit": "years",
+            "approximate": true
+          },
+          "negated": false,
+          "qualification": "environ vingt ans"
+        },
+        "epistemic_status": "assertion",
+        "evidence": [
+          {
+            "quote": "Le veilleur prétend qu'elle a environ vingt ans.",
+            "attribution": {
+              "kind": "character",
+              "speaker": {
+                "kind": "unknown"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "category": "events_and_chronology",
+        "finding": {
+          "kind": "claim",
+          "subject": {
+            "kind": "unknown"
+          },
+          "predicate": "saw_her_on_jetty",
+          "object": {
+            "kind": "boolean",
+            "value": true
+          },
+          "negated": true,
+          "qualification": "jamais"
+        },
+        "epistemic_status": "assertion",
+        "evidence": [
+          {
+            "quote": "Je ne l'ai jamais vue sur la jetée.",
+            "attribution": {
+              "kind": "narrator"
+            }
+          }
+        ]
+      },
+      {
+        "category": "events_and_chronology",
+        "finding": {
+          "kind": "event",
+          "title": "Sonnerie de la cloche",
+          "state": "uncertain",
+          "participants": []
+        },
+        "epistemic_status": "hypothesis",
+        "evidence": [
+          {
+            "quote": "La cloche aurait sonné vers cinq ou six heures.",
+            "attribution": {
+              "kind": "unknown"
+            }
+          }
+        ],
+        "story_time": {
+          "kind": "approximate",
+          "earliest": 300,
+          "latest": 360
+        },
+        "time_qualification": "vers cinq ou six heures"
+      }
+    ]
+  }
+]

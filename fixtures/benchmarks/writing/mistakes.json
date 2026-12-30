@@ -1,0 +1,20 @@
+[
+  { "chapter": 3, "scene": 1,
+    "from": "Jeanne dînait en bas avec Tiphaine.",
+    "to": "Jeanne dînait en bas avec Tiphaine, qui venait d'avoir quinze ans." },
+  { "chapter": 4, "scene": 1,
+    "from": "— Cache-la, dit-elle.",
+    "to": "— Cache-la, souffla-t-elle à l'oreille droite de Soazig." },
+  { "chapter": 5, "scene": 1,
+    "from": "Elle écrivit sur son ardoise : « Qui ? »",
+    "to": "— Qui a fait ça ? demanda Tiphaine à voix haute." },
+  { "chapter": 5, "scene": 2,
+    "from": "et baissa les yeux sur son verre d'eau.",
+    "to": "et vida son verre de vin d'un trait." },
+  { "chapter": 6, "scene": 1,
+    "from": "En mars, Jeanne nettoya le réduit de la citerne, au pied du phare.",
+    "to": "En mars, Erwan vint aider Jeanne à nettoyer le réduit de la citerne, au pied du phare." },
+  { "chapter": 6, "scene": 2,
+    "from": "Dehors, Tiphaine l'attendait, son ardoise sous le bras.",
+    "to": "Dehors, le docteur Halgand et Tiphaine l'attendaient, elle avec son ardoise sous le bras." }
+]

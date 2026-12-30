@@ -1,0 +1,113 @@
+[
+  {
+    "id": "count-theodore",
+    "question": "Combien de fois Théodore Vasse est-il désigné dans tout le livre, par son nom complet, par « Théodore » seul ou par son surnom « le vieux Théo » ? Réponds par un nombre en chiffres.",
+    "expect": {
+      "number": 16
+    },
+    "chapters": [
+      1,
+      2,
+      3,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "first-odile",
+    "question": "Dans quel chapitre Odile apparaît-elle pour la première fois ? Donne le numéro du chapitre en chiffres.",
+    "expect": {
+      "number": 3
+    },
+    "chapters": [
+      3
+    ]
+  },
+  {
+    "id": "station-described",
+    "question": "Dans quel chapitre la gare de Sainte-Liane est-elle décrite en détail, avec sa verrière, son horloge et ses quais ? Donne le numéro du chapitre en chiffres.",
+    "expect": {
+      "number": 2
+    },
+    "chapters": [
+      2
+    ]
+  },
+  {
+    "id": "basile-chapters",
+    "question": "Dans combien de chapitres le porteur Basile est-il nommé ? Réponds par un nombre en chiffres.",
+    "expect": {
+      "number": 5
+    },
+    "chapters": [
+      1,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "lost-ticket",
+    "question": "Quel objet Maëlle perd-elle, et sur quel quai ?",
+    "expect": {
+      "all": [
+        [
+          "billet"
+        ],
+        [
+          "deux",
+          "2"
+        ]
+      ],
+      "none": [
+        "ne perd aucun"
+      ]
+    },
+    "chapters": [
+      4
+    ]
+  },
+  {
+    "id": "letter-author",
+    "question": "Qui a écrit la lettre que Maëlle reçoit au dernier chapitre ?",
+    "expect": {
+      "all": [
+        [
+          "odile"
+        ]
+      ]
+    },
+    "chapters": [
+      6
+    ]
+  },
+  {
+    "id": "flood-title",
+    "question": "Quel est le titre du chapitre où la rivière déborde ?",
+    "expect": {
+      "all": [
+        [
+          "la crue"
+        ]
+      ]
+    },
+    "chapters": [
+      5
+    ]
+  },
+  {
+    "id": "third-line",
+    "question": "Que dit la troisième ligne de la liste courte de Théodore ?",
+    "expect": {
+      "all": [
+        [
+          "attendre le train de minuit vingt"
+        ]
+      ]
+    },
+    "chapters": [
+      6
+    ]
+  }
+]

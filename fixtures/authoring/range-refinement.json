@@ -1,0 +1,211 @@
+{
+  "saved_text": "﻿# Quai\r\n\r\nMaëlle 🌕 près de l’écluse **attend**.\r\n\r\n« Ouvre », murmure-t-elle.\r\n",
+  "working_text": "﻿# Quai\r\n\r\nMaëlle 🌕 près de l’écluse **attend**.\r\n\r\n« Ouvre », dit-elle.\r\n",
+  "selection_utf16": {
+    "start": 38,
+    "end": 44
+  },
+  "caret_utf16": 49,
+  "caret_byte": 63,
+  "split_surrogate_utf16": 16,
+  "session": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000008",
+    "request": {
+      "schema_version": 1,
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "action": "rewrite",
+      "instruction": "Replace the selected verb with one of listening.",
+      "read_scope": {
+        "scenes": [],
+        "audience": {
+          "kind": "reader"
+        },
+        "cutoff": null,
+        "story_time": null,
+        "references": []
+      },
+      "edit_scope": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "target": {
+          "kind": "ranges",
+          "base": {
+            "saved": {
+              "document_id": "00000000-0000-4000-8000-000000000002",
+              "revision_id": "00000000-0000-4000-8000-000000000003",
+              "sha256": "064338de1508188e23de105f63a5f8f107b14dc6d3518c03d46c25ae77ac1ce4"
+            },
+            "working": {
+              "id": "00000000-0000-4000-8000-000000000004",
+              "sha256": "cb621b8dce3faf3e2ed79e26e53f31123a23b670856dc5008ac83d317f2c0f7e"
+            }
+          },
+          "ranges": [
+            {
+              "id": "00000000-0000-4000-8000-000000000006",
+              "byte_range": {
+                "start": 50,
+                "end": 56
+              },
+              "start_block_id": "00000000-0000-4000-8000-000000000007",
+              "end_block_id": "00000000-0000-4000-8000-000000000007"
+            }
+          ]
+        }
+      },
+      "refine_from": null
+    },
+    "effective_constraints": [
+      "Keep the Markdown emphasis and surrounding dialogue."
+    ],
+    "turns": [
+      {
+        "instruction": "Replace the selected verb with one of listening.",
+        "base": null,
+        "run_id": "00000000-0000-4000-8000-00000000000a",
+        "result": {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "sha256": "b7814e3e16618ec95ec7a475d388c74a6ebe57224f50fc2ad4cdbfca87002df5"
+        }
+      },
+      {
+        "instruction": "Make it more watchful while keeping the same scope.",
+        "base": {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "sha256": "b7814e3e16618ec95ec7a475d388c74a6ebe57224f50fc2ad4cdbfca87002df5"
+        },
+        "run_id": "00000000-0000-4000-8000-00000000000c",
+        "result": {
+          "id": "00000000-0000-4000-8000-00000000000b",
+          "sha256": "a376654a6808b3e7ef1f3c59832aa573905d27357e8c63ac7decf6294d640d95"
+        }
+      }
+    ],
+    "active_candidate": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "sha256": "a376654a6808b3e7ef1f3c59832aa573905d27357e8c63ac7decf6294d640d95"
+    },
+    "working_revision": null,
+    "reviews": []
+  },
+  "first": {
+    "patch": {
+      "schema_version": 2,
+      "base": {
+        "saved": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-000000000003",
+          "sha256": "064338de1508188e23de105f63a5f8f107b14dc6d3518c03d46c25ae77ac1ce4"
+        },
+        "working": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "sha256": "cb621b8dce3faf3e2ed79e26e53f31123a23b670856dc5008ac83d317f2c0f7e"
+        }
+      },
+      "scope_id": "00000000-0000-4000-8000-000000000005",
+      "operations": [
+        {
+          "op": "replace_range",
+          "range_id": "00000000-0000-4000-8000-000000000006",
+          "byte_range": {
+            "start": 50,
+            "end": 56
+          },
+          "expected_before_hash": "192f9a06d1dd2d2462393c24255c0a83db16b087e8a476ef6fc6322012f37c10",
+          "left_anchor": {
+            "byte_range": {
+              "start": 48,
+              "end": 50
+            },
+            "sha256": "983987033f0e117011e531dc33ad9bb15290bba41a414d830fb5cbdbcda2ff17"
+          },
+          "right_anchor": {
+            "byte_range": {
+              "start": 56,
+              "end": 59
+            },
+            "sha256": "87720bce47a56323422f5bc9e66e5778ff2fc8d5d45aa297d7ecb8134f578684"
+          },
+          "text": "écoute"
+        }
+      ]
+    },
+    "proposal": {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-000000000009",
+      "session_id": "00000000-0000-4000-8000-000000000008",
+      "scope_id": "00000000-0000-4000-8000-000000000005",
+      "label": null,
+      "parents": [],
+      "run_id": "00000000-0000-4000-8000-00000000000a",
+      "dependencies": [],
+      "content": {
+        "kind": "range_patch",
+        "sha256": "fe177126fb1be349f05b159f6c943cae253c03b5b7ff909650bab7eb5ff87f4b"
+      }
+    }
+  },
+  "refined": {
+    "patch": {
+      "schema_version": 2,
+      "base": {
+        "saved": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-000000000003",
+          "sha256": "064338de1508188e23de105f63a5f8f107b14dc6d3518c03d46c25ae77ac1ce4"
+        },
+        "working": {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "sha256": "cb621b8dce3faf3e2ed79e26e53f31123a23b670856dc5008ac83d317f2c0f7e"
+        }
+      },
+      "scope_id": "00000000-0000-4000-8000-000000000005",
+      "operations": [
+        {
+          "op": "replace_range",
+          "range_id": "00000000-0000-4000-8000-000000000006",
+          "byte_range": {
+            "start": 50,
+            "end": 56
+          },
+          "expected_before_hash": "192f9a06d1dd2d2462393c24255c0a83db16b087e8a476ef6fc6322012f37c10",
+          "left_anchor": {
+            "byte_range": {
+              "start": 48,
+              "end": 50
+            },
+            "sha256": "983987033f0e117011e531dc33ad9bb15290bba41a414d830fb5cbdbcda2ff17"
+          },
+          "right_anchor": {
+            "byte_range": {
+              "start": 56,
+              "end": 59
+            },
+            "sha256": "87720bce47a56323422f5bc9e66e5778ff2fc8d5d45aa297d7ecb8134f578684"
+          },
+          "text": "guette"
+        }
+      ]
+    },
+    "proposal": {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "session_id": "00000000-0000-4000-8000-000000000008",
+      "scope_id": "00000000-0000-4000-8000-000000000005",
+      "label": null,
+      "parents": [
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "sha256": "b7814e3e16618ec95ec7a475d388c74a6ebe57224f50fc2ad4cdbfca87002df5"
+        }
+      ],
+      "run_id": "00000000-0000-4000-8000-00000000000c",
+      "dependencies": [],
+      "content": {
+        "kind": "range_patch",
+        "sha256": "9b254838bb2e4dc740a6eeba748e0b0b480d9b72e764a151c92816e13a7493ae"
+      }
+    }
+  },
+  "expected_text": "﻿# Quai\r\n\r\nMaëlle 🌕 près de l’écluse **guette**.\r\n\r\n« Ouvre », dit-elle.\r\n"
+}

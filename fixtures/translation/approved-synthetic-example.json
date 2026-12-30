@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "provenance": "Original synthetic fixture for automated tests.",
+  "status": "approved_for_fixture_only",
+  "source_locale": "fr-FR",
+  "target_locale": "en-GB",
+  "source": "Mina compte trois éclairs, puis attend.",
+  "target": "Mina counts three flashes of lightning, then waits."
+}

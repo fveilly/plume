@@ -1,0 +1,122 @@
+{
+  "manifest": "{\"schema_version\":1,\"chapters\":[]}",
+  "execution_plan": "{\"connection\":\"mock\",\"model\":\"fixture\",\"billing_mode\":\"mock\"}",
+  "partial_text": "# Le feu du quai",
+  "draft_text": "# Le feu du quai\n\nLa lampe vira au vert. Maëlle resta sur le quai.\n",
+  "request": {
+    "schema_version": 1,
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "action": "generate",
+    "instruction": "Write a short chapter where Maëlle sees the green lamp and chooses to wait.",
+    "read_scope": {
+      "scenes": [],
+      "audience": {
+        "kind": "reader"
+      },
+      "cutoff": null,
+      "story_time": null,
+      "references": []
+    },
+    "edit_scope": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "target": {
+        "kind": "new_chapter",
+        "document_id": "00000000-0000-4000-8000-000000000002",
+        "after_document_id": null,
+        "expected_manifest_sha256": "948664bc045d9150bbc7564a2802b2db6e00f66a57114e5a529c8f3ce17fb8d3",
+        "file_name": "Le feu du quai.md"
+      }
+    },
+    "refine_from": null
+  },
+  "plan": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000017",
+    "session_id": "00000000-0000-4000-8000-000000000008",
+    "scope_id": "00000000-0000-4000-8000-000000000005",
+    "brief": {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "sha256": "0bcbb32812b17eaca61d8f7cd1743fcb22c8f1ee0cbe072cbb64233bfaba5e40"
+    },
+    "strategy": "direct",
+    "scenes": [],
+    "dependencies": [],
+    "execution_plan_sha256": "efa5e93154867ad53d8e4312e585f98b7b78061fc827ce0dc0c534d4bf12c87a"
+  },
+  "incomplete": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000018",
+    "plan": {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "sha256": "ebb79f562f62c72f52cc2f59d04fe3951d999d41f1d04c52f0059faf39a7b69a"
+    },
+    "previous": null,
+    "stages": [
+      {
+        "target": {
+          "kind": "chapter",
+          "document_id": "00000000-0000-4000-8000-000000000002"
+        },
+        "dependencies": [],
+        "progress": {
+          "status": "incomplete",
+          "partial_sha256": "c41e5814e4cad4809cf1cf871c237541a52d9b914356e6e122cae2b418e3df4f"
+        }
+      }
+    ],
+    "usage_run_ids": [
+      "00000000-0000-4000-8000-000000000019"
+    ],
+    "remaining_tokens": 100
+  },
+  "completed": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-00000000001a",
+    "plan": {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "sha256": "ebb79f562f62c72f52cc2f59d04fe3951d999d41f1d04c52f0059faf39a7b69a"
+    },
+    "previous": {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "sha256": "c65fe46f644d40c52bda7837e1fdf020284b7082af151fe220d8e1a900ba289c"
+    },
+    "stages": [
+      {
+        "target": {
+          "kind": "chapter",
+          "document_id": "00000000-0000-4000-8000-000000000002"
+        },
+        "dependencies": [],
+        "progress": {
+          "status": "completed",
+          "candidate": {
+            "id": "00000000-0000-4000-8000-000000000014",
+            "sha256": "a5638ec87fce1e83d1c8455ce5d460384c0c790fc83c9e24d73e314f06e7efb1"
+          },
+          "actual_words": 15,
+          "provisional_state_sha256": null,
+          "accepted_revision": null
+        }
+      }
+    ],
+    "usage_run_ids": [
+      "00000000-0000-4000-8000-000000000019",
+      "00000000-0000-4000-8000-000000000015"
+    ],
+    "remaining_tokens": 65
+  },
+  "proposal": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000014",
+    "session_id": "00000000-0000-4000-8000-000000000008",
+    "scope_id": "00000000-0000-4000-8000-000000000005",
+    "label": "The green lamp",
+    "parents": [],
+    "run_id": "00000000-0000-4000-8000-000000000015",
+    "dependencies": [],
+    "content": {
+      "kind": "create_chapter",
+      "markdown_sha256": "02dd912e02a1d8ee198c688c8214084ada75480426808347092aab0ce9156d84"
+    }
+  }
+}

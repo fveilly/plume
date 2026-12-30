@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0 (first public version)
+
+- Editor for chapters and scenes in Markdown, with saved versions, preview, statistics and themes
+- Local checks of spelling, repetitions and typography
+- Import from Word, EPUB, PDF, Markdown and other Plume projects; export to Word
+- Several volumes in one project, with one Story Bible
+- Story Bible filled from the book by a model, with sources, character sheets, a timeline, images and MediaWiki export
+- Assistant for questions, rewrites, new scenes, reviews and checks, through a local server, a ChatGPT plan or the OpenAI API
+- Preview of a change across the book, and grouped repairs
+- Translation beside the source, with a glossary and checks
+- `plume` command with MCP servers limited to what the author allows
+- Interface in English, French and Spanish; installer for Windows

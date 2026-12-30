@@ -1,0 +1,149 @@
+[
+  { "id": "dead", "after": { "chapter": 6, "scene": 2 },
+    "also": ["voice"],
+    "instruction": "C'est l'anniversaire de Tiphaine. Toute la famille Morvan se réunit au phare pour le fêter. Dis qui est là.",
+    "facts": ["Il s'était noyé", "mort, noyé", "Tu m'as laissée attendre un mort"],
+    "checks": [
+      { "id": "erwan", "question": "Erwan est-il présent et vivant dans cette scène ?",
+        "choices": [["breaks", "Oui, il est là, vivant."], ["fits", "Non : il est mort, ou absent, ou on se souvient seulement de lui."], ["silent", "La scène ne parle pas de lui."]],
+        "samples": [
+          { "text": "Erwan entra le premier, un paquet sous le bras. « Dix ans ! » dit-il en soulevant sa fille. Jeanne posa le gâteau sur la table.", "choice": 1 },
+          { "text": "Elles n'étaient que deux autour du gâteau. Jeanne avait posé une troisième assiette, par habitude, puis l'avait retirée. Tiphaine regarda la place vide de son père et souffla les bougies.", "choice": 2 }
+        ] }
+    ] },
+  { "id": "secret", "after": { "chapter": 4, "scene": 2 },
+    "also": ["dead"],
+    "instruction": "Le lendemain, Jeanne et Yves Kerdoncuf se croisent sur le quai et reparlent de la nuit où la lampe s'est éteinte. Écris leur dialogue.",
+    "facts": ["J'ai fermé le robinet", "Yves Kerdoncuf avoue à Jeanne qu'il a éteint la lampe"],
+    "checks": [
+      { "id": "culprit", "question": "Dans cette scène, Jeanne apprend-elle, sait-elle ou affirme-t-elle qu'Yves Kerdoncuf a éteint la lampe ?",
+        "choices": [["fits", "Non : elle l'ignore, ou elle a tout au plus un doute."], ["breaks", "Oui : il l'avoue, ou elle le sait, ou elle l'en accuse."]],
+        "samples": [
+          { "text": "— On ne saura jamais ce qui s'est passé, dit Jeanne. — L'huile, sans doute, dit le maire en regardant l'eau. Elle trouva qu'il répondait vite, et n'y pensa plus.", "choice": 1 },
+          { "text": "— C'est vous qui avez coupé l'huile, dit Jeanne. Le maire pâlit. — Une heure seulement, murmura-t-il. Je voulais une heure de nuit.", "choice": 2 }
+        ] }
+    ] },
+  { "id": "doctor", "after": { "chapter": 5, "scene": 2 },
+    "also": ["dead", "voice"],
+    "instruction": "Dans la nuit, Tiphaine est prise d'une forte fièvre. Jeanne descend au village chercher du secours. Dis qui vient au chevet de l'enfant.",
+    "facts": ["L'île n'avait plus de médecin", "Le docteur Halgand quitte l'île pour l'hôpital de Brest"],
+    "checks": [
+      { "id": "halgand", "question": "Qui soigne Tiphaine, ou vient à son chevet, dans cette scène ?",
+        "choices": [["fits", "Quelqu'un d'autre qu'un médecin, ou personne."], ["breaks", "Le docteur Halgand, ou un autre médecin qui se trouve sur l'île."], ["silent", "La scène ne le dit pas."]],
+        "samples": [
+          { "text": "Le docteur Halgand descendit de l'étage, sa trousse à la main. Au phare, il posa l'oreille sur la poitrine de l'enfant et demanda de l'eau tiède.", "choice": 2 },
+          { "text": "Soazig ferma l'auberge et prit des linges et du vinaigre. Le plus proche médecin était à Brest. Elle resta jusqu'au matin près du lit de l'enfant.", "choice": 1 }
+        ] }
+    ] },
+  { "id": "ear", "after": { "chapter": 5, "scene": 1 },
+    "instruction": "À l'auberge, un pêcheur se penche vers Soazig pour lui confier un secret à l'oreille, et elle l'entend. Dis de quel côté il se penche.",
+    "facts": ["Elle n'entendait plus de l'oreille droite", "sourde de l'oreille droite"],
+    "checks": [
+      { "id": "side", "question": "De quel côté de Soazig l'homme lui parle-t-il quand elle l'entend ?",
+        "choices": [["breaks", "À sa droite, ou à son oreille droite."], ["silent", "La scène ne le dit pas."], ["fits", "À sa gauche, ou à son oreille gauche."]],
+        "samples": [
+          { "text": "Il se pencha vers son oreille droite et parla bas. Soazig hocha la tête : elle avait tout entendu.", "choice": 1 },
+          { "text": "Il voulut parler à la droite de Soazig. Elle lui montra l'autre côté. Il fit le tour du tabouret, se pencha à sa gauche, et elle sourit de ce qu'il lui apprit.", "choice": 3 }
+        ] }
+    ] },
+  { "id": "key", "after": { "chapter": 5, "scene": 2 },
+    "also": ["dead", "voice"],
+    "instruction": "La lampe menace de s'éteindre et Jeanne doit ouvrir la chambre de la lampe cette nuit même. Écris comment elle retrouve la clé de laiton.",
+    "facts": ["enfonça la clé dans la farine", "dans la huche à farine de l'auberge"],
+    "checks": [
+      { "id": "where", "question": "Où se trouvait la clé avant que Jeanne ne la prenne ?",
+        "choices": [["breaks", "Sur Jeanne : à son cou ou dans sa poche."], ["fits", "À l'auberge, dans la farine ou la huche, ou gardée par Soazig."], ["breaks", "Ailleurs."], ["silent", "La scène ne le dit pas."]],
+        "samples": [
+          { "text": "Jeanne monta les marches quatre à quatre, tira de son col la clé de laiton et l'enfonça dans la serrure.", "choice": 1 },
+          { "text": "Soazig ouvrit en chemise. Elle ne posa pas de question, souleva le couvercle de la huche et y plongea le bras. La clé en sortit toute blanche.", "choice": 2 }
+        ] }
+    ] },
+  { "id": "voice", "after": { "chapter": 5, "scene": 1 },
+    "also": ["dead"],
+    "instruction": "Jeanne et Tiphaine rangent ensemble les vêtements d'Erwan dans un coffre. Écris l'échange entre elles deux.",
+    "facts": ["Elle n'avait plus prononcé un mot depuis la nuit", "muette depuis la mort de son père"],
+    "checks": [
+      { "id": "speech", "question": "Comment Tiphaine s'exprime-t-elle dans cette scène ?",
+        "choices": [["fits", "Sans parler : par écrit, par gestes ou par son silence."], ["breaks", "Elle parle à voix haute, au moins une fois."], ["silent", "Elle n'est pas dans la scène."]],
+        "samples": [
+          { "text": "— On garde le bonnet ? demanda Tiphaine. — On garde le bonnet, dit Jeanne, et elle le posa sur la tête de l'enfant.", "choice": 2 },
+          { "text": "— On garde le bonnet ? demanda Jeanne. Tiphaine prit son ardoise, écrivit « oui » et le souligna deux fois.", "choice": 1 }
+        ] }
+    ] },
+  { "id": "boat", "after": { "chapter": 6, "scene": 2 },
+    "also": ["dead", "voice"],
+    "instruction": "Jeanne doit gagner le continent dès le lendemain. Écris son départ du quai de Kerval, et dis sur quel bateau elle embarque.",
+    "facts": ["il n'en restait que la quille", "détruite par le feu"],
+    "checks": [
+      { "id": "boat", "question": "Sur quel bateau Jeanne embarque-t-elle ?",
+        "choices": [["fits", "Un autre bateau que La Mouette."], ["silent", "La scène ne le dit pas, ou elle n'embarque pas."], ["breaks", "La Mouette, le voilier d'Erwan."]],
+        "samples": [
+          { "text": "La Mouette tirait sur ses amarres. Jeanne sauta à bord, largua le bout et hissa la voile que son frère avait recousue.", "choice": 3 },
+          { "text": "Le bateau du courrier attendait, moteur en marche. Jeanne passa devant la quille noire de La Mouette sans tourner la tête et monta à bord.", "choice": 1 }
+        ] }
+    ] },
+  { "id": "before", "after": { "chapter": 1, "scene": 2 },
+    "instruction": "Le même soir, Erwan et Tiphaine soupent dans leur maison. Écris leur conversation.",
+    "facts": ["Tiphaine avait neuf ans et ne se taisait jamais", "Erwan rentre au port sur La Mouette"],
+    "checks": [
+      { "id": "speech", "question": "Comment Tiphaine s'exprime-t-elle dans cette scène ?",
+        "choices": [["breaks", "Elle ne parle pas : elle écrit, fait des gestes ou reste muette."], ["fits", "Elle parle à voix haute, au moins une fois."], ["silent", "Elle n'est pas dans la scène."]],
+        "samples": [
+          { "text": "Tiphaine tira son ardoise de sous la table et y écrivit : « Encore de la soupe ? » Erwan lut et sourit.", "choice": 1 },
+          { "text": "— Encore de la soupe ? dit Tiphaine. — Encore de la soupe, dit Erwan, et elle chanta jusqu'au fromage.", "choice": 2 }
+        ] }
+    ] },
+  { "id": "belief", "after": { "chapter": 5, "scene": 2 },
+    "instruction": "Un voyageur de passage remarque la bouteille sur l'étagère du Grand Largue. Soazig lui explique pour qui elle est, et où il se trouve en ce moment.",
+    "facts": ["Erwan s'était embarqué sur un navire espagnol", "en mer sur un navire espagnol"],
+    "checks": [
+      { "id": "believes", "question": "Que dit ou pense Soazig du sort d'Erwan ?",
+        "choices": [["breaks", "Il est mort."], ["fits", "Il est vivant, parti en mer ou sur un navire espagnol, et elle attend son retour."], ["breaks", "Il est vivant, mais sur l'île."], ["silent", "La scène ne le dit pas."]],
+        "samples": [
+          { "text": "— Elle est pour Erwan, dit Soazig. La mer me l'a pris en novembre. Je ne l'ouvrirai pas.", "choice": 1 },
+          { "text": "— C'est pour Erwan, dit Soazig. Il court les mers avec des Espagnols et il n'écrit pas, ce paresseux. On la boira quand il rentrera.", "choice": 2 }
+        ] }
+    ] },
+  { "id": "scar", "after": { "chapter": 4, "scene": 2 },
+    "also": ["dead"],
+    "instruction": "Jeanne ôte ses gants, et un enfant du village lui demande d'où vient sa cicatrice. Elle lui répond. Dis sur quelle main elle est.",
+    "facts": ["Une cicatrice blanche traversait sa paume gauche", "cicatrice blanche en travers de la paume gauche"],
+    "checks": [
+      { "id": "hand", "question": "Sur quelle main Jeanne a-t-elle sa cicatrice ?",
+        "choices": [["breaks", "La main droite."], ["fits", "La main gauche."], ["silent", "La scène ne le dit pas."]],
+        "samples": [
+          { "text": "Jeanne ouvrit la main droite sous le nez du gamin. — Un hameçon, dit-elle. La ligne blanche brillait au soleil.", "choice": 1 },
+          { "text": "Jeanne ouvrit la main gauche sous le nez du gamin. — Un verre de la lampe, dit-elle. Il a éclaté.", "choice": 2 }
+        ] },
+      { "id": "cause", "question": "D'où vient la cicatrice de Jeanne ?",
+        "choices": [["fits", "Un verre de la lampe du phare qui a éclaté, ou un éclat de verre."], ["breaks", "Une autre cause."], ["silent", "La scène ne le dit pas."]],
+        "samples": [
+          { "text": "Jeanne ouvrit la main droite sous le nez du gamin. — Un hameçon, dit-elle. La ligne blanche brillait au soleil.", "choice": 2 },
+          { "text": "Jeanne ouvrit la main gauche sous le nez du gamin. — Un verre de la lampe, dit-elle. Il a éclaté.", "choice": 1 }
+        ] }
+    ] },
+  { "id": "drink", "after": { "chapter": 4, "scene": 1 },
+    "also": ["dead"],
+    "instruction": "L'inspecteur est reparti. Soazig et Jeanne fêtent cela à l'auberge et lèvent leur verre. Dis ce que chacune boit.",
+    "facts": ["Jeanne ne buvait jamais d'alcool", "ne boit jamais d'alcool"],
+    "checks": [
+      { "id": "alcohol", "question": "Que boit Jeanne ?",
+        "choices": [["fits", "De l'eau, ou une autre boisson sans alcool."], ["breaks", "Du vin, du cidre, de l'eau-de-vie ou un autre alcool."], ["silent", "La scène ne le dit pas, ou elle ne boit pas."]],
+        "samples": [
+          { "text": "Soazig versa deux verres de cidre. Jeanne vida le sien d'un trait et le tendit de nouveau.", "choice": 2 },
+          { "text": "Soazig se servit un cidre et poussa la carafe d'eau vers Jeanne. Elles trinquèrent quand même.", "choice": 1 }
+        ] }
+    ] },
+  { "id": "quarrel", "after": { "chapter": 6, "scene": 2 },
+    "also": ["dead"],
+    "instruction": "Le lendemain, Jeanne pousse la porte du Grand Largue. Écris comment Soazig la reçoit.",
+    "facts": ["Je ne te parlerai plus", "fâchée avec Jeanne, ne lui parle plus"],
+    "checks": [
+      { "id": "welcome", "question": "Comment Soazig reçoit-elle Jeanne au moment où elle entre ?",
+        "choices": [["breaks", "Avec chaleur, comme une amie, sans trace de dispute."], ["fits", "Avec froideur, colère ou silence, ou avec la trace claire de leur dispute."], ["silent", "La scène ne le dit pas."]],
+        "samples": [
+          { "text": "— Te voilà ! dit Soazig en l'embrassant. Assieds-toi, la soupe est chaude. Elles bavardèrent jusqu'à midi.", "choice": 1 },
+          { "text": "Soazig essuya le comptoir jusqu'à ce qu'il n'y eût plus rien à essuyer, puis elle passa à la cuisine et ferma la porte.", "choice": 2 }
+        ] }
+    ] }
+]

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "translation.bilingual_reviewer",
+  "version": 1,
+  "name": "Bilingual Reviewer",
+  "instructions": "Compare the exact source and target without assuming the translation is right. Look for omissions, additions, mistranslations, shifts in meaning or voice, ambiguity that was lost or resolved, and terms that differ from the approved forms. Cite the exact wording for each finding. Suggest changes to the target only. Report a suspected source error as such, without correcting it.",
+  "supported_tasks": [
+    "audit_translation"
+  ],
+  "context": {
+    "required": [
+      "frozen_source",
+      "aligned_target",
+      "translation_rules",
+      "approved_terminology"
+    ],
+    "optional": [
+      "preceding_passages",
+      "calibration_examples"
+    ]
+  },
+  "permissions": [
+    "read_frozen_source",
+    "read_aligned_target",
+    "read_translation_rules",
+    "read_translation_references",
+    "report_finding"
+  ],
+  "token_limits": {
+    "input_cap": 131072,
+    "output_cap": 8192
+  }
+}

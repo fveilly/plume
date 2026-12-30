@@ -1,0 +1,795 @@
+{
+  "snapshots": [
+    {
+      "scene": {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-000000000003",
+          "sha256": "26179938213751f0a700e54508e35e55c747de592edf1284920b146fbd6771cb"
+        },
+        "scene_id": "00000000-0000-4000-8000-000000000004"
+      },
+      "text": "# Porte nord\n\nCamille Rive accroche son cercle de cuivre à la porte nord.\n\nUne voix murmure : « Camille a peut-être passé la jetée. »\n",
+      "blocks": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "byte_range": {
+            "start": 14,
+            "end": 74
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "byte_range": {
+            "start": 76,
+            "end": 139
+          }
+        }
+      ]
+    },
+    {
+      "scene": {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000007",
+          "revision_id": "00000000-0000-4000-8000-000000000008",
+          "sha256": "1d2cd1063fd8e3ca19ef2e8910027175acb68f1dfd4775d954d8d93fadb4b381"
+        },
+        "scene_id": "00000000-0000-4000-8000-000000000009"
+      },
+      "text": "# Porte sud\n\nCamille Rive serre encore son cercle de cuivre.\n\nCamille Vau ferme la porte sud.\n\nLa cloche a sonné vers cinq ou six heures, d'après le veilleur.\n",
+      "blocks": [
+        {
+          "id": "00000000-0000-4000-8000-00000000000a",
+          "byte_range": {
+            "start": 13,
+            "end": 60
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-00000000000b",
+          "byte_range": {
+            "start": 62,
+            "end": 93
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-00000000000c",
+          "byte_range": {
+            "start": 95,
+            "end": 160
+          }
+        }
+      ]
+    },
+    {
+      "scene": {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-00000000000d",
+          "sha256": "289d03390fc217edd34e21a65f4cc07b6f06f6ee600764d90fbda39aedc48396"
+        },
+        "scene_id": "00000000-0000-4000-8000-000000000004"
+      },
+      "text": "# Porte nord\n\nCamille Rive ouvre la porte nord.\n\nUne voix murmure : « Camille a peut-être passé la jetée. »\n",
+      "blocks": [
+        {
+          "id": "00000000-0000-4000-8000-00000000000e",
+          "byte_range": {
+            "start": 14,
+            "end": 47
+          }
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "byte_range": {
+            "start": 49,
+            "end": 112
+          }
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "entity": {
+        "entity_id": "00000000-0000-4000-8000-00000000000f",
+        "revision": {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "sha256": "66eec878908f20a42eba032b7506eb1ee4aed77abb92b55d28a0af4baa5e8e60"
+        }
+      },
+      "text": "+++\nschema_version = 1\nkind = \"character\"\nname = \"Camille Rive\"\naliases = [\"Camille\"]\n+++\n"
+    },
+    {
+      "entity": {
+        "entity_id": "00000000-0000-4000-8000-000000000011",
+        "revision": {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "sha256": "e36b176237a92dc86ea6937eff03f0d4a1bfec03f5894ad4714ced434ac23a46"
+        }
+      },
+      "text": "+++\nschema_version = 1\nkind = \"character\"\nname = \"Camille Vau\"\naliases = [\"Camille\"]\n+++\n"
+    }
+  ],
+  "mention": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000014",
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "run_id": "00000000-0000-4000-8000-000000000013",
+    "category": "characters_and_mentions",
+    "finding": {
+      "kind": "mention",
+      "surface": "Camille",
+      "identity": {
+        "kind": "ambiguous",
+        "possibilities": [
+          {
+            "kind": "catalog",
+            "entity": {
+              "entity_id": "00000000-0000-4000-8000-00000000000f",
+              "revision": {
+                "id": "00000000-0000-4000-8000-000000000010",
+                "sha256": "66eec878908f20a42eba032b7506eb1ee4aed77abb92b55d28a0af4baa5e8e60"
+              }
+            }
+          },
+          {
+            "kind": "catalog",
+            "entity": {
+              "entity_id": "00000000-0000-4000-8000-000000000011",
+              "revision": {
+                "id": "00000000-0000-4000-8000-000000000012",
+                "sha256": "e36b176237a92dc86ea6937eff03f0d4a1bfec03f5894ad4714ced434ac23a46"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "epistemic_status": "observation",
+    "story_time": {
+      "kind": "unknown"
+    },
+    "time_qualification": null,
+    "visibility": {
+      "kind": "unknown"
+    },
+    "supports": [
+      {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-000000000003",
+          "revision_sha256": "26179938213751f0a700e54508e35e55c747de592edf1284920b146fbd6771cb",
+          "block_id": "00000000-0000-4000-8000-000000000006",
+          "byte_range": {
+            "start": 98,
+            "end": 105
+          }
+        },
+        "span_sha256": "d6475710660580fc5c6d9aeabe5d144a5c28fc0288142f18bb645338c246cc7c",
+        "attribution": {
+          "kind": "character",
+          "speaker": {
+            "kind": "unknown"
+          }
+        }
+      }
+    ],
+    "conflicts": [],
+    "properties": {}
+  },
+  "observation": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000015",
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "run_id": "00000000-0000-4000-8000-000000000013",
+    "category": "objects_and_resources",
+    "finding": {
+      "kind": "claim",
+      "subject": {
+        "kind": "linked",
+        "target": {
+          "kind": "catalog",
+          "entity": {
+            "entity_id": "00000000-0000-4000-8000-00000000000f",
+            "revision": {
+              "id": "00000000-0000-4000-8000-000000000010",
+              "sha256": "66eec878908f20a42eba032b7506eb1ee4aed77abb92b55d28a0af4baa5e8e60"
+            }
+          }
+        }
+      },
+      "predicate": "possesses",
+      "object": {
+        "kind": "text",
+        "text": "cercle de cuivre"
+      },
+      "negated": false,
+      "qualification": null
+    },
+    "epistemic_status": "observation",
+    "story_time": {
+      "kind": "unknown"
+    },
+    "time_qualification": null,
+    "visibility": {
+      "kind": "unknown"
+    },
+    "supports": [
+      {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-000000000003",
+          "revision_sha256": "26179938213751f0a700e54508e35e55c747de592edf1284920b146fbd6771cb",
+          "block_id": "00000000-0000-4000-8000-000000000005",
+          "byte_range": {
+            "start": 14,
+            "end": 74
+          }
+        },
+        "span_sha256": "71f2ef5c5ced4e81d12ee232587ca07adfa0377db429ba78dab0a00f7ee6b429",
+        "attribution": {
+          "kind": "narrator"
+        }
+      },
+      {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000007",
+          "revision_id": "00000000-0000-4000-8000-000000000008",
+          "revision_sha256": "1d2cd1063fd8e3ca19ef2e8910027175acb68f1dfd4775d954d8d93fadb4b381",
+          "block_id": "00000000-0000-4000-8000-00000000000a",
+          "byte_range": {
+            "start": 13,
+            "end": 60
+          }
+        },
+        "span_sha256": "e011cead8d49c9c16f264eb1d07bb2083e2a7ed1a82b3d52dac4f88c0b7bc41b",
+        "attribution": {
+          "kind": "narrator"
+        }
+      }
+    ],
+    "derived_from": [
+      {
+        "id": "00000000-0000-4000-8000-00000000001e",
+        "sha256": "e11929504f35cce745089d036fcdcde0e0c28e04bc987951d1dc698f3cc30373"
+      },
+      {
+        "id": "00000000-0000-4000-8000-00000000001f",
+        "sha256": "0a9644127870b66ae8344cd576eb540af88c69c42f2890b7bc1d317d07342e63"
+      }
+    ],
+    "conflicts": [],
+    "properties": {}
+  },
+  "event": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000016",
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "run_id": "00000000-0000-4000-8000-000000000013",
+    "category": "events_and_chronology",
+    "finding": {
+      "kind": "event",
+      "title": "La cloche sonne",
+      "state": "uncertain",
+      "participants": []
+    },
+    "epistemic_status": "assertion",
+    "story_time": {
+      "kind": "approximate",
+      "earliest": 300,
+      "latest": 360
+    },
+    "time_qualification": "vers cinq ou six heures",
+    "visibility": {
+      "kind": "unknown"
+    },
+    "supports": [
+      {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000007",
+          "revision_id": "00000000-0000-4000-8000-000000000008",
+          "revision_sha256": "1d2cd1063fd8e3ca19ef2e8910027175acb68f1dfd4775d954d8d93fadb4b381",
+          "block_id": "00000000-0000-4000-8000-00000000000c",
+          "byte_range": {
+            "start": 95,
+            "end": 160
+          }
+        },
+        "span_sha256": "4fe294a7f5c02f8a8c63ccc105b31daa40fdbd10b63b403e10e42f31a1642bf5",
+        "attribution": {
+          "kind": "character",
+          "speaker": {
+            "kind": "unknown"
+          }
+        }
+      }
+    ],
+    "conflicts": [],
+    "properties": {}
+  },
+  "hypothesis": {
+    "schema_version": 1,
+    "id": "00000000-0000-4000-8000-000000000017",
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "run_id": "00000000-0000-4000-8000-000000000013",
+    "category": "events_and_chronology",
+    "finding": {
+      "kind": "claim",
+      "subject": {
+        "kind": "ambiguous",
+        "possibilities": [
+          {
+            "kind": "catalog",
+            "entity": {
+              "entity_id": "00000000-0000-4000-8000-00000000000f",
+              "revision": {
+                "id": "00000000-0000-4000-8000-000000000010",
+                "sha256": "66eec878908f20a42eba032b7506eb1ee4aed77abb92b55d28a0af4baa5e8e60"
+              }
+            }
+          },
+          {
+            "kind": "catalog",
+            "entity": {
+              "entity_id": "00000000-0000-4000-8000-000000000011",
+              "revision": {
+                "id": "00000000-0000-4000-8000-000000000012",
+                "sha256": "e36b176237a92dc86ea6937eff03f0d4a1bfec03f5894ad4714ced434ac23a46"
+              }
+            }
+          }
+        ]
+      },
+      "predicate": "crossed_jetty",
+      "object": {
+        "kind": "boolean",
+        "value": true
+      },
+      "negated": false,
+      "qualification": "peut-être"
+    },
+    "epistemic_status": "hypothesis",
+    "story_time": {
+      "kind": "unknown"
+    },
+    "time_qualification": null,
+    "visibility": {
+      "kind": "unknown"
+    },
+    "supports": [
+      {
+        "source": {
+          "document_id": "00000000-0000-4000-8000-000000000002",
+          "revision_id": "00000000-0000-4000-8000-000000000003",
+          "revision_sha256": "26179938213751f0a700e54508e35e55c747de592edf1284920b146fbd6771cb",
+          "block_id": "00000000-0000-4000-8000-000000000006",
+          "byte_range": {
+            "start": 98,
+            "end": 135
+          }
+        },
+        "span_sha256": "7b07265195df4587bcf12bc51f7f60452537da458e5061ecfec3eecb37ecdc57",
+        "attribution": {
+          "kind": "character",
+          "speaker": {
+            "kind": "unknown"
+          }
+        }
+      }
+    ],
+    "conflicts": [],
+    "properties": {}
+  },
+  "reviews": [
+    {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-000000000018",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "candidate": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "sha256": "9096b41ddefed1660ae9d614c76c6f82287d06ef2ee73e91a8edf518338d4dfd"
+      },
+      "previous": null,
+      "actor": "Synthetic reviewer",
+      "recorded_at_unix_ms": 24,
+      "disposition": {
+        "status": "deferred"
+      },
+      "reason": "Check whether a later passage confirms the report."
+    },
+    {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-000000000019",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "candidate": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "sha256": "9096b41ddefed1660ae9d614c76c6f82287d06ef2ee73e91a8edf518338d4dfd"
+      },
+      "previous": {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "sha256": "1726e5d7babf289021080cd1cda1d375cd73cef1701cbe65f7c5518a9d200205"
+      },
+      "actor": "Synthetic reviewer",
+      "recorded_at_unix_ms": 25,
+      "disposition": {
+        "status": "rejected"
+      },
+      "reason": "The speaker only speculates."
+    }
+  ],
+  "results": [
+    {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-00000000001b",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "run_id": "00000000-0000-4000-8000-000000000013",
+      "unit_id": "00000000-0000-4000-8000-00000000001a",
+      "dependency_fingerprint": "42363475fa0b607761162ccd5ed296cd60a62c3dd0b19eceb734ca4446f8cf6f",
+      "candidates": [
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "sha256": "b3e1eb2ef5955252a552606b169bf771920daf879e6ac8f06917206e8df547c5"
+        },
+        {
+          "id": "00000000-0000-4000-8000-00000000001e",
+          "sha256": "e11929504f35cce745089d036fcdcde0e0c28e04bc987951d1dc698f3cc30373"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "sha256": "9096b41ddefed1660ae9d614c76c6f82287d06ef2ee73e91a8edf518338d4dfd"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-00000000001d",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "run_id": "00000000-0000-4000-8000-000000000013",
+      "unit_id": "00000000-0000-4000-8000-00000000001c",
+      "dependency_fingerprint": "6029773076d4e968024d5c0f941c66bcb628497ea9eb7a4cea5a02a7e7b68a1f",
+      "candidates": [
+        {
+          "id": "00000000-0000-4000-8000-00000000001f",
+          "sha256": "0a9644127870b66ae8344cd576eb540af88c69c42f2890b7bc1d317d07342e63"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "sha256": "69e3656825e200c4907db23f91657b95c3b3077c60f677283693c511bb7cc5f4"
+        }
+      ]
+    }
+  ],
+  "initial_coverage": {
+    "schema_version": 1,
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "run_id": "00000000-0000-4000-8000-000000000013",
+    "requested_categories": [
+      "characters_and_mentions",
+      "objects_and_resources",
+      "events_and_chronology"
+    ],
+    "units": [
+      {
+        "id": "00000000-0000-4000-8000-00000000001a",
+        "scene": {
+          "source": {
+            "document_id": "00000000-0000-4000-8000-000000000002",
+            "revision_id": "00000000-0000-4000-8000-000000000003",
+            "sha256": "26179938213751f0a700e54508e35e55c747de592edf1284920b146fbd6771cb"
+          },
+          "scene_id": "00000000-0000-4000-8000-000000000004"
+        },
+        "blocks": [
+          "00000000-0000-4000-8000-000000000005",
+          "00000000-0000-4000-8000-000000000006"
+        ],
+        "source_origin": {
+          "kind": "manuscript"
+        },
+        "source_status": {
+          "status": "unknown"
+        },
+        "locale": "fr-FR",
+        "dependency_fingerprint": "42363475fa0b607761162ccd5ed296cd60a62c3dd0b19eceb734ca4446f8cf6f",
+        "attempted_categories": [
+          "characters_and_mentions",
+          "objects_and_resources",
+          "events_and_chronology"
+        ],
+        "progress": {
+          "status": "completed",
+          "artifact": {
+            "id": "00000000-0000-4000-8000-00000000001b",
+            "sha256": "4d5510910cd717e124e5d4380a60708333b88d45d1f51cde6d57c3c722c41115"
+          }
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-00000000001c",
+        "scene": {
+          "source": {
+            "document_id": "00000000-0000-4000-8000-000000000007",
+            "revision_id": "00000000-0000-4000-8000-000000000008",
+            "sha256": "1d2cd1063fd8e3ca19ef2e8910027175acb68f1dfd4775d954d8d93fadb4b381"
+          },
+          "scene_id": "00000000-0000-4000-8000-000000000009"
+        },
+        "blocks": [
+          "00000000-0000-4000-8000-00000000000a",
+          "00000000-0000-4000-8000-00000000000b",
+          "00000000-0000-4000-8000-00000000000c"
+        ],
+        "source_origin": {
+          "kind": "manuscript"
+        },
+        "source_status": {
+          "status": "unknown"
+        },
+        "locale": "fr-FR",
+        "dependency_fingerprint": "6029773076d4e968024d5c0f941c66bcb628497ea9eb7a4cea5a02a7e7b68a1f",
+        "attempted_categories": [
+          "objects_and_resources",
+          "events_and_chronology"
+        ],
+        "progress": {
+          "status": "completed",
+          "artifact": {
+            "id": "00000000-0000-4000-8000-00000000001d",
+            "sha256": "b03f4c7ddebe2f1286446dfe71a5165c8dbeb4e31796a20cb1bbc9296792e496"
+          }
+        }
+      }
+    ],
+    "issues": [
+      {
+        "unit_id": "00000000-0000-4000-8000-00000000001a",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "sha256": "b3e1eb2ef5955252a552606b169bf771920daf879e6ac8f06917206e8df547c5"
+        },
+        "kind": "unresolved_identity"
+      }
+    ],
+    "pending_reviews": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "sha256": "b3e1eb2ef5955252a552606b169bf771920daf879e6ac8f06917206e8df547c5"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "sha256": "a10bb71394a8cee2070bcd68ad7680d8320430c9a1449201a7bd85c090246dda"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "sha256": "69e3656825e200c4907db23f91657b95c3b3077c60f677283693c511bb7cc5f4"
+      }
+    ],
+    "execution_plan_sha256": null,
+    "max_input_tokens": 4000,
+    "max_output_tokens": 800
+  },
+  "rechecked_coverage": {
+    "schema_version": 1,
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "run_id": "00000000-0000-4000-8000-000000000013",
+    "requested_categories": [
+      "characters_and_mentions",
+      "objects_and_resources",
+      "events_and_chronology"
+    ],
+    "units": [
+      {
+        "id": "00000000-0000-4000-8000-00000000001a",
+        "scene": {
+          "source": {
+            "document_id": "00000000-0000-4000-8000-000000000002",
+            "revision_id": "00000000-0000-4000-8000-00000000000d",
+            "sha256": "289d03390fc217edd34e21a65f4cc07b6f06f6ee600764d90fbda39aedc48396"
+          },
+          "scene_id": "00000000-0000-4000-8000-000000000004"
+        },
+        "blocks": [
+          "00000000-0000-4000-8000-00000000000e",
+          "00000000-0000-4000-8000-000000000006"
+        ],
+        "source_origin": {
+          "kind": "manuscript"
+        },
+        "source_status": {
+          "status": "unknown"
+        },
+        "locale": "fr-FR",
+        "dependency_fingerprint": "d34e9d6755c31bf2698ddb9a1058241f7cf9d156a6db325433e6e680091ae605",
+        "attempted_categories": [],
+        "progress": {
+          "status": "stale",
+          "previous_artifact": {
+            "id": "00000000-0000-4000-8000-00000000001b",
+            "sha256": "4d5510910cd717e124e5d4380a60708333b88d45d1f51cde6d57c3c722c41115"
+          }
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-00000000001c",
+        "scene": {
+          "source": {
+            "document_id": "00000000-0000-4000-8000-000000000007",
+            "revision_id": "00000000-0000-4000-8000-000000000008",
+            "sha256": "1d2cd1063fd8e3ca19ef2e8910027175acb68f1dfd4775d954d8d93fadb4b381"
+          },
+          "scene_id": "00000000-0000-4000-8000-000000000009"
+        },
+        "blocks": [
+          "00000000-0000-4000-8000-00000000000a",
+          "00000000-0000-4000-8000-00000000000b",
+          "00000000-0000-4000-8000-00000000000c"
+        ],
+        "source_origin": {
+          "kind": "manuscript"
+        },
+        "source_status": {
+          "status": "unknown"
+        },
+        "locale": "fr-FR",
+        "dependency_fingerprint": "6029773076d4e968024d5c0f941c66bcb628497ea9eb7a4cea5a02a7e7b68a1f",
+        "attempted_categories": [
+          "objects_and_resources",
+          "events_and_chronology"
+        ],
+        "progress": {
+          "status": "completed",
+          "artifact": {
+            "id": "00000000-0000-4000-8000-00000000001d",
+            "sha256": "b03f4c7ddebe2f1286446dfe71a5165c8dbeb4e31796a20cb1bbc9296792e496"
+          }
+        }
+      }
+    ],
+    "issues": [
+      {
+        "unit_id": "00000000-0000-4000-8000-00000000001a",
+        "candidate": {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "sha256": "b3e1eb2ef5955252a552606b169bf771920daf879e6ac8f06917206e8df547c5"
+        },
+        "kind": "unresolved_identity"
+      }
+    ],
+    "pending_reviews": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "sha256": "b3e1eb2ef5955252a552606b169bf771920daf879e6ac8f06917206e8df547c5"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "sha256": "a10bb71394a8cee2070bcd68ad7680d8320430c9a1449201a7bd85c090246dda"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "sha256": "69e3656825e200c4907db23f91657b95c3b3077c60f677283693c511bb7cc5f4"
+      }
+    ],
+    "execution_plan_sha256": null,
+    "max_input_tokens": 4000,
+    "max_output_tokens": 800
+  },
+  "local_observations": [
+    {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-00000000001e",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "run_id": "00000000-0000-4000-8000-000000000013",
+      "category": "objects_and_resources",
+      "finding": {
+        "kind": "claim",
+        "subject": {
+          "kind": "linked",
+          "target": {
+            "kind": "catalog",
+            "entity": {
+              "entity_id": "00000000-0000-4000-8000-00000000000f",
+              "revision": {
+                "id": "00000000-0000-4000-8000-000000000010",
+                "sha256": "66eec878908f20a42eba032b7506eb1ee4aed77abb92b55d28a0af4baa5e8e60"
+              }
+            }
+          }
+        },
+        "predicate": "possesses",
+        "object": {
+          "kind": "text",
+          "text": "cercle de cuivre"
+        },
+        "negated": false,
+        "qualification": null
+      },
+      "epistemic_status": "observation",
+      "story_time": {
+        "kind": "unknown"
+      },
+      "time_qualification": null,
+      "visibility": {
+        "kind": "unknown"
+      },
+      "supports": [
+        {
+          "source": {
+            "document_id": "00000000-0000-4000-8000-000000000002",
+            "revision_id": "00000000-0000-4000-8000-000000000003",
+            "revision_sha256": "26179938213751f0a700e54508e35e55c747de592edf1284920b146fbd6771cb",
+            "block_id": "00000000-0000-4000-8000-000000000005",
+            "byte_range": {
+              "start": 14,
+              "end": 74
+            }
+          },
+          "span_sha256": "71f2ef5c5ced4e81d12ee232587ca07adfa0377db429ba78dab0a00f7ee6b429",
+          "attribution": {
+            "kind": "narrator"
+          }
+        }
+      ],
+      "conflicts": [],
+      "properties": {}
+    },
+    {
+      "schema_version": 1,
+      "id": "00000000-0000-4000-8000-00000000001f",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "run_id": "00000000-0000-4000-8000-000000000013",
+      "category": "objects_and_resources",
+      "finding": {
+        "kind": "claim",
+        "subject": {
+          "kind": "linked",
+          "target": {
+            "kind": "catalog",
+            "entity": {
+              "entity_id": "00000000-0000-4000-8000-00000000000f",
+              "revision": {
+                "id": "00000000-0000-4000-8000-000000000010",
+                "sha256": "66eec878908f20a42eba032b7506eb1ee4aed77abb92b55d28a0af4baa5e8e60"
+              }
+            }
+          }
+        },
+        "predicate": "possesses",
+        "object": {
+          "kind": "text",
+          "text": "cercle de cuivre"
+        },
+        "negated": false,
+        "qualification": null
+      },
+      "epistemic_status": "observation",
+      "story_time": {
+        "kind": "unknown"
+      },
+      "time_qualification": null,
+      "visibility": {
+        "kind": "unknown"
+      },
+      "supports": [
+        {
+          "source": {
+            "document_id": "00000000-0000-4000-8000-000000000007",
+            "revision_id": "00000000-0000-4000-8000-000000000008",
+            "revision_sha256": "1d2cd1063fd8e3ca19ef2e8910027175acb68f1dfd4775d954d8d93fadb4b381",
+            "block_id": "00000000-0000-4000-8000-00000000000a",
+            "byte_range": {
+              "start": 13,
+              "end": 60
+            }
+          },
+          "span_sha256": "e011cead8d49c9c16f264eb1d07bb2083e2a7ed1a82b3d52dac4f88c0b7bc41b",
+          "attribution": {
+            "kind": "narrator"
+          }
+        }
+      ],
+      "conflicts": [],
+      "properties": {}
+    }
+  ]
+}

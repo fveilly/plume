@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "source_locale": "fr-FR",
+  "target_locale": "en-GB",
+  "entries": [
+    {
+      "entry_id": "66230a19-24af-4104-a285-e1c23343b2aa",
+      "revision_id": "e81651d6-e5f6-4dd9-9bd6-6e9a1f278ed7",
+      "source_forms": ["Maëlle", "l'Archiviste"],
+      "target_forms": ["Maëlle", "the Archivist"],
+      "kind": "proper_name",
+      "scope": { "kind": "book" },
+      "policy": "case_by_case",
+      "priority": "P0",
+      "rationale": "Keep the character name and translate her title in the synthetic pilot."
+    }
+  ]
+}

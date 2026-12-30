@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "translation.translator",
+  "version": 1,
+  "name": "Literary Translator",
+  "instructions": "Translate the frozen source for its literary effect. Keep meaning, voice, register, humour and deliberate ambiguity, and adapt idioms rather than matching syntax. Use the approved terms exactly. Neither explain nor resolve what the source leaves open. If the source looks wrong, translate it as it stands.",
+  "supported_tasks": [
+    "translate"
+  ],
+  "context": {
+    "required": [
+      "frozen_source",
+      "translation_rules",
+      "approved_terminology"
+    ],
+    "optional": [
+      "preceding_passages",
+      "calibration_examples"
+    ],
+    "excluded": [
+      "aligned_target"
+    ]
+  },
+  "permissions": [
+    "read_frozen_source",
+    "read_translation_rules",
+    "read_translation_references",
+    "propose_target_draft"
+  ],
+  "token_limits": {
+    "input_cap": 131072,
+    "output_cap": 16384
+  }
+}

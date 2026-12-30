@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plume Narrative Studio</title>
+  <link rel="icon" href="favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64">
+  <link rel="icon" href="favicon-dark.png" type="image/png" sizes="32x32" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.mjs"></script>
+</head>
+<body>
+  <header class="topbar" id="workspace-header" hidden>
+    <nav class="workspaces" aria-label="Workspaces" data-l10n-label="workspaces">
+      <button id="open-manuscript-view" type="button" aria-pressed="true" aria-controls="manuscript-view" data-l10n="manuscript">Manuscript</button>
+      <button id="open-worldbuilding-view" type="button" aria-pressed="false" aria-controls="worldbuilding-view" data-l10n="story-bible" disabled>Story Bible</button>
+      <button id="open-translation-view" type="button" aria-pressed="false" aria-controls="translation-view" data-l10n="translation" disabled>Translation</button>
+    </nav>
+  </header>
+  <main class="workspace" id="manuscript-view">
+    <aside class="library" id="chapter-library" aria-label="Manuscript navigation" hidden data-l10n-label="library-navigation">
+      <div class="library-project">
+        <h1 id="project-name"></h1>
+        <p id="project-details" class="muted"></p>
+        <button id="book-menu" class="book-menu" type="button" aria-haspopup="menu" aria-controls="editor-context-menu" aria-expanded="false" hidden>
+          <span id="book-menu-title"></span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <nav id="chapter-tree" aria-label="Chapters and scenes" data-l10n-label="chapter-navigation"></nav>
+      <div class="library-actions" id="library-actions" hidden>
+        <button id="new-chapter" class="button secondary" data-l10n="new-chapter">New chapter…</button>
+        <button id="new-scene" class="button secondary" data-l10n="new-scene">Add scene…</button>
+        <button id="import-chapters" class="button secondary" type="button" data-l10n="import-files">Import</button>
+      </div>
+    </aside>
+    <section class="writing" aria-label="Markdown editor" data-l10n-label="markdown-editor">
+      <div class="editor-empty" id="editor-empty" hidden>
+        <h1 id="welcome-logo" class="brand-lockup">
+          <img src="brand/plume-logo.svg" alt="Plume Narrative Studio" width="1835" height="710">
+          <img src="brand/plume-logo-dark.svg" alt="Plume Narrative Studio" width="1835" height="710" class="dark-wordmark">
+        </h1>
+        <h1 id="empty-title" data-l10n="start-manuscript" hidden>Start your manuscript</h1>
+        <div class="empty-actions">
+          <button id="empty-action" class="button primary" type="button">
+            <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>
+            <span id="empty-action-label">New project</span>
+          </button>
+          <button id="empty-alternative" class="button secondary" type="button">
+            <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 19l3-7h15l-2.5 7H3Z"/></svg>
+            <span id="empty-alternative-label">Open project</span>
+          </button>
+        </div>
+        <section class="recent-projects" id="recent-projects" aria-labelledby="recent-projects-title" hidden>
+          <div class="recent-projects-heading">
+            <h2 id="recent-projects-title" data-l10n="recent-projects">Recent projects</h2>
+            <button type="button" class="text-button" id="toggle-recent-projects" aria-controls="recent-project-list" aria-expanded="false" hidden></button>
+          </div>
+          <ul id="recent-project-list"></ul>
+        </section>
+      </div>
+      <div class="editor-frame" id="editor-frame" hidden>
+        <div class="editor-bar">
+          <div id="editor-modes" class="editor-modes" role="group" aria-label="Editor display" data-l10n-label="editor-mode">
+            <button type="button" class="button secondary compact" data-mode="write" data-l10n="write" aria-pressed="true">Write</button>
+            <button type="button" class="button secondary compact" data-mode="split" data-l10n="split" aria-pressed="false">Split</button>
+            <button type="button" class="button secondary compact" data-mode="preview" data-l10n="preview" aria-pressed="false">Preview</button>
+            <button type="button" class="button secondary compact" data-mode="assisted" data-l10n="assisted" aria-pressed="false" hidden>Assisted</button>
+            <button type="button" class="button secondary compact" id="rewrite-show" data-l10n="rewrite-changes" aria-pressed="false" aria-controls="rewrite-document" hidden>Changes</button>
+          </div>
+          <div class="editor-actions">
+            <button type="button" class="button secondary compact" id="toggle-footnotes" aria-expanded="false" aria-controls="editor-footnotes" data-l10n="footnotes" hidden>Footnotes</button>
+            <button type="button" class="button secondary compact rewrite-icon-button" id="toggle-rewrite" aria-expanded="false" aria-controls="rewrite-panel" aria-label="Rewrite chat" data-l10n-label="rewrite-chat" hidden><span class="rewrite-chat-icon" aria-hidden="true"></span></button>
+            <button type="button" class="button secondary compact" id="toggle-people" aria-controls="people-panel" aria-pressed="false" data-l10n="sheet-people" hidden>People</button>
+            <button id="toggle-focus" class="button secondary compact" aria-controls="workspace-header chapter-library editorial-inspector editor-modes format-toolbar line-numbers workspace-status" aria-pressed="false" title="Focus Mode (F11)">Focus</button>
+          </div>
+        </div>
+        <div class="writing-surface">
+        <div class="format-toolbar" id="format-toolbar" aria-label="Markdown formatting" data-l10n-label="formatting" role="group" hidden>
+          <button type="button" class="button secondary compact" data-format="bold" aria-label="Bold" data-l10n-label="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+          <button type="button" class="button secondary compact" data-format="italic" aria-label="Italic" data-l10n-label="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+          <button type="button" class="button secondary compact" data-format="strike" aria-label="Strikethrough" data-l10n-label="strike" data-l10n-title="strike"><s>S</s></button>
+          <button type="button" class="button secondary compact" data-format="code" aria-label="Inline code" data-l10n-label="code" title="Inline code (Ctrl+E)">&lt;/&gt;</button>
+          <button type="button" class="button secondary compact" data-format="link" data-l10n="link" title="Link (Ctrl+K)">Link</button>
+          <button type="button" class="button secondary compact" data-format="bullets" data-l10n="bullets">Bulleted list</button>
+          <select id="more-formats" aria-label="More formatting" data-l10n-label="more-formatting">
+            <option value="" data-l10n="more-formatting">More formatting</option>
+            <option value="h1">H1</option><option value="h2">H2</option><option value="h3">H3</option>
+            <option value="h4">H4</option><option value="h5">H5</option><option value="h6">H6</option>
+            <option value="numbered" data-l10n="numbered">Numbered list</option>
+            <option value="task-list" data-l10n="task-list">Task list</option>
+            <option value="quote" data-l10n="quote">Block quote</option>
+            <option value="code-block" data-l10n="code-block">Code block</option>
+            <option value="image" data-l10n="image">Image</option>
+            <option value="rule" data-l10n="rule">Divider</option>
+            <option value="table" data-l10n="table">Table</option>
+            <option value="add-footnote" data-l10n="add-footnote">Add footnote…</option>
+          </select>
+        </div>
+        <form class="find-bar" id="find-bar" role="search" hidden>
+          <label for="find-text" class="sr-only" id="find-label">Find in chapter</label>
+          <input id="find-text" type="search" placeholder="Find in chapter" autocomplete="off" spellcheck="false">
+          <span id="find-count" role="status" aria-live="polite"></span>
+          <button id="find-previous" class="button secondary compact" type="button" aria-label="Previous match" data-l10n-label="previous-match">↑</button>
+          <button id="find-next" class="button secondary compact" type="submit" aria-label="Next match" data-l10n-label="next-match">↓</button>
+          <button id="find-close" class="button secondary compact" type="button" aria-label="Close Find" data-l10n-label="close-find">×</button>
+        </form>
+        <div id="editor-panes" class="editor-panes" data-mode="write">
+          <section class="paper" id="source-page">
+            <label for="manuscript" class="sr-only" data-l10n="markdown-source">Markdown source</label>
+            <div class="source-body">
+              <div id="line-numbers" class="line-numbers" aria-hidden="true" hidden></div>
+              <textarea id="manuscript" spellcheck="true" placeholder="Start writing…" data-l10n-placeholder="write-placeholder"></textarea>
+              <div id="diagnostics-marks" class="diagnostics-marks" aria-hidden="true" hidden></div>
+              <div id="spelling-marks" class="diagnostics-marks spelling-marks" aria-hidden="true" hidden></div>
+              <div id="find-mark" class="find-mark" aria-hidden="true" hidden></div>
+              <div id="rewrite-passage-preview" class="rewrite-passage-preview" aria-hidden="true" hidden>
+                <span id="rewrite-insertion-marker" class="rewrite-insertion-marker" hidden><span></span></span>
+                <div id="rewrite-selection-highlight" class="rewrite-selection-highlight" hidden></div>
+              </div>
+            </div>
+          </section>
+          <section class="paper" id="preview-page" hidden>
+            <article id="markdown-preview" class="markdown-preview readable-markdown" aria-label="Markdown preview" data-l10n-label="markdown-preview" tabindex="0"></article>
+          </section>
+        </div>
+        <aside id="editor-footnotes" aria-label="Footnotes" data-l10n-label="footnotes" hidden></aside>
+        <section class="paper rewrite-document" id="rewrite-document" aria-label="Suggested changes" data-l10n-label="rewrite-review" hidden>
+          <div class="rewrite-review-bar">
+            <h2 id="rewrite-document-title"></h2>
+            <div class="editor-modes" role="group" aria-label="Diff view" data-l10n-label="rewrite-diff-view">
+              <button type="button" class="button secondary compact" id="rewrite-split" aria-pressed="true" data-l10n="rewrite-split">Side by side</button>
+              <button type="button" class="button secondary compact" id="rewrite-unified" aria-pressed="false" data-l10n="rewrite-unified">Unified</button>
+            </div>
+          </div>
+          <div class="rewrite-diff-head">
+            <span data-l10n="rewrite-original">Original</span>
+            <span data-l10n="rewrite-proposed">Proposal</span>
+          </div>
+          <div id="rewrite-inline" class="rewrite-inline rewrite-diff-body" tabindex="0"></div>
+          <p id="rewrite-document-status" class="rewrite-status" role="status" hidden></p>
+          <footer class="rewrite-document-actions">
+            <label id="rewrite-select" class="rewrite-pick" title="Select all" data-l10n-title="select-all" hidden><input type="checkbox" id="rewrite-select-all"><span id="rewrite-selection" aria-live="polite"></span></label>
+            <div class="rewrite-decision">
+              <button type="button" id="rewrite-regenerate" class="assistant-icon" title="Write a new version from the original text, with your comment if there is one" aria-label="Regenerate" data-l10n-label="rewrite-regenerate" data-l10n-title="rewrite-regenerate-help">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6L13 5.9M13 2.8v3.1H9.9"/></svg>
+              </button>
+              <button type="button" id="rewrite-reject" class="button secondary compact" data-l10n="rewrite-reject">Reject proposal</button>
+              <button type="button" id="rewrite-apply" class="button primary compact" data-l10n="rewrite-apply">Accept selected changes</button>
+            </div>
+          </footer>
+        </section>
+        </div>
+        <div id="assistant-divider" role="separator" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="55" aria-valuenow="40" tabindex="0" data-l10n-label="assistant-resize" hidden></div>
+        <aside id="assistant-pane" aria-labelledby="assistant-title" hidden>
+          <h2 id="assistant-title" class="sr-only" data-l10n="assistant-title">Assistant</h2>
+          <header class="assistant-header">
+            <button id="assistant-new" type="button" class="assistant-icon" aria-label="New conversation" data-l10n-label="rewrite-new" data-l10n-title="rewrite-new">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V9M7 9l.4-2 4.7-4.7 1.6 1.6L9 8.6 7 9Z"/></svg>
+            </button>
+            <button id="assistant-history" type="button" class="assistant-icon" aria-label="Conversation and review history" aria-expanded="false" aria-controls="assistant-history-list" data-l10n-label="assistant-history" data-l10n-title="assistant-history">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5v3h3m-2.8 0a5.8 5.8 0 1 1 .8 5.4M8 5v3l2 1.5"/></svg>
+            </button>
+            <button id="assistant-plan-usage" type="button" class="assistant-icon" aria-label="Usage" aria-haspopup="dialog" data-l10n-label="chatgpt-usage-panel" data-l10n-title="chatgpt-usage-panel" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13v-3m5 3V3m5 10V7"/></svg>
+            </button>
+          </header>
+          <div class="assistant-scroll" tabindex="0" role="region" aria-labelledby="assistant-title">
+            <div id="assistant-history-list" hidden></div>
+            <div id="assistant-messages" role="log" aria-live="polite"></div>
+            <section id="assistant-git-commit" aria-live="polite" hidden></section>
+            <div class="assistant-progress">
+              <p id="assistant-status" class="work-text" role="status" hidden></p>
+              <small id="assistant-elapsed" class="work-meter" aria-hidden="true" hidden></small>
+              <div id="assistant-line" class="work-line" hidden></div>
+            </div>
+            <button id="assistant-retry" type="button" class="button secondary compact" data-l10n="assistant-retry" hidden>Retry</button>
+          </div>
+        </aside>
+        <section id="rewrite-panel" class="rewrite-panel" aria-labelledby="toggle-rewrite" hidden>
+          <div class="rewrite-compose">
+            <form id="rewrite-form">
+              <details class="rewrite-prompt-actions" id="rewrite-actions">
+                <summary class="rewrite-icon-button" data-l10n-label="rewrite-actions" data-l10n-title="rewrite-actions" aria-label="Chat actions"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4v8M4 8h8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary>
+                <div class="rewrite-action-menu">
+                  <button type="button" id="rewrite-reset" data-l10n="rewrite-new">New conversation</button>
+                  <button type="button" id="rewrite-passage-action" data-l10n="revise-passage">Revise passage…</button>
+                  <button type="button" id="rewrite-insert-action" data-l10n="insert-here">Insert here…</button>
+                  <button type="button" id="rewrite-review-action" data-l10n="editorial-review">Editorial review</button>
+                  <button type="button" id="assistant-new-comparison" data-l10n="model-trial-new-task">New comparison</button>
+                  <button type="button" id="assistant-create-scene" data-l10n="assistant-action-create-scene">Draft a new scene</button>
+                  <button type="button" id="assistant-create-chapter" data-l10n="assistant-action-create-chapter">Draft a new chapter</button>
+                  <button type="button" id="rewrite-open-conversation" data-l10n="assistant-history">Conversation and review history</button>
+                  <button type="button" id="rewrite-undo-action" data-l10n="rewrite-undo" hidden>Undo applied changes</button>
+                  <button type="button" id="rewrite-open-history" data-l10n="rewrite-change-history">AI change history</button>
+                </div>
+              </details>
+              <div id="rewrite-attachment" class="rewrite-attachment" hidden>
+                <button type="button" class="button secondary compact rewrite-scope-chip" id="rewrite-clear-passage">
+                  <span data-l10n="workflow-selection">Selection</span><span aria-hidden="true">×</span>
+                </button>
+                <div id="rewrite-insertion-tip" class="rewrite-insertion-tip" role="tooltip" hidden>
+                  <strong></strong><p></p>
+                </div>
+              </div>
+              <button id="assistant-attached-review" type="button" class="button secondary compact rewrite-scope-chip" hidden></button>
+              <label id="rewrite-instruction-label" for="rewrite-instruction" class="sr-only" data-l10n="rewrite-instruction">What would you like to change?</label>
+              <textarea rows="1" id="rewrite-instruction" aria-autocomplete="list" aria-controls="rewrite-command-hints" data-l10n-placeholder="rewrite-instruction" placeholder="What would you like to change?"></textarea>
+              <ul id="rewrite-command-hints" class="rewrite-command-hints" role="listbox" aria-label="Chat commands" data-l10n-label="assistant-commands" hidden></ul>
+              <span id="rewrite-generating" aria-hidden="true" hidden></span>
+              <button type="submit" class="button primary compact rewrite-send-button" id="rewrite-send" data-l10n-label="rewrite-send" data-l10n-title="rewrite-send" aria-label="Send request"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3m-4 4 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" class="button primary compact rewrite-send-button" id="rewrite-stop" data-l10n-label="rewrite-stop" data-l10n-title="rewrite-stop" aria-label="Stop generation" title="Stop generation" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor"/></svg></button>
+            </form>
+          </div>
+          <span id="rewrite-status" class="sr-only" role="status"></span>
+        </section>
+      </div>
+    </section>
+    <aside class="inspector" id="editorial-inspector" aria-label="Editorial inspector" data-l10n-label="editorial-inspector" hidden>
+      <div class="inspector-head">
+        <h2 data-l10n="editorial-inspector">Editorial inspector</h2>
+        <div class="tabs" role="tablist" aria-label="Editorial tools" data-l10n-label="editorial-tools">
+          <button type="button" class="tab" id="tab-context" role="tab" aria-controls="panel-context" aria-selected="true" data-l10n="inspector-context">Context</button>
+          <button type="button" class="tab" id="tab-review" role="tab" aria-controls="panel-review" aria-selected="false" data-l10n="inspector-review">Review</button>
+          <button type="button" class="tab" id="tab-usage" role="tab" aria-controls="panel-usage" aria-selected="false" data-l10n="inspector-usage">Usage</button>
+        </div>
+      </div>
+      <div class="inspector-body">
+        <div class="form-row run-picker" id="saved-runs" hidden><label for="workflow-list" data-l10n="workflow-saved">Saved workflows</label><select id="workflow-list"><option value="" data-l10n="workflow-choose">Choose a workflow</option></select></div>
+        <section id="panel-context" role="tabpanel" aria-labelledby="tab-context">
+          <p class="empty-inspector" id="context-empty" data-l10n="workflow-open-scene">Open a chapter and select a scene to preview its editorial context.</p>
+          <div id="context-controls" hidden>
+            <section class="inspector-card">
+              <p class="eyebrow" data-l10n="workflow-selection">Selection</p>
+              <h3 id="inspector-scene">Scene</h3>
+              <div class="form-row"><label for="task" data-l10n="editorial-task">Editorial task</label><select id="task"><option value="literary_review" data-l10n="literary-review">Literary review</option><option value="proofread" data-l10n="proofread">Proofread</option><option value="rewrite_scene" data-l10n="rewrite-scene">Rewrite scene</option></select></div>
+              <fieldset id="proofread-blocks" hidden><legend data-l10n="proofread-blocks">Blocks to proofread</legend><div id="block-list"></div></fieldset>
+              <p id="connection-status" class="muted"></p>
+              <div class="form-row"><label for="budget" data-l10n="input-budget">Input budget</label><input id="budget" type="number" min="1" value="6000"></div>
+              <button id="preview" class="button primary full" data-l10n="preview-context">Preview context</button>
+            </section>
+            <div id="context-result"></div>
+          </div>
+        </section>
+        <section id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden><div id="review-result" class="empty-inspector">Run a review or open a saved workflow to see its findings and proposed edits.</div></section>
+        <section id="panel-usage" role="tabpanel" aria-labelledby="tab-usage" hidden><div id="usage-result" class="empty-inspector">Preview a request or open a saved workflow to see usage.</div></section>
+      </div>
+    </aside>
+    <aside class="inspector" id="people-panel" aria-labelledby="people-title" hidden>
+      <header class="inspector-head stylist-heading">
+        <h2 id="people-title" data-l10n="sheet-people">People</h2>
+        <button id="people-close" class="button secondary compact" type="button" data-l10n="close">Close</button>
+      </header>
+      <div class="inspector-body">
+        <p id="people-scene" class="muted"></p>
+        <div id="people-list"></div>
+      </div>
+    </aside>
+    <aside class="inspector" id="diagnostics-panel" aria-labelledby="diagnostics-title" hidden>
+      <header class="inspector-head stylist-heading">
+        <h2 id="diagnostics-title" tabindex="-1" data-l10n="diagnostics">Diagnostics</h2>
+        <div class="diagnostics-actions">
+          <button id="diagnostics-mode" class="button secondary compact" type="button" aria-pressed="false" data-l10n="diagnostics-revision">Revision</button>
+          <button id="diagnostics-close" class="button secondary compact" type="button" data-l10n="close">Close</button>
+        </div>
+      </header>
+      <div class="inspector-body diagnostics-body">
+        <div class="diagnostics-filters">
+          <label><span data-l10n="diagnostics-scope">Scope</span>
+            <select id="diagnostics-scope"><option value="scene" data-l10n="scene">Scene</option><option value="chapter" data-l10n="chapter">Chapter</option><option value="book" data-l10n="manuscript">Manuscript</option></select>
+          </label>
+          <label><span data-l10n="diagnostics-severity">Severity</span><select id="diagnostics-severity"></select></label>
+          <label><span data-l10n="diagnostics-category">Category</span><select id="diagnostics-category"></select></label>
+        </div>
+        <div class="diagnostics-status-row">
+          <p id="diagnostics-status" role="status" class="muted"></p>
+          <button id="diagnostics-previous" type="button" class="button secondary compact" data-l10n-label="diagnostics-previous" aria-label="Previous diagnostic">↑</button>
+          <button id="diagnostics-next" type="button" class="button secondary compact" data-l10n-label="diagnostics-next" aria-label="Next diagnostic">↓</button>
+        </div>
+        <p id="diagnostics-coverage" class="muted" hidden></p>
+        <details id="diagnostics-coverage-detail" hidden><summary data-l10n="diagnostics-coverage-title">Analysis coverage</summary><ul id="diagnostics-coverage-list"></ul></details>
+        <button id="diagnostics-retry" type="button" class="button secondary compact" data-l10n="diagnostics-retry" hidden>Retry analysis</button>
+        <div id="diagnostics-findings"></div>
+        <details id="diagnostics-rules">
+          <summary data-l10n="diagnostics-rules">Rules and vocabulary</summary>
+          <form id="diagnostics-rules-form" class="diagnostics-rules">
+            <label><span data-l10n="diagnostics-rules-scope">Settings apply to</span><select id="diagnostics-rules-scope"><option value="book" data-l10n="manuscript">Manuscript</option><option value="chapter" data-l10n="chapter">Chapter</option></select></label>
+            <label><span data-l10n="diagnostics-patterns">Words to flag, one per line</span><textarea id="diagnostics-patterns" rows="3"></textarea></label>
+            <label><span data-l10n="diagnostics-vocabulary">Names and words to allow, one per line</span><textarea id="diagnostics-vocabulary" rows="3"></textarea></label>
+            <div id="diagnostics-enabled-rules"></div>
+            <button type="submit" class="button secondary compact" data-l10n="save">Save</button>
+          </form>
+        </details>
+      </div>
+    </aside>
+    <dialog class="editorial-report-dialog" id="editorial-review-panel" aria-labelledby="editorial-review-title">
+      <header class="inspector-head stylist-heading">
+        <h2 id="editorial-review-title" tabindex="-1" data-l10n="editorial-review">Editorial review</h2>
+        <button id="editorial-close" class="button secondary compact" type="button" data-l10n="close">Close</button>
+      </header>
+      <div class="editorial-nav">
+        <button id="editorial-history" class="button text-button compact" aria-expanded="false" aria-controls="editorial-history-list" type="button" data-l10n="editorial-history">History</button>
+        <button id="editorial-attach" class="button text-button compact" type="button" data-l10n="assistant-use-report" hidden>Use in Assistant</button>
+        <button id="editorial-advanced" class="button text-button compact" aria-expanded="false" aria-controls="editorial-review-options" type="button" data-l10n="editorial-advanced">Options</button>
+        <button id="editorial-expand" class="button text-button compact" aria-pressed="false" type="button" data-l10n="editorial-expand">Expand</button>
+        <button id="editorial-model-trial" class="button text-button compact" aria-haspopup="dialog" type="button" data-l10n="model-trial-open">Compare models</button>
+      </div>
+      <div class="inspector-body editorial-body">
+        <div id="editorial-history-list" hidden></div>
+        <form id="editorial-form">
+          <div id="editorial-review-options" hidden>
+            <label class="form-row"><span data-l10n="editorial-scope">Scope</span><select id="editorial-scope"></select></label>
+            <label class="form-row"><span data-l10n="editorial-focus">Focus</span><select id="editorial-focus"></select></label>
+            <label class="editorial-canon-option"><input id="editorial-canon" type="checkbox"> <span data-l10n="editorial-include-canon">Include approved continuity notes</span></label>
+          </div>
+          <div id="editorial-launch">
+            <p id="editorial-scope-label"></p>
+            <p class="muted" data-l10n="editorial-intro">Assess what works and where the writing could be stronger.</p>
+          </div>
+          <button id="editorial-submit" class="button primary" type="submit">Evaluate chapter</button>
+          <button id="editorial-settings" class="button secondary" type="button" data-l10n="settings" hidden>Settings</button>
+        </form>
+        <div class="editorial-run"><p id="editorial-status" class="muted" role="status" hidden></p><button id="editorial-stop" class="button secondary compact" type="button" data-l10n="rewrite-stop" hidden>Stop generation</button></div>
+        <p id="editorial-error" role="alert" hidden></p>
+        <div id="editorial-report"></div>
+        <button id="editorial-reevaluate" class="button secondary compact" type="button" data-l10n="editorial-reevaluate" hidden>Evaluate again</button>
+      </div>
+    </dialog>
+    <section id="git-comparison" aria-labelledby="git-comparison-title" hidden>
+      <aside class="library git-library">
+        <h2 id="git-comparison-title" data-l10n="git-changes">Git changes</h2>
+        <ul id="git-chapters" aria-label="Changed chapters" data-l10n-label="git-changed-chapters"></ul>
+      </aside>
+      <section class="git-review" aria-labelledby="git-chapter-title">
+        <header class="git-review-bar">
+          <h3 id="git-chapter-title"></h3>
+          <div class="git-review-actions">
+            <button id="git-open-commit" type="button" class="button secondary compact" data-l10n="git-create-commit" disabled>Create commit…</button>
+            <button id="git-back" type="button" class="button secondary compact" data-l10n="git-back">Back to manuscript</button>
+          </div>
+        </header>
+        <p id="git-comparison-message" class="muted" role="status" hidden></p>
+        <div id="git-diffs" tabindex="0" role="region" aria-label="Git changes" data-l10n-label="git-changes" hidden></div>
+      </section>
+    </section>
+    <dialog class="model-trial-dialog" id="model-trial-dialog" aria-labelledby="model-trial-title">
+      <header class="inspector-head stylist-heading">
+        <h2 id="model-trial-title" data-l10n="model-trial-title">Compare models</h2>
+        <div class="model-trial-header-actions">
+          <button id="model-trial-history" class="button secondary compact" type="button" data-l10n="model-trial-history">History</button>
+          <button id="model-trial-new" class="button secondary compact" type="button" data-l10n="model-trial-new-task">New comparison</button>
+          <button id="model-trial-close" class="button secondary compact" type="button" data-l10n="close">Close</button>
+        </div>
+      </header>
+      <p id="model-trial-error" role="alert" hidden></p>
+      <div id="model-trial-picker" hidden>
+        <p data-l10n="model-trial-pick-hint">Select a passage in the manuscript.</p>
+        <div class="model-trial-header-actions">
+          <button id="model-trial-cancel-pick" class="button secondary compact" type="button" data-l10n="cancel">Cancel</button>
+          <button id="model-trial-use-selection" class="button primary compact" type="button" data-l10n="model-trial-use-selection">Use selection</button>
+        </div>
+      </div>
+      <div class="model-trial-body">
+        <p id="model-trial-status" role="status" hidden></p>
+        <div id="model-trial-body"></div>
+      </div>
+      <footer id="model-trial-actions" class="model-trial-header-actions" hidden></footer>
+    </dialog>
+  </main>
+  <section id="diagnostics-popover" class="diagnostics-popover" role="region" aria-labelledby="diagnostics-popover-title" hidden>
+    <h3 id="diagnostics-popover-title"></h3>
+    <p id="diagnostics-explanation" class="muted" hidden></p>
+    <div id="diagnostics-comparison" class="diagnostics-comparison" hidden></div>
+    <div id="diagnostics-actions" class="diagnostics-actions"></div>
+  </section>
+  <dialog id="rewrite-change-history" class="rewrite-review" aria-labelledby="rewrite-history-title">
+    <header class="rewrite-review-head">
+      <h2 id="rewrite-history-title" data-l10n="rewrite-change-history">AI change history</h2>
+      <button type="button" id="rewrite-close-history" class="button secondary compact" data-l10n="close">Close</button>
+    </header>
+    <div class="rewrite-history-tools">
+      <label for="rewrite-history-filter" data-l10n="rewrite-decisions">Decisions</label>
+      <select id="rewrite-history-filter">
+        <option value="all" data-l10n="rewrite-all-decisions">All decisions</option>
+        <option value="approved" data-l10n="rewrite-approved">Approved</option>
+        <option value="rejected" data-l10n="rewrite-history-rejected">Rejected</option>
+      </select>
+    </div>
+    <div id="rewrite-history-list" class="rewrite-history-list" tabindex="0"></div>
+    <p id="rewrite-history-status" class="rewrite-status" role="status" hidden></p>
+  </dialog>
+  <main class="worldbuilding" id="worldbuilding-view" hidden>
+    <aside class="world-sidebar" aria-label="Story Bible navigation" data-l10n-label="bible-navigation">
+      <header class="world-sidebar-head">
+        <p class="eyebrow" id="world-project"></p>
+        <h1 data-l10n="story-bible">Story Bible</h1>
+      </header>
+      <form class="world-search" id="world-search">
+        <label class="sr-only" for="world-query" data-l10n="wiki-search">Name or words</label>
+        <input id="world-query" type="search" placeholder="Name or words" data-l10n-placeholder="wiki-search" autocomplete="off">
+        <button class="button secondary" type="submit" data-l10n="search">Search</button>
+      </form>
+      <nav id="world-list" class="world-list" aria-label="Story Bible pages" data-l10n-label="bible-pages"></nav>
+      <footer class="world-sidebar-footer"><button type="button" id="world-reload" class="text-button" data-l10n="refresh">Refresh</button></footer>
+    </aside>
+    <section class="world-reading" aria-label="Worldbuilding record" data-l10n-label="bible-reading">
+      <header class="world-toolbar">
+        <strong id="world-section">Pages</strong>
+        <div class="world-toolbar-actions">
+          <button type="button" id="world-timeline" class="button secondary" data-l10n="timeline-title">Timeline</button>
+          <details id="world-advanced" class="world-menu">
+            <summary class="button secondary" data-l10n="world-advanced">Advanced</summary>
+            <div class="world-menu-items">
+              <button type="button" id="world-facts" data-l10n="knowledge-inspector">Fact inspector</button>
+              <button type="button" id="world-changes" data-l10n="review-changes">Review narrative changes</button>
+              <button type="button" id="world-analysis" data-l10n="analysis-detail" hidden>Analysis in detail</button>
+              <button type="button" id="analysis-candidates" data-l10n="analysis-candidates" hidden>Other suggestions</button>
+              <hr>
+              <button type="button" id="world-candidates" data-l10n="candidates">Candidates</button>
+              <button type="button" id="world-import" data-l10n="import-markdown">Import Markdown…</button>
+              <button type="button" id="world-decisions" data-l10n="decisions">Decisions</button>
+              <button type="button" id="world-decide" data-l10n="world-decide">Propose a decision (JSON)…</button>
+              <hr>
+              <button type="button" id="world-export" data-l10n="export-wiki">Export wiki…</button>
+            </div>
+          </details>
+          <button type="button" id="world-propose" class="button secondary" data-l10n="new-page">New page…</button>
+        </div>
+      </header>
+      <section id="world-index" class="world-index" aria-labelledby="analysis-status" data-own-controls hidden>
+        <div class="world-index-line">
+          <p id="analysis-status" class="muted" role="status"></p>
+          <button type="button" id="analysis-stop" class="button secondary compact" data-l10n="analysis-stop" hidden>Stop</button>
+          <button type="button" id="analysis-start" class="button primary compact" data-l10n="analysis-start" hidden>Analyze the book</button>
+        </div>
+        <progress id="analysis-progress" aria-labelledby="analysis-status" hidden></progress>
+        <div id="world-texts" class="world-index-line" hidden>
+          <p id="world-texts-status" class="muted" role="status"></p>
+          <button type="button" id="world-texts-update" class="button secondary compact" data-l10n="page-write-update-all">Update the texts</button>
+        </div>
+        <div id="world-unwritten" class="world-index-line" hidden>
+          <p id="world-unwritten-status" class="muted" role="status"></p>
+          <button type="button" id="world-unwritten-write" class="button secondary compact" data-l10n="page-write-write-all">Write these pages…</button>
+        </div>
+      </section>
+      <section id="world-review" class="world-review" aria-label="To check" data-l10n-label="world-review" data-own-controls hidden></section>
+      <article id="world-detail" class="world-detail"></article>
+      <section id="world-impact" class="world-impact" aria-label="Decision impact preview" hidden data-l10n-label="decision-impact"></section>
+    </section>
+  </main>
+  <dialog id="fact-inspector" aria-labelledby="fact-title">
+    <header class="fact-header">
+      <h2 id="fact-title" data-l10n="knowledge-inspector">Fact inspector</h2>
+      <button type="button" id="fact-close" class="button secondary compact" data-l10n="close">Close</button>
+    </header>
+    <fieldset id="fact-controls" class="fact-controls">
+      <div class="fact-sidebar">
+        <form id="fact-search" role="search">
+          <label for="fact-query" class="sr-only" data-l10n="knowledge-search">Search facts</label>
+          <input type="search" id="fact-query" data-l10n-placeholder="knowledge-search" placeholder="Search facts">
+          <button type="submit" class="button secondary compact" data-l10n="search">Search</button>
+        </form>
+        <nav id="fact-list" data-l10n-label="knowledge-inspector" aria-label="Fact inspector"></nav>
+      </div>
+      <div class="fact-reading">
+        <div id="fact-detail"></div>
+        <form id="fact-link" hidden>
+          <h3 data-l10n="knowledge-link">Link selected text</h3>
+          <label><span data-l10n="knowledge-assertion">Assertion</span><select id="fact-link-assertion"></select></label>
+          <label><span data-l10n="knowledge-relation">Literary relation</span><select id="fact-link-relation"></select></label>
+          <label><span data-l10n="knowledge-rationale">Reason for this link</span><input id="fact-link-note" required maxlength="1000"></label>
+          <label><input id="fact-link-disclose" type="checkbox"> <span data-l10n="knowledge-disclose">Reader-visible from this scene</span></label>
+          <button type="submit" class="button primary" data-l10n="knowledge-stage">Stage link</button>
+        </form>
+      </div>
+    </fieldset>
+    <p id="fact-status" role="status"></p>
+  </dialog>
+
+  <dialog id="timeline-dialog" aria-labelledby="timeline-title">
+    <header class="fact-header">
+      <h2 id="timeline-title" data-l10n="timeline-title">Timeline</h2>
+      <button type="button" id="timeline-close" class="button secondary compact" data-l10n="close">Close</button>
+    </header>
+    <fieldset id="timeline-controls">
+      <div class="timeline-tabs">
+        <button type="button" class="button secondary compact" id="timeline-show-events" data-l10n="timeline-events" aria-pressed="true">Events</button>
+        <button type="button" class="button secondary compact" id="timeline-show-state" data-l10n="timeline-character-state" aria-pressed="false">Character state</button>
+      </div>
+      <div class="timeline-filters">
+        <label id="timeline-character-row"><span data-l10n="timeline-character">Character</span><select id="timeline-character"><option value=""></option></select></label>
+        <label id="timeline-scene-row" hidden><span data-l10n="scene">Scene</span><select id="timeline-scene"></select></label>
+        <label id="timeline-boundary-row" hidden><span data-l10n="timeline-point">Point in scene</span><select id="timeline-boundary"></select></label>
+        <label id="timeline-view-row" hidden><span data-l10n="timeline-view">Version</span><select id="timeline-view"></select></label>
+        <label id="timeline-history-row" hidden><input type="checkbox" id="timeline-history"> <span data-l10n="timeline-history">Include historical observations</span></label>
+        <label id="timeline-later-row" hidden><input type="checkbox" id="timeline-later"> <span data-l10n="timeline-later-passages">Count passages told later</span></label>
+      </div>
+    </fieldset>
+    <p id="timeline-status" role="status"></p>
+    <section id="timeline-results" aria-live="polite"></section>
+  </dialog>
+
+  <main class="analysis" id="analysis-view" aria-labelledby="analysis-title" hidden>
+    <header class="analysis-head"><h1 id="analysis-title" data-l10n="analysis-detail">Analysis in detail</h1></header>
+    <div id="analysis-results"></div>
+  </main>
+
+  <main class="worldbuilding" id="extraction-view" hidden>
+    <aside class="world-sidebar extraction-sidebar" aria-labelledby="extraction-title">
+      <header class="world-sidebar-head"><h1 id="extraction-title" data-l10n="extraction-title">Update Story Bible</h1></header>
+      <form class="extraction-controls" id="extraction-generate">
+        <label for="extraction-scope" data-l10n="extraction-scope">Source scope</label>
+        <select id="extraction-scope"></select>
+        <label for="extraction-budget" data-l10n="extraction-budget">Input units per scene</label>
+        <input id="extraction-budget" type="number" min="1" value="6000" required>
+        <button class="button secondary" type="submit" data-l10n="extraction-preview-plan">Preview plan</button>
+      </form>
+      <section class="extraction-controls" aria-label="Run progress" data-l10n-label="extraction-run-progress">
+        <label for="extraction-run" data-l10n="extraction-saved-plan">Saved plan</label>
+        <select id="extraction-run"></select>
+        <p id="extraction-progress" class="world-empty" role="status"></p>
+        <div class="extraction-buttons">
+          <button id="extraction-resume" class="button primary" type="button" data-l10n="extraction-next">Run next scene</button>
+          <button id="extraction-refresh" class="button secondary" type="button" data-l10n="extraction-refresh">Refresh plan</button>
+        </div>
+        <details class="detail"><summary data-l10n="extraction-coverage">Scene coverage</summary><ul id="extraction-coverage"></ul></details>
+      </section>
+    </aside>
+    <section class="world-reading" aria-label="Extraction candidate review" data-l10n-label="extraction-review">
+      <header class="world-toolbar extraction-toolbar">
+        <strong data-l10n="extraction-evidence">Candidate evidence</strong>
+        <button id="extraction-preview-review" class="button primary" type="button">Preview group review</button>
+      </header>
+      <div class="extraction-filters">
+        <label><span data-l10n="extraction-category">Category</span> <select id="extraction-category"></select></label>
+        <label><span data-l10n="extraction-status">Status</span> <select id="extraction-status">
+          <option value="open" data-l10n="extraction-open">Pending and deferred</option><option value="all" data-l10n="extraction-all">All candidates</option>
+          <option value="historical" data-l10n="extraction-historical">Historical evidence</option>
+        </select></label>
+      </div>
+      <div class="extraction-content">
+        <div id="extraction-candidates" class="world-list" aria-label="Candidates" data-l10n-label="extraction-candidates"></div>
+        <article class="world-detail" id="extraction-candidate"></article>
+      </div>
+    </section>
+  </main>
+  <main class="impact-workspace" id="change-impact-view" hidden>
+    <aside class="impact-builder" aria-labelledby="impact-builder-title">
+      <header class="impact-builder-head">
+        <h1 id="impact-builder-title" data-l10n="impact-title">Change Impact</h1>
+        <button type="button" id="impact-reload" class="text-button" data-l10n="impact-reload">Reload candidates</button>
+      </header>
+      <form class="impact-form" id="impact-form">
+        <fieldset class="impact-candidates"><legend data-l10n="impact-pending">Pending candidates</legend><div id="impact-candidates"></div></fieldset>
+        <div class="form-row"><label for="impact-scope" data-l10n="impact-scan">Manuscript scan</label><select id="impact-scope" required></select></div>
+        <details class="impact-options">
+          <summary data-l10n="impact-limits">Scan limits</summary>
+          <div class="impact-limit-fields">
+            <label><span data-l10n="impact-limit-depth">Dependency depth</span> <input id="impact-dependency_depth" type="number" min="1" max="16" required></label>
+            <label><span data-l10n="impact-limit-links">Dependency links</span> <input id="impact-dependency_edges" type="number" min="1" max="1000" required></label>
+            <label><span data-l10n="impact-limit-bytes">Manuscript bytes</span> <input id="impact-manuscript_bytes" type="number" min="0" max="16777216" required></label>
+            <label><span data-l10n="impact-limit-mentions">Name mentions</span> <input id="impact-mentions" type="number" min="0" max="1000" required></label>
+          </div>
+        </details>
+        <button type="submit" id="impact-preview" class="button primary full" disabled data-l10n="impact-run">Preview change impact</button>
+        <p id="impact-progress" class="muted" role="status" aria-live="polite"></p>
+      </form>
+      <details class="impact-history">
+        <summary data-l10n="impact-saved">Saved previews</summary>
+        <div id="impact-history"></div>
+        <form id="impact-open-form" class="form-row">
+          <label for="impact-sha" data-l10n="impact-checksum">Report checksum</label>
+          <input id="impact-sha" required pattern="[0-9a-f]{64}" autocomplete="off" spellcheck="false">
+          <button type="submit" class="button secondary" data-l10n="impact-open-saved">Open saved preview</button>
+        </form>
+      </details>
+    </aside>
+    <section class="impact-reading" aria-label="Change impact report" data-l10n-label="impact-report">
+      <p class="impact-empty" id="impact-empty" data-l10n="impact-empty">Select pending worldbuilding or canon changes to preview their impact.</p>
+      <div id="impact-report" class="impact-report" hidden>
+        <header class="impact-report-head">
+          <div><h2 data-l10n="impact-preview">Impact preview</h2><p id="impact-status" role="status"></p></div>
+          <button id="impact-recheck" type="button" class="button secondary" data-l10n="impact-recheck">Recheck preview</button>
+        </header>
+        <section class="impact-panel" aria-labelledby="impact-overlay-title">
+          <h3 id="impact-overlay-title" data-l10n="impact-proposed">Proposed changes</h3><div id="impact-overlay"></div>
+        </section>
+        <section class="impact-panel" id="impact-continuity-panel" aria-labelledby="impact-continuity-title" hidden>
+          <h3 id="impact-continuity-title" data-l10n="impact-continuity">Continuity</h3><div id="impact-continuity"></div>
+        </section>
+        <div class="impact-filters" aria-label="Findings filters" data-l10n-label="impact-filters">
+          <div class="form-row"><label for="impact-filter-change" data-l10n="impact-change">Change</label><select id="impact-filter-change"></select></div>
+          <div class="form-row"><label for="impact-filter-chapter" data-l10n="chapter">Chapter</label><select id="impact-filter-chapter"></select></div>
+        </div>
+        <section class="impact-panel" aria-labelledby="impact-dependencies-title">
+          <h3 id="impact-dependencies-title" data-l10n="impact-records">Affected records</h3><div id="impact-dependencies"></div>
+        </section>
+        <section class="impact-panel" id="impact-facts-panel" aria-labelledby="impact-facts-title" hidden>
+          <h3 id="impact-facts-title" data-l10n="impact-fact-passages">Passages linked to these facts</h3><div id="impact-facts"></div>
+        </section>
+        <section class="impact-panel" id="impact-translations-panel" aria-labelledby="impact-translations-title" hidden>
+          <h3 id="impact-translations-title" data-l10n="impact-translations">Translations to revisit</h3><div id="impact-translations"></div>
+        </section>
+        <section class="impact-panel" aria-labelledby="impact-mentions-title">
+          <div class="impact-section-head">
+            <h3 id="impact-mentions-title" data-l10n="impact-mentions">Manuscript mentions</h3>
+            <label class="impact-check"><input type="checkbox" id="impact-only-ambiguous"> <span data-l10n="impact-only-ambiguous">Only ambiguous mentions</span></label>
+          </div>
+          <div id="impact-results-mentions"></div>
+        </section>
+        <section class="impact-panel" aria-labelledby="impact-coverage-title">
+          <h3 id="impact-coverage-title" data-l10n="impact-coverage">Coverage</h3><div id="impact-coverage"></div>
+        </section>
+        <section class="impact-panel" aria-labelledby="impact-repair-title">
+          <h3 id="impact-repair-title" data-l10n="impact-repairs">Staged repairs</h3>
+          <form id="impact-repair-form" class="form-row">
+            <label for="impact-repair-file" data-l10n="impact-repair-file">Repair plan JSON for this preview</label>
+            <input id="impact-repair-file" type="file" accept=".json,application/json" required>
+            <div class="world-actions"><button class="button secondary" id="impact-repair-stage" type="submit" data-l10n="impact-repair-stage">Stage and validate</button></div>
+          </form>
+          <div id="impact-repair-result"></div>
+          <details class="impact-path">
+            <summary data-l10n="impact-repair-open-title">Open a staged repair plan</summary>
+            <form id="impact-repair-open" class="form-row">
+              <label for="impact-repair-sha" data-l10n="impact-repair-checksum">Stage checksum</label><input id="impact-repair-sha" required pattern="[0-9a-f]{64}" autocomplete="off" spellcheck="false">
+              <button type="submit" class="button secondary" data-l10n="impact-repair-open">Open stage</button>
+            </form>
+          </details>
+        </section>
+        <section class="impact-panel" id="impact-semantic-panel" aria-labelledby="impact-semantic-title" hidden>
+          <h3 id="impact-semantic-title" data-l10n="impact-semantic">Semantic scan</h3>
+          <p data-l10n="impact-semantic-help">Use a trusted local model to review a selected chapter for possible indirect effects. The approved request includes private change details and exact manuscript passages.</p>
+          <form id="impact-semantic-form" class="semantic-form">
+            <label><span data-l10n="chapter">Chapter</span> <select id="impact-semantic-chapter" required></select></label>
+            <label><span data-l10n="scan-origin">Loopback HTTP origin</span> <input id="impact-semantic-endpoint" value="http://127.0.0.1:11434" type="url" required></label>
+            <label><span data-l10n="model-id">Model ID</span> <input id="impact-semantic-model" autocomplete="off" required></label>
+            <label><span data-l10n="scan-start">Start at scene</span> <input id="impact-semantic-start" type="number" min="1" value="1" required></label>
+            <label><span data-l10n="scan-scenes">Scene limit</span> <input id="impact-semantic-count" type="number" min="1" max="12" value="6" required></label>
+            <label><span data-l10n="scan-budget">Total input budget</span> <input id="impact-semantic-budget" type="number" min="1" max="256000" value="48000" required></label>
+            <label><span data-l10n="model-window">Model context window</span> <input id="impact-semantic-window" type="number" min="193" value="8192" required></label>
+            <label><span data-l10n="scan-output">Output tokens per scene</span> <input id="impact-semantic-output" type="number" min="64" max="2048" value="768" required></label>
+            <div class="semantic-actions"><button class="button secondary" id="impact-semantic-prepare" type="submit" data-l10n="scan-prepare">Prepare scan plan</button></div>
+          </form>
+          <div id="impact-semantic-plan" hidden></div>
+          <div class="semantic-actions">
+            <button type="button" class="button primary" id="impact-semantic-run" hidden data-l10n="scan-approve">Approve and run scan</button>
+            <button type="button" class="button secondary" id="impact-semantic-cancel" hidden data-l10n="scan-cancel">Cancel scan</button>
+            <p id="impact-semantic-progress" role="status" aria-live="polite"></p>
+          </div>
+          <div id="impact-semantic-result"></div>
+          <details class="impact-path">
+            <summary data-l10n="scan-open-title">Open a saved semantic result</summary>
+            <form id="impact-semantic-open" class="form-row">
+              <label for="impact-semantic-sha" data-l10n="scan-checksum">Result checksum</label><input id="impact-semantic-sha" required pattern="[0-9a-f]{64}" autocomplete="off" spellcheck="false">
+              <button type="submit" class="button secondary" data-l10n="scan-open">Open result</button>
+            </form>
+          </details>
+        </section>
+      </div>
+    </section>
+  </main>
+  <main class="translation" id="translation-view" hidden>
+    <aside class="library translation-sidebar" aria-label="Translation navigation" data-l10n-label="pair-navigation">
+      <header class="library-project"><h1 data-l10n="translation">Translation</h1></header>
+      <form class="translation-setup" id="translation-setup">
+        <div class="form-row"><label for="translation-chapter" data-l10n="chapter">Chapter</label><select id="translation-chapter" required></select></div>
+        <div class="form-row"><label id="translation-language-label" for="translation-language" data-l10n="target-language">Target language</label><button id="translation-language" class="button secondary" type="button" aria-haspopup="dialog" aria-labelledby="translation-language-label translation-language"></button></div>
+        <div class="form-row"><label for="translation-edition" data-l10n="translation-edition">Edition</label><input id="translation-edition" data-l10n-placeholder="default-translation-edition" placeholder="Default edition" autocomplete="off"></div>
+        <button class="button secondary full" type="submit" id="translation-open" data-l10n="open-translation-pair">Open pair</button>
+      </form>
+      <div class="translation-setup" id="translation-alignments" hidden>
+        <div class="form-row"><label for="translation-alignment" data-l10n="pair-alignment">Alignment</label><select id="translation-alignment"></select></div>
+      </div>
+      <nav class="translation-groups" id="translation-groups" aria-label="Alignment groups" data-l10n-label="pair-groups"></nav>
+    </aside>
+    <section class="translation-reading" aria-label="Bilingual editor" data-l10n-label="pair-editor">
+      <p class="translation-empty" id="translation-empty" data-l10n="pair-empty">Choose a chapter and target language to open the bilingual editor.</p>
+      <div id="translation-pair" hidden>
+        <header class="translation-toolbar">
+          <div><h2 id="translation-title"></h2><p id="translation-status" role="status" class="muted"></p></div>
+          <button type="button" class="button primary" id="translation-save" disabled data-l10n="pair-save">Save target revision</button>
+        </header>
+        <div class="translation-columns">
+          <section class="translation-pane" aria-labelledby="translation-source-label">
+            <header><h3 id="translation-source-label">Frozen source</h3><span id="translation-source-revision" class="muted"></span></header>
+            <div class="translation-prose" id="translation-source-text" tabindex="0"></div>
+          </section>
+          <section class="translation-pane" aria-labelledby="translation-target-label">
+            <header>
+              <h3 id="translation-target-label">Target draft</h3><span id="translation-target-revision" class="muted"></span>
+              <button id="translation-authoring" type="button" class="button secondary" data-l10n="draft-sessions" hidden>Draft sessions</button>
+            </header>
+            <textarea id="translation-target-text" aria-labelledby="translation-target-label" spellcheck="true"></textarea>
+          </section>
+        </div>
+        <div class="translation-columns translation-details">
+          <section class="inspector-card"><h3 data-l10n="pair-workflow">Workflow</h3><div id="translation-progress"></div></section>
+          <div>
+            <section class="inspector-card" aria-label="Facts" id="translation-fact-card" hidden data-l10n-label="pair-facts"><h3 data-l10n="pair-facts">Facts</h3><div id="translation-facts"></div></section>
+            <section class="inspector-card" aria-label="Glossary" data-l10n-label="pair-glossary"><h3 data-l10n="pair-glossary">Glossary</h3><div id="translation-terms"></div></section>
+            <section class="inspector-card" aria-label="Calibration examples" id="translation-example-card" hidden data-l10n-label="pair-examples"><h3 data-l10n="pair-examples">Calibration examples</h3><div id="translation-examples"></div></section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="welcome-actions" id="welcome-actions" hidden>
+    <button type="button" class="text-button" id="welcome-settings">
+      <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2 .2 2 3.5-1 1.8v3l1 1.8-2 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3.5 1-1.8v-3L3 8.7l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span data-l10n="settings">Editor settings</span>
+    </button>
+    <button type="button" class="text-button" id="welcome-about">
+      <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+      <span data-l10n="about-plume">About Plume</span>
+    </button>
+  </footer>
+  <template id="recent-project-book"><svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v13"/></svg></template>
+  <template id="recent-project-more"><svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.01m6.99 0h.01m6.99 0h.01" stroke-width="3"/></svg></template>
+  <footer class="status-bar" id="workspace-status" aria-label="Manuscript status" data-l10n-label="manuscript-status" hidden>
+    <span class="save-state" id="save-state" role="status" data-state="idle"><span aria-hidden="true"></span><span id="save-label">Local workspace</span></span>
+    <span id="status-file-name" tabindex="0" aria-keyshortcuts="Shift+F10" hidden></span>
+    <button id="git-status" type="button" class="text-button" aria-controls="git-comparison" aria-expanded="false" hidden disabled>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+        <circle cx="4" cy="3" r="1.5"/><circle cx="4" cy="13" r="1.5"/><circle cx="12" cy="4" r="1.5"/>
+        <path d="M4 4.5v7m8-6c0 3-2.5 4-8 4"/>
+      </svg>
+      <span id="git-status-text"></span>
+    </button>
+    <span id="scene-warning" data-l10n="unresolved-scenes" hidden>Scene boundaries need review.</span>
+    <span id="disk-change" class="disk-change" hidden><span id="disk-change-message" role="status"></span> <button id="compare-disk" type="button" class="text-button" data-l10n="disk-compare" hidden>Compare…</button></span>
+    <span id="editor-hint" role="status"></span>
+    <details id="background-activity" class="status-panel" hidden>
+      <summary>
+        <span class="status-panel-dot" aria-hidden="true"></span>
+        <span id="background-activity-label"></span>
+      </summary>
+      <section aria-label="Background tasks" data-l10n-label="background-tasks">
+        <div id="background-activity-list"></div>
+      </section>
+    </details>
+    <details id="ai-status" class="status-panel" hidden>
+      <summary>
+        <span class="status-panel-dot" aria-hidden="true"></span>
+        <span id="ai-status-label"></span>
+      </summary>
+      <section aria-label="AI connection" data-l10n-label="ai-status-title">
+        <button type="button" id="ai-status-settings" title="AI settings" aria-label="AI settings" data-l10n-title="ai-settings" data-l10n-label="ai-settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2 .2 2 3.5-1 1.8v3l1 1.8-2 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3.5 1-1.8v-3L3 8.7l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <div id="ai-status-details"></div>
+      </section>
+    </details>
+    <div class="status-counts">
+      <span id="status-manuscript-language" hidden></span>
+      <span id="word-count" hidden></span>
+      <button class="text-button status-total" id="open-statistics" type="button" title="Manuscript statistics" data-l10n-title="statistics" hidden><span data-l10n="book">Book</span><span aria-hidden="true">·</span><span id="book-word-count">…</span><span data-l10n="word-unit">words</span></button>
+    </div>
+  </footer>
+  <div id="notice" role="alert" hidden><span id="notice-text"></span><button class="text-button" id="notice-action" data-l10n="problem-menu" hidden>Report a problem…</button><button class="text-button" id="dismiss-notice" aria-label="Dismiss message" data-l10n-label="dismiss-message">×</button></div>
+  <div id="editor-context-menu" role="menu" aria-label="Plume commands" data-l10n-label="context-menu" tabindex="-1" hidden></div>
+  <dialog id="git-commit" aria-labelledby="git-commit-title">
+    <form id="git-commit-form">
+      <h2 id="git-commit-title" data-l10n="git-create-commit">Create commit…</h2>
+      <fieldset id="git-commit-files">
+        <legend data-l10n="git-files-to-commit">Chapter versions on disk</legend>
+        <ul id="git-commit-choices"></ul>
+      </fieldset>
+      <label for="git-commit-message" data-l10n="git-commit-message">Commit message</label>
+      <textarea id="git-commit-message" rows="3" maxlength="4096" required autofocus></textarea>
+      <p id="git-commit-feedback" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button id="git-draft-message" type="button" class="button secondary" data-l10n="git-draft-message" disabled>Suggest with AI</button>
+        <button id="git-cancel-commit" type="button" class="button secondary" data-l10n="cancel">Cancel</button>
+        <button id="git-confirm-commit" type="submit" class="button primary" data-l10n="git-confirm-commit" disabled>Confirm commit</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="disk-comparison" aria-labelledby="disk-comparison-title">
+    <h2 id="disk-comparison-title" data-l10n="disk-compare-title">Changes on disk</h2>
+    <p id="disk-comparison-scope" class="muted"></p>
+    <div class="rewrite-diff-head"><span data-l10n="disk-local-draft">Your draft</span><span id="disk-version-label" data-l10n="disk-current-version">Version on disk</span></div>
+    <div id="disk-comparison-diff" tabindex="0" role="region" aria-label="Manuscript comparison" data-l10n-label="disk-compare-title"></div>
+    <p id="disk-comparison-error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button id="disk-comparison-close" type="button" class="button secondary" data-l10n="close" autofocus>Close</button>
+      <button id="disk-copy-draft" type="button" class="button secondary" data-l10n="disk-copy-draft">Copy draft</button>
+      <button id="disk-reload" type="button" class="button secondary" data-l10n="disk-reload">Use version on disk</button>
+      <button id="disk-keep" type="button" class="button primary" data-l10n="disk-use-draft">Use my draft</button>
+    </div>
+    <textarea id="disk-draft-copy" class="sr-only" tabindex="-1" aria-label="Your draft" data-l10n-label="disk-local-draft" readonly></textarea>
+  </dialog>
+  <dialog id="editor-settings" aria-labelledby="editor-settings-title">
+    <form>
+      <h2 id="editor-settings-title" data-l10n="settings-title">Editor settings</h2>
+      <div class="tabs settings-tabs" role="tablist" aria-labelledby="editor-settings-title">
+        <button type="button" class="tab" id="settings-general-tab" role="tab" aria-controls="settings-general" aria-selected="true" data-l10n="settings-general">General</button>
+        <button type="button" class="tab" id="settings-appearance-tab" role="tab" aria-controls="settings-appearance" aria-selected="false" tabindex="-1" data-l10n="settings-appearance">Appearance</button>
+        <button type="button" class="tab" id="settings-writing-tab" role="tab" aria-controls="settings-writing" aria-selected="false" tabindex="-1" data-l10n="settings-writing">Writing</button>
+        <button type="button" class="tab" id="settings-focus-tab" role="tab" aria-controls="settings-focus" aria-selected="false" tabindex="-1" data-l10n="focus">Focus</button>
+        <button type="button" class="tab" id="settings-assistance-tab" role="tab" aria-controls="settings-assistance" aria-selected="false" tabindex="-1" data-l10n="settings-assistance">Assistance</button>
+      </div>
+      <div class="settings-body">
+        <section id="settings-general" role="tabpanel" aria-labelledby="settings-general-tab">
+          <label><span data-l10n="language">Interface language</span> <select name="language"><option value="system" data-l10n="follow-system">Follow system</option></select></label>
+          <label><input name="reopen_last_project" type="checkbox"> <span data-l10n="reopen-last-project">Reopen the last project at startup</span></label>
+          <button type="button" class="button secondary compact" id="open-settings-folder" data-l10n="open-settings-folder">Open settings folder</button>
+        </section>
+        <section id="settings-appearance" role="tabpanel" aria-labelledby="settings-appearance-tab" hidden>
+          <div class="appearance-row"><label for="appearance-theme" data-l10n="theme">Theme</label>
+            <div class="appearance-controls">
+              <button type="button" class="button secondary compact" id="open-themes-folder" data-l10n="open-themes-folder">Open themes folder</button>
+              <select id="appearance-theme">
+                <option value="light" data-l10n="light">Warm light</option>
+                <option value="neutral_light" data-l10n="neutral-light">Neutral light</option>
+                <option value="dark" data-l10n="dark">Dark</option>
+                <option value="charcoal" data-l10n="charcoal">Charcoal</option>
+                <option value="slate" data-l10n="slate">Slate</option>
+                <option value="system" data-l10n="follow-system">Follow system</option>
+              </select>
+            </div>
+          </div>
+          <p class="error" id="folder-theme-error" role="status" hidden></p>
+          <div class="appearance-row">
+            <label for="appearance-accent" data-l10n="accent-color">Accent color</label>
+            <div class="appearance-controls">
+              <button type="button" class="button secondary compact" id="reset-accent" data-l10n="appearance-reset">Reset</button>
+              <input id="appearance-accent" type="color">
+            </div>
+          </div>
+          <fieldset class="appearance-fonts">
+            <legend data-l10n="appearance-fonts">Fonts</legend>
+            <div class="appearance-row">
+              <label for="interface-font" data-l10n="interface-font">Interface font</label>
+              <select id="interface-font"><option value="" data-l10n="theme-default-font">Theme default</option><option value="@system" data-l10n="system-default-font">System default</option></select>
+            </div>
+            <div class="appearance-row">
+              <label for="text-font" data-l10n="text-font">Text font</label>
+              <select id="text-font"><option value="" data-l10n="theme-default-font">Theme default</option><option value="@system" data-l10n="system-default-font">System default</option></select>
+            </div>
+            <div class="appearance-row">
+              <label for="monospace-font" data-l10n="monospace-font">Monospace font</label>
+              <select id="monospace-font"><option value="" data-l10n="theme-default-font">Theme default</option><option value="@system" data-l10n="system-default-font">System default</option></select>
+            </div>
+            <div class="appearance-row"><label for="appearance-font-size" data-l10n="font-size">Editor font size</label>
+              <div class="appearance-controls">
+                <button type="button" class="button secondary compact" id="reset-font-size" data-l10n="appearance-reset">Reset</button>
+                <output id="font-size-value" for="appearance-font-size"></output>
+                <input id="appearance-font-size" name="font_size" type="range" min="12" max="32">
+              </div>
+            </div>
+            <label for="quick-font-size"><input type="checkbox" id="quick-font-size" aria-describedby="quick-font-size-help"> <span data-l10n="quick-font-size">Quick font size adjustment</span></label>
+            <p id="quick-font-size-help" class="muted" data-l10n="quick-font-size-help">Use Ctrl + scroll or pinch in the manuscript to adjust text size for this session.</p>
+          </fieldset>
+        </section>
+        <section id="settings-writing" role="tabpanel" aria-labelledby="settings-writing-tab" hidden>
+          <label><input name="show_format_toolbar" type="checkbox"> <span data-l10n="show-format-toolbar">Show the formatting toolbar</span></label>
+          <label><input name="show_line_numbers" type="checkbox"> <span data-l10n="show-line-numbers">Show line numbers in the editor</span></label>
+          <label><input name="spellcheck" type="checkbox"> <span data-l10n="spellcheck">Check spelling</span></label>
+          <label><input name="sync_preview_scroll" type="checkbox"> <span data-l10n="sync-preview-scroll">Synchronize editor and preview scrolling</span></label>
+          <label><span data-l10n="indent-width">Spaces per indent</span> <input name="indent_width" type="number" min="2" max="8" required></label>
+          <label><span data-l10n="autosave-delay">Autosave delay (milliseconds)</span> <input name="autosave_ms" type="number" min="250" max="5000" step="50" required></label>
+          <label><input name="diagnostics_enabled" type="checkbox"> <span data-l10n="diagnostics-enabled">Check prose as you write</span></label>
+          <label><span data-l10n="diagnostics-delay">Prose check delay (milliseconds)</span> <input name="diagnostics_delay_ms" type="number" min="250" max="5000" step="50" required></label>
+        </section>
+        <section id="settings-focus" role="tabpanel" aria-labelledby="settings-focus-tab" hidden>
+          <label><input name="focus_show_workspaces" type="checkbox"> <span data-l10n="focus-show-workspaces">Keep workspace tabs visible outside Assisted</span></label>
+          <label><input name="focus_show_chapters" type="checkbox"> <span data-l10n="focus-show-chapters">Keep chapter and scene navigation visible outside Assisted</span></label>
+          <label><input name="focus_show_modes" type="checkbox"> <span data-l10n="focus-show-modes">Keep editor display controls visible</span></label>
+          <label><input name="focus_show_status" type="checkbox"> <span data-l10n="focus-show-status">Keep the status bar visible</span></label>
+          <label><input name="focus_show_line_numbers" type="checkbox"> <span data-l10n="focus-show-line-numbers">Keep line numbers when enabled</span></label>
+          <label><input name="focus_show_format_toolbar" type="checkbox"> <span data-l10n="focus-show-format-toolbar">Keep the formatting toolbar when enabled</span></label>
+        </section>
+        <section id="settings-assistance" role="tabpanel" aria-labelledby="settings-assistance-tab" hidden>
+          <label><span data-l10n="writing-mode">Writing mode</span>
+            <select id="writing-mode" aria-describedby="writing-mode-help">
+              <option value="manual" data-l10n="manual-mode">Manual</option>
+              <option value="assisted" data-l10n="assisted-mode">AI-assisted</option>
+            </select>
+          </label>
+          <p class="muted" id="writing-mode-help"></p>
+          <label><input name="confirm_assistant_actions" type="checkbox"> <span data-l10n="confirm-assistant-actions">Confirm the action the assistant reads from a message before it runs</span></label>
+          <label><input name="book_research" type="checkbox"> <span data-l10n="book-research">Let the model consult the whole book and the other volumes of its saga (outline, search, scenes, approved story bible, character sheets) when it revises, reviews or answers. With a remote connection, the passages it reads are sent to that provider.</span></label>
+          <fieldset id="ai-configuration" hidden disabled>
+            <div class="ai-group" role="group" aria-labelledby="ai-sources">
+              <div class="ai-group-head"><h3 id="ai-sources" data-l10n="ai-sources">AI providers</h3>
+                <button type="button" id="ai-source-add" popovertarget="ai-source-menu" aria-haspopup="menu" aria-label="Add a provider" title="Add a provider" data-l10n-label="ai-source-add" data-l10n-title="ai-source-add"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+                <div id="ai-source-menu" role="menu" popover aria-label="Add a provider" data-l10n-label="ai-source-add"></div></div>
+              <p class="muted" id="ai-sources-help" data-l10n="ai-sources-help">Add one or more providers, then choose the model of each task below.</p>
+              <fieldset class="ai-source" data-source="local" aria-labelledby="ai-source-local" hidden disabled>
+                <div class="ai-source-head">
+                  <h4><button type="button" class="ai-source-toggle" aria-expanded="false" aria-controls="ai-source-body-local"><span class="status-panel-dot" aria-hidden="true"></span><span id="ai-source-local" class="ai-source-name">Local server</span><span class="ai-source-state"></span></button></h4>
+                  <button type="button" class="ai-source-remove" data-l10n-label="ai-source-remove" data-l10n-title="ai-source-remove" aria-label="Remove this provider" title="Remove this provider">×</button>
+                </div>
+                <div class="ai-source-body" id="ai-source-body-local" hidden>
+                  <p class="muted" data-l10n="ai-provider-help-local">Connects to an OpenAI-compatible server on this computer, such as llama.cpp or Strata.</p>
+                  <div class="ai-limits">
+                    <label><span data-l10n="ai-endpoint">Address</span><input data-part="endpoint" type="url" autocomplete="off" required></label>
+                    <label><span data-l10n="ai-server-name">Name (optional)</span><input data-part="name" type="text" autocomplete="off" maxlength="60"></label>
+                  </div>
+                  <label data-part="key-entry"><span data-l10n="local-key">API key (optional)</span><input data-part="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="local-key-status"></label>
+                  <div data-part="key-saved" class="local-key-saved" hidden>
+                    <span data-l10n="local-key-label">API key</span>
+                    <div class="local-key-chip"><span data-part="key-hint"></span><button type="button" class="key-remove" data-part="key-remove" data-l10n="local-key-remove">Remove</button></div>
+                  </div>
+                  <p id="local-key-status" data-part="key-status" class="muted" role="status"></p>
+                  <p data-part="models-status" role="status"></p>
+                  <details data-part="entered"><summary data-l10n="ai-entered-local">Enter the models and limits by hand</summary>
+                  <label><span data-l10n="ai-models-entered">Model identifiers, separated by commas</span><input data-part="models" type="text" autocomplete="off" spellcheck="false"></label>
+                  <div class="ai-limits">
+                    <label><span data-l10n="ai-context-window">Context window</span><input data-part="context" type="number" step="1" min="130"></label>
+                    <label><span data-l10n="ai-output-limit">Output token limit</span><input data-part="output" type="number" step="1" min="1"></label>
+                  </div>
+                  </details>
+                </div>
+              </fieldset>
+              <fieldset class="ai-source" data-source="chatgpt" aria-labelledby="ai-source-chatgpt" hidden disabled>
+                <div class="ai-source-head">
+                  <h4><button type="button" class="ai-source-toggle" aria-expanded="false" aria-controls="ai-source-body-chatgpt"><span class="status-panel-dot" aria-hidden="true"></span><span id="ai-source-chatgpt" data-l10n="ai-status-name-chatgpt">ChatGPT plan</span><span class="ai-source-state"></span></button></h4>
+                  <button type="button" class="ai-source-remove" data-l10n-label="ai-source-remove" data-l10n-title="ai-source-remove" aria-label="Remove this provider" title="Remove this provider">×</button>
+                </div>
+                <div class="ai-source-body" id="ai-source-body-chatgpt" hidden>
+                  <p class="muted" data-l10n="ai-provider-help-chatgpt">Uses your ChatGPT Plus or Pro plan through the official sign-in.</p>
+                  <p id="chatgpt-account" role="status"></p>
+                  <div class="chatgpt-actions">
+                    <button type="button" class="button primary compact" id="chatgpt-sign-in" data-l10n="chatgpt-continue">Continue with ChatGPT</button>
+                    <button type="button" class="button secondary compact" id="chatgpt-cancel-sign-in" data-l10n="chatgpt-cancel-sign-in" hidden>Cancel sign-in</button>
+                    <button type="button" class="button secondary compact" id="chatgpt-allow-plan" data-l10n="chatgpt-allow-plan" hidden>Allow plan usage</button>
+                    <button type="button" class="button secondary compact" id="chatgpt-settings-usage" aria-haspopup="dialog" data-l10n="chatgpt-usage-panel" hidden>Usage</button>
+                    <button type="button" class="button secondary compact" id="chatgpt-sign-out" data-l10n="chatgpt-sign-out" hidden>Sign out</button>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset class="ai-source" data-source="openai" aria-labelledby="ai-source-openai" hidden disabled>
+                <div class="ai-source-head">
+                  <h4><button type="button" class="ai-source-toggle" aria-expanded="false" aria-controls="ai-source-body-openai"><span class="status-panel-dot" aria-hidden="true"></span><span id="ai-source-openai" data-l10n="ai-status-name-openai">OpenAI API</span><span class="ai-source-state"></span></button></h4>
+                  <button type="button" class="ai-source-remove" data-l10n-label="ai-source-remove" data-l10n-title="ai-source-remove" aria-label="Remove this provider" title="Remove this provider">×</button>
+                </div>
+                <div class="ai-source-body" id="ai-source-body-openai" hidden>
+                  <p class="muted" data-l10n="ai-provider-help-openai">Uses OPENAI_API_KEY from the app environment. Each metered run requires separate approval.</p>
+                  <label><span data-l10n="ai-models-entered">Model identifiers, separated by commas</span><input id="openai-models" type="text" autocomplete="off" spellcheck="false" required></label>
+                  <div class="ai-limits">
+                    <label><span data-l10n="ai-context-window">Context window</span><input id="openai-window" type="number" step="1" min="145" required></label>
+                    <label><span data-l10n="ai-output-limit">Output token limit</span><input id="openai-output" type="number" step="1" min="16" required></label>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset class="ai-source" data-source="mock" aria-labelledby="ai-source-mock" hidden disabled>
+                <div class="ai-source-head">
+                  <h4><button type="button" class="ai-source-toggle" aria-expanded="false" aria-controls="ai-source-body-mock"><span class="status-panel-dot" aria-hidden="true"></span><span id="ai-source-mock" data-l10n="ai-status-name-mock">Simulation</span><span class="ai-source-state"></span></button></h4>
+                  <button type="button" class="ai-source-remove" data-l10n-label="ai-source-remove" data-l10n-title="ai-source-remove" aria-label="Remove this provider" title="Remove this provider">×</button>
+                </div>
+                <div class="ai-source-body" id="ai-source-body-mock" hidden>
+                  <p class="muted" data-l10n="ai-provider-help-mock">Uses synthetic replies without contacting a model.</p>
+                </div>
+              </fieldset>
+            </div>
+            <div class="ai-group" role="group" aria-labelledby="ai-models">
+              <h3 id="ai-models" data-l10n="ai-models">Models</h3>
+              <div class="task-setting task-setting-head" aria-hidden="true"><span></span><span data-l10n="ai-task-model">Model</span><span data-l10n="chatgpt-effort">Reasoning effort</span></div>
+              <div class="task-setting" role="group" aria-labelledby="task-default"><span id="task-default" data-l10n="ai-model-default">Default</span><select data-model-task="default" aria-label="Model" data-l10n-label="ai-task-model" required></select></div>
+              <div class="task-setting" role="group" aria-labelledby="task-rewrite"><span id="task-rewrite" data-l10n="chatgpt-effort-rewrite">Rewrites</span><select data-model-task="rewrite" aria-label="Model" data-l10n-label="ai-task-model"></select><select data-effort-task="rewrite" aria-label="Reasoning effort" data-l10n-label="chatgpt-effort"></select></div>
+              <div class="task-setting" role="group" aria-labelledby="task-review"><span id="task-review" data-l10n="chatgpt-effort-review">Editorial reviews</span><select data-model-task="review" aria-label="Model" data-l10n-label="ai-task-model"></select><select data-effort-task="review" aria-label="Reasoning effort" data-l10n-label="chatgpt-effort"></select></div>
+              <div class="task-setting" role="group" aria-labelledby="task-question"><span id="task-question" data-l10n="chatgpt-effort-question">Questions</span><select data-model-task="question" aria-label="Model" data-l10n-label="ai-task-model"></select><select data-effort-task="question" aria-label="Reasoning effort" data-l10n-label="chatgpt-effort"></select></div>
+              <div class="task-setting" role="group" aria-labelledby="task-page"><span id="task-page" data-l10n="chatgpt-effort-page">Story bible pages</span><select data-model-task="page" aria-label="Model" data-l10n-label="ai-task-model"></select><select data-effort-task="page" aria-label="Reasoning effort" data-l10n-label="chatgpt-effort"></select></div>
+              <p class="muted" data-l10n="ai-task-page-help">The model of the questions takes the notes for a page. This one writes the text and checks it with the book.</p>
+            </div>
+          </fieldset>
+          <div class="settings-history">
+            <span data-l10n="assistant-clear-title">Conversation history</span>
+            <p class="muted" id="clear-conversations-help" data-l10n="assistant-clear-help">Deletes every conversation of the open project. The manuscript and saved reviews stay unchanged.</p>
+            <button type="button" id="clear-conversations" class="button secondary compact" aria-describedby="clear-conversations-help" data-l10n="assistant-clear">Clear conversation history</button>
+          </div>
+        </section>
+      </div>
+      <p id="settings-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-settings" type="button" class="button secondary" data-l10n="cancel">Cancel</button><button class="button primary" data-l10n="save-settings">Save settings</button></div>
+    </form>
+  </dialog>
+  <dialog id="plan-usage" aria-labelledby="plan-usage-title">
+    <h2 id="plan-usage-title" data-l10n="chatgpt-usage-heading">ChatGPT plan usage</h2>
+    <p class="muted" data-l10n="chatgpt-usage-title">Plume’s requests on this computer</p>
+    <p role="status" id="plan-usage-status"></p>
+    <table id="plan-usage-table" hidden>
+      <thead><tr>
+        <th scope="col" data-l10n="chatgpt-usage-period">Period</th>
+        <th scope="col" data-l10n="chatgpt-usage-requests">Requests</th>
+        <th scope="col" data-l10n="chatgpt-usage-input">Input tokens</th>
+        <th scope="col" data-l10n="chatgpt-usage-output">Output tokens</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="muted" data-l10n="chatgpt-usage-note">Check your remaining allowance in ChatGPT.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="button" class="button secondary" id="plan-usage-manage" data-l10n="chatgpt-manage-usage">Open ChatGPT usage</button>
+      <button class="button primary" data-l10n="close" autofocus>Close</button>
+    </form>
+  </dialog>
+  <dialog id="manuscript-settings" aria-labelledby="manuscript-settings-title">
+    <form>
+      <h2 id="manuscript-settings-title" data-l10n="manuscript-settings">Manuscript properties</h2>
+      <label><span data-l10n="manuscript-name">Manuscript title</span><input id="manuscript-name" type="text" required autofocus></label>
+      <p class="manuscript-language-field"><span id="manuscript-language-label" data-l10n="source-language">Source language</span>
+        <button id="manuscript-language" class="button secondary" type="button" aria-labelledby="manuscript-language-label manuscript-language" aria-haspopup="dialog"></button>
+      </p>
+      <p id="manuscript-language-note" class="muted" data-l10n="manuscript-language-note" hidden>Translation approvals are specific to each source language.</p>
+      <p id="manuscript-settings-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-manuscript-settings" type="button" class="button secondary" data-l10n="cancel">Cancel</button><button class="button primary" data-l10n="save">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="language-picker" aria-labelledby="language-picker-title">
+    <form method="dialog">
+      <h2 id="language-picker-title"></h2>
+      <label><span data-l10n="search-languages">Search languages</span><input id="language-search" type="search" autocomplete="off" autofocus></label>
+      <select id="language-results" size="9"></select>
+      <p id="language-empty" role="status" data-l10n="no-languages" hidden>No matching languages.</p>
+      <p id="language-selection" hidden><span data-l10n="selected-language">Selected language</span> <strong id="language-selection-name"></strong></p>
+      <details>
+        <summary data-l10n="other-language">Other language or regional variant</summary>
+        <label><span data-l10n="language-tag">Language tag</span><input id="language-custom" autocomplete="off" spellcheck="false" placeholder="oc-FR"></label>
+      </details>
+      <label><input id="language-preferred" type="checkbox"> <span data-l10n="preferred-language">Set as preferred target language</span></label>
+      <p id="language-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button secondary" id="cancel-language" type="button" data-l10n="cancel">Cancel</button><button class="button primary" id="choose-language"></button></div>
+    </form>
+  </dialog>
+  <dialog id="scene-create" aria-labelledby="scene-create-title">
+    <form>
+      <h2 id="scene-create-title" data-l10n="new-scene-title">Add scene</h2>
+      <p id="scene-create-placement"></p>
+      <label><span data-l10n="scene-heading">Heading</span> <input id="scene-create-heading" type="text" placeholder="Optional" data-l10n-placeholder="optional" autofocus></label>
+      <label><span data-l10n="opening-text">Opening text</span> <textarea id="scene-create-text" rows="5" placeholder="Optional" data-l10n-placeholder="optional"></textarea></label>
+      <p id="scene-create-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel-scene" type="button" class="button secondary" data-l10n="cancel">Cancel</button><button class="button primary" data-l10n="new-scene-title">Add scene</button></div>
+    </form>
+  </dialog>
+  <dialog id="manuscript-statistics" aria-labelledby="statistics-title">
+    <header class="statistics-header">
+      <h2 id="statistics-title" data-l10n="statistics">Manuscript statistics</h2>
+      <form method="dialog"><button class="button secondary" data-l10n="done">Done</button></form>
+    </header>
+    <div class="statistics-content">
+      <dl class="statistics-summary" id="statistics-summary"></dl>
+      <div class="statistics-filters">
+        <label><span data-l10n="scope">Scope</span><select id="statistics-scope"></select></label>
+        <label><span data-l10n="statistics-search">Filter by title</span><input type="search" id="statistics-search" autocomplete="off"></label>
+        <label><span data-l10n="statistics-sort">Sort by</span><select id="statistics-sort">
+          <option value="order" data-l10n="manuscript-order">Manuscript order</option>
+          <option value="longest" data-l10n="longest-first">Longest first</option>
+          <option value="shortest" data-l10n="shortest-first">Shortest first</option>
+        </select></label>
+      </div>
+      <section id="statistics-distribution" hidden aria-labelledby="statistics-distribution-title">
+        <h3 id="statistics-distribution-title" data-l10n="length-distribution">Length distribution</h3>
+        <div id="statistics-bins" class="statistics-bins"></div>
+      </section>
+      <p id="statistics-message" role="status" hidden></p>
+      <div id="statistics-results"></div>
+    </div>
+    <footer class="statistics-footer">
+      <p class="muted statistics-note" data-l10n="statistics-explanation">Counts exclude Markdown markers and line breaks. Characters include spaces.</p>
+      <nav id="statistics-pagination" class="statistics-pagination" aria-label="Statistics pages" data-l10n-label="statistics-pages" hidden>
+        <button type="button" id="statistics-prev" class="button secondary" data-l10n="previous-page">Previous</button>
+        <span id="statistics-page"></span>
+        <button type="button" id="statistics-next" class="button secondary" data-l10n="next-page">Next</button>
+      </nav>
+    </footer>
+  </dialog>
+  <dialog id="event-create" aria-labelledby="event-create-title">
+    <form>
+      <h2 id="event-create-title" data-l10n="storyline-new-event">New event</h2>
+      <blockquote id="event-quote"></blockquote>
+      <label><span data-l10n="storyline-event-title">What happens</span> <input id="event-title" type="text" required maxlength="160" autofocus></label>
+      <label><span data-l10n="storyline-event-state">State</span> <select id="event-state"><option value="occurred" data-l10n="timeline-occurred">Occurred</option><option value="planned" data-l10n="timeline-planned">Planned</option><option value="uncertain" data-l10n="timeline-uncertain">Uncertain</option></select></label>
+      <label><span data-l10n="storyline-event-place">When</span> <select id="event-place"></select></label>
+      <fieldset id="event-people-row"><legend data-l10n="storyline-event-people">Who takes part</legend><div id="event-people"></div></fieldset>
+      <p id="event-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-l10n="cancel">Cancel</button><button class="button primary" data-l10n="storyline-add">Add to the timeline</button></div>
+    </form>
+  </dialog>
+  <dialog id="rename-item" aria-labelledby="rename-item-title">
+    <form>
+      <h2 id="rename-item-title">Rename</h2>
+      <label><span id="rename-item-label"></span> <input id="rename-item-name" type="text" autofocus></label>
+      <p id="rename-item-hint" class="muted" data-l10n="use-heading" hidden>Leave blank to use the scene’s heading or number.</p>
+      <p id="rename-item-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-l10n="cancel">Cancel</button><button class="button primary" data-l10n="rename">Rename</button></div>
+    </form>
+  </dialog>
+  <dialog id="insert-markdown-link" aria-labelledby="insert-link-title">
+    <form method="dialog">
+      <h2 id="insert-link-title">Link</h2>
+      <label><span id="insert-link-label">Link text</span> <input id="insert-link-text" type="text"></label>
+      <label><span data-l10n="destination">Destination</span> <input id="insert-link-url" type="text" required autofocus></label>
+      <div class="dialog-actions"><button class="button secondary" value="cancel" data-l10n="cancel" formnovalidate>Cancel</button><button class="button primary" value="insert" data-l10n="insert">Insert</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirmation" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <div id="confirm-message"></div>
+      <div class="dialog-actions"><button class="button secondary" value="cancel" data-l10n="cancel" autofocus>Cancel</button><button id="confirm-button" class="button primary" value="submit">Continue</button></div>
+    </form>
+  </dialog>
+  <dialog id="image-view" aria-labelledby="image-view-title">
+    <div class="image-view">
+      <header class="fact-header">
+        <h2 id="image-view-title" data-image="title"></h2>
+        <button type="button" class="button secondary compact" data-image="close" data-l10n="close">Close</button>
+      </header>
+      <div data-image="picture"></div>
+      <footer>
+        <button type="button" class="button secondary compact" data-image="previous" data-l10n="image-previous">Previous</button>
+        <p data-image="caption"></p>
+        <button type="button" class="button secondary compact" data-image="next" data-l10n="image-next">Next</button>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="books-import" aria-labelledby="books-import-heading">
+    <form>
+      <h2 id="books-import-heading" data-l10n="books-import-title">Import volumes</h2>
+      <p class="muted" data-l10n="books-import-explanation">Plume copies these books after your volumes. Their folders do not change.</p>
+      <p class="muted" data-part="first" data-l10n="first-book-note" hidden></p>
+      <div class="books-import-body">
+        <ol data-part="books"></ol>
+        <section data-part="doubts" hidden>
+          <h3 data-l10n="books-import-doubts">Who or what is this?</h3>
+          <ul></ul>
+        </section>
+        <details data-part="joined">
+          <summary></summary>
+          <p class="muted" data-l10n="books-import-joined-help">Clear the ones that are not the same person or thing.</p>
+          <ul></ul>
+          <h3 data-l10n="books-import-join-more">Join two pages with different names</h3>
+          <div class="books-import-join"></div>
+        </details>
+      </div>
+      <p data-part="error" role="alert" hidden></p>
+      <p data-part="status" role="status"></p>
+      <div class="dialog-actions">
+        <button class="button secondary" data-part="cancel" type="button" data-l10n="cancel">Cancel</button>
+        <button class="button primary" data-part="submit" data-key="submit" type="submit" data-l10n="books-import-submit">Import</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="drop-hint" popover="manual" data-l10n="import-drop">Drop to import</div>
+  <dialog id="books-window" aria-labelledby="books-window-heading">
+    <h2 id="books-window-heading" data-l10n="volumes">Volumes</h2>
+    <ol data-part="books" class="books-list"></ol>
+    <details data-part="story" hidden>
+      <summary data-l10n="storyline-books-order">When each volume takes place</summary>
+      <p class="muted" data-l10n="storyline-books-order-help"></p>
+      <ol class="books-list"></ol>
+    </details>
+    <p data-part="error" role="alert" hidden></p>
+    <div class="books-ways">
+      <button class="button secondary" id="add-book" type="button" data-l10n="add-book">New volume…</button>
+      <button class="button secondary" id="import-any-files" type="button" data-l10n="import-any-files">Import files…</button>
+      <button class="button secondary" id="import-any-folders" type="button" data-l10n="import-any-folders">Import folders…</button>
+    </div>
+    <p class="muted" data-part="import-help"></p>
+    <div class="dialog-actions">
+      <button class="button primary" data-part="close" type="button" data-l10n="close">Close</button>
+    </div>
+  </dialog>
+  <dialog id="book-file-import" aria-labelledby="book-file-import-heading">
+    <form data-part="form">
+      <h2 id="book-file-import-heading" data-l10n="import-chapters">Import chapters</h2>
+      <p data-part="place"><label for="book-file-place" data-l10n="book-file-place">Put the chapters</label>
+        <select id="book-file-place" data-part="places"></select></p>
+      <p data-part="volume"><label for="book-file-volume" data-l10n="book-title">Title of the volume</label>
+        <input id="book-file-volume" data-part="title" type="text" autocomplete="off"></p>
+      <p class="muted" data-part="first" data-l10n="first-book-note" hidden></p>
+      <div class="muted" data-part="notes"></div>
+      <p><strong data-part="summary"></strong> <span class="muted" data-l10n="book-file-help">Clear what is not part of the story.</span></p>
+      <ol data-part="chapters" class="book-file-chapters"></ol>
+      <p data-part="error" role="alert" hidden></p>
+      <p data-part="status" role="status"></p>
+      <div class="dialog-actions">
+        <button class="button secondary" data-part="cancel" type="button" data-l10n="cancel">Cancel</button>
+        <button class="button primary" data-part="submit" type="submit" data-l10n="books-import-submit">Import</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="book-export" aria-labelledby="book-export-heading">
+    <form>
+      <h2 id="book-export-heading" data-l10n="export-book-title">Export to Word</h2>
+      <label for="book-export-what" data-l10n="export-book-what">What to export</label>
+      <select id="book-export-what" autofocus></select>
+      <div class="dialog-actions">
+        <button class="button secondary" id="book-export-cancel" type="button" data-l10n="cancel">Cancel</button>
+        <button class="button primary" type="submit" data-l10n="export-book-submit">Export…</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="book-edit" aria-labelledby="book-edit-heading">
+    <form>
+      <h2 id="book-edit-heading" data-l10n="new-book">New volume</h2>
+      <label for="book-edit-title" data-l10n="book-title">Title of the volume</label>
+      <input id="book-edit-title" type="text" autocomplete="off" required autofocus>
+      <p id="book-edit-note" class="muted" data-l10n="first-book-note" hidden></p>
+      <p id="book-edit-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button secondary" id="book-edit-cancel" type="button" data-l10n="cancel">Cancel</button>
+        <button class="button primary" id="book-edit-submit" type="submit" data-l10n="create-book">Create</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="chapter-create" aria-labelledby="chapter-create-title">
+    <form>
+      <h2 id="chapter-create-title" data-l10n="new-chapter-title">New chapter</h2>
+      <p id="chapter-create-in" hidden><label for="chapter-create-book" data-l10n="volume">Volume</label> <select id="chapter-create-book"></select></p>
+      <label for="chapter-create-name" data-l10n="chapter-title">Chapter title</label>
+      <input id="chapter-create-name" type="text" autocomplete="off" required autofocus>
+      <p id="chapter-create-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button secondary" id="chapter-create-cancel" type="button" data-l10n="cancel">Cancel</button>
+        <button class="button primary" id="chapter-create-submit" type="submit" data-l10n="create-chapter">Create chapter</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="shortcuts" aria-labelledby="shortcuts-title">
+    <form method="dialog">
+      <h2 id="shortcuts-title" data-l10n="shortcuts">Keyboard shortcuts</h2>
+      <dl id="shortcut-list"></dl>
+      <div class="dialog-actions"><button class="button primary" autofocus data-l10n="done">Done</button></div>
+    </form>
+  </dialog>
+  <dialog id="problem-report" aria-labelledby="problem-title">
+    <h2 id="problem-title" data-l10n="problem-title">Report a problem</h2>
+    <label for="problem-said" data-l10n="problem-said">What were you doing, and what happened?</label>
+    <textarea id="problem-said" data-part="said" rows="5"></textarea>
+    <p class="muted" data-l10n="problem-help">The report never contains the text of your book. Plume sends nothing: you save the report and choose who gets it.</p>
+    <details class="detail">
+      <summary data-l10n="problem-contents">See what the report contains</summary>
+      <pre data-part="shown" tabindex="0"></pre>
+    </details>
+    <p data-part="status" role="status"></p>
+    <form method="dialog" class="dialog-actions">
+      <button class="button secondary" data-l10n="close">Close</button>
+      <button type="button" class="button secondary" data-part="copy" data-l10n="copy">Copy</button>
+      <button type="button" class="button primary" data-part="save" data-l10n="problem-save">Save the report…</button>
+    </form>
+  </dialog>
+  <dialog id="about-plume" aria-label="About Plume" data-l10n-label="about-plume">
+    <h2 class="brand-lockup">
+      <img src="brand/plume-logo.svg" alt="Plume Narrative Studio" width="1835" height="710">
+      <img src="brand/plume-logo-dark.svg" alt="Plume Narrative Studio" width="1835" height="710" class="dark-wordmark">
+    </h2>
+    <p class="muted"><span data-l10n="about-version">Version</span> <span id="about-version-number"></span></p>
+    <p data-l10n="about-description">A local writing studio for manuscripts, story bibles, and literary translation.</p>
+    <button type="button" class="text-button" id="about-licences" data-l10n="about-licences" hidden>Open-source licences</button>
+    <button type="button" class="text-button" id="about-problem" data-l10n="problem-menu">Report a problem…</button>
+    <form method="dialog" class="dialog-actions">
+      <button class="button primary" data-l10n="close" autofocus>Close</button>
+    </form>
+  </dialog>
+  <dialog id="authoring-session" aria-labelledby="authoring-session-title">
+    <h2 id="authoring-session-title" data-l10n="revision-sessions">Revision sessions</h2>
+    <fieldset>
+      <div>
+        <label for="authoring-session-list" data-l10n="session-saved">Saved session</label>
+        <select id="authoring-session-list"></select>
+      </div>
+      <div data-session></div>
+    </fieldset>
+    <p role="status" aria-live="polite"></p>
+    <div class="dialog-actions"><button type="button" class="button secondary" data-close data-l10n="close">Close</button></div>
+  </dialog>
+
+  <dialog id="range-edit" aria-labelledby="range-edit-title">
+    <form method="dialog">
+      <h2 id="range-edit-title" data-l10n="range-title">Edit selection</h2>
+      <label for="range-replacement" data-l10n="range-replacement">Replacement Markdown</label>
+      <textarea id="range-replacement" rows="6" autofocus></textarea>
+      <div class="dialog-actions"><button class="button secondary" value="cancel" data-l10n="cancel">Cancel</button><button class="button primary" value="review" data-l10n="range-review">Review edit</button></div>
+    </form>
+  </dialog>
+  <dialog id="metered-recovery" aria-labelledby="recovery-title">
+    <form method="dialog">
+      <h2 id="recovery-title" data-l10n="recovery-title">Prepare metered recovery</h2>
+      <p data-l10n="recovery-help">Keep this checkpoint and preview a new request for OpenAI Responses. You can review and approve the metered request after preview.</p>
+      <div class="form-row"><label for="recovery-model" data-l10n="recovery-model">Responses model ID</label><input id="recovery-model" type="text" autocomplete="off" required></div>
+      <div class="form-row"><label for="recovery-window" data-l10n="model-window">Model context window</label><input id="recovery-window" type="number" min="145" required></div>
+      <div class="form-row"><label for="recovery-limit" data-l10n="recovery-limit">Output and reasoning limit</label><input id="recovery-limit" type="number" min="16" value="1024" required></div>
+      <div class="dialog-actions"><button class="button secondary" id="cancel-recovery" type="button" data-l10n="cancel">Cancel</button><button class="button primary" value="preview" data-l10n="recovery-prepare">Prepare preview</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

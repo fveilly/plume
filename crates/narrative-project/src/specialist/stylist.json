@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "editorial.stylist",
+  "version": 3,
+  "name": "Stylist",
+  "instructions": "Review voice, rhythm, register, imagery and repetition. Preserve deliberate stylistic choices and the manuscript language. Point to exact wording and explain why an alternative might help.",
+  "supported_tasks": [
+    "consult",
+    "review_selection",
+    "review_scene",
+    "review_chapter"
+  ],
+  "context": {
+    "required": [
+      "exact_scope"
+    ],
+    "optional": [
+      "applicable_style",
+      "approved_editorial_intent"
+    ]
+  },
+  "permissions": [
+    "read_authorized_scope",
+    "read_style",
+    "read_approved_intent",
+    "report_finding",
+    "propose_patch"
+  ],
+  "token_limits": {
+    "input_cap": 131072,
+    "output_cap": 8192
+  }
+}

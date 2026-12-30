@@ -1,0 +1,62 @@
+[package]
+name = "narrative-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["export-docx", "import-docx", "import-epub", "import-pdf"]
+# The files that a book can be imported from. A build without one leaves out what only it needs.
+import-docx = ["dep:crc32fast", "dep:html5ever", "dep:miniz_oxide"]
+import-epub = ["dep:crc32fast", "dep:html5ever", "dep:miniz_oxide"]
+import-pdf = ["dep:hayro-interpret"]
+# The files that a book can be exported to.
+export-docx = ["dep:crc32fast", "dep:miniz_oxide"]
+
+[dependencies]
+base64 = "0.22"
+crc32fast = { version = "1.5", optional = true }
+hayro-interpret = { version = "0.10", optional = true }
+html5ever = { version = "0.38", optional = true }
+miniz_oxide = { version = "0.8", optional = true }
+narrative-context = { path = "../narrative-context" }
+narrative-core = { path = "../narrative-core" }
+narrative-index = { path = "../narrative-index" }
+narrative-project = { path = "../narrative-project" }
+narrative-providers = { path = "../narrative-providers" }
+narrative-translation = { path = "../narrative-translation" }
+narrative-workflows = { path = "../narrative-workflows" }
+pulldown-cmark = { workspace = true, features = ["html"] }
+percent-encoding = "2"
+serde.workspace = true
+serde_json.workspace = true
+sha1 = "0.10"
+thiserror.workspace = true
+tokio.workspace = true
+unicode-normalization.workspace = true
+unicode-segmentation.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+crc32fast = "1.5"
+miniz_oxide = "0.8"
+tempfile.workspace = true
+
+[[test]]
+name = "docx"
+required-features = ["import-docx"]
+
+[[test]]
+name = "epub"
+required-features = ["import-epub"]
+
+[[test]]
+name = "pdf"
+required-features = ["import-pdf"]
+
+[[test]]
+name = "export"
+required-features = ["export-docx", "import-docx"]

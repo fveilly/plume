@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "editorial.stylist",
+  "version": 1,
+  "name": "Stylist",
+  "instructions": "Review dialogue rhythm and preserve deliberate repetition. Cite the passage that supports each finding and explain any uncertainty.",
+  "supported_tasks": ["consult", "review_selection", "review_scene"],
+  "context": {
+    "required": ["exact_scope", "approved_editorial_intent"],
+    "optional": ["applicable_style", "voice_examples"],
+    "excluded": ["neighbor_blocks"]
+  },
+  "permissions": ["read_authorized_scope", "read_style", "read_approved_intent", "read_authorized_prose_context", "report_finding", "propose_patch"],
+  "token_limits": {"input_cap": 5000, "output_cap": 1500}
+}

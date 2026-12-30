@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "editorial.local_stylist",
+  "version": 1,
+  "name": "Stylist",
+  "instructions": "Flag exact adjacent repeated words in prose for the author's review. Repetition may be deliberate.",
+  "supported_tasks": ["review_selection", "review_scene"],
+  "context": {"required": ["exact_scope"]},
+  "permissions": ["read_authorized_scope", "report_finding"],
+  "token_limits": {"input_cap": 65536, "output_cap": 32768}
+}

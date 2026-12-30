@@ -1,0 +1,152 @@
+use crate::{localization::Labels, recent};
+use tauri::{
+    AppHandle, Emitter, Manager, Wry,
+    menu::{Menu, MenuEvent, MenuItem, SubmenuBuilder},
+};
+
+pub fn localized(
+    app: &AppHandle<Wry>,
+    labels: &Labels,
+    ai_enabled: bool,
+) -> tauri::Result<Menu<Wry>> {
+    let l = |id| labels.get(id);
+    let item = |id, label, shortcut| MenuItem::with_id(app, id, l(label), true, shortcut);
+    let projects = recent::entries(app).unwrap_or_default();
+    let mut recent_menu =
+        SubmenuBuilder::new(app, l("recent-projects")).enabled(!projects.is_empty());
+    for project in projects {
+        // Native menus interpret ampersands as mnemonics and tabs as shortcut columns.
+        let name = project
+            .name
+            .replace(char::is_control, " ")
+            .replace('&', "&&");
+        recent_menu = recent_menu.text(format!("open-recent-project:{}", project.id), name);
+    }
+    let recent_menu = recent_menu.build()?;
+    let mut file = SubmenuBuilder::new(app, l("file-menu"))
+        .item(&item(
+            "new-project",
+            "new-project",
+            Some("CmdOrCtrl+Shift+N"),
+        )?)
+        .item(&item("open-project", "open-project", Some("CmdOrCtrl+O"))?)
+        .item(&recent_menu)
+        .separator()
+        .text("manuscript-settings", l("manuscript-settings-menu"))
+        .item(&item("new-chapter", "new-chapter", Some("CmdOrCtrl+N"))?)
+        .text("new-scene", l("new-scene"))
+        .text("import-chapters", l("import-files"))
+        .text("manage-books", l("manage-books"))
+        .separator();
+    if cfg!(feature = "export-docx") {
+        file = file.text("export-book", l("export-book"));
+    }
+    let file = file
+        .text("export-wiki", l("export-wiki"))
+        .separator()
+        .item(&item("save", "save", Some("CmdOrCtrl+S"))?)
+        .item(&item("settings", "settings-menu", Some("CmdOrCtrl+,"))?)
+        .item(&item("close", "close", Some("CmdOrCtrl+W"))?)
+        .build()?;
+    let redo = if cfg!(target_os = "macos") {
+        "CmdOrCtrl+Shift+Z"
+    } else {
+        "CmdOrCtrl+Y"
+    };
+    let edit = SubmenuBuilder::new(app, l("edit-menu"))
+        .item(&item("undo", "undo", Some("CmdOrCtrl+Z"))?)
+        .item(&item("redo", "redo", Some(redo))?)
+        .separator()
+        .cut_with_text(l("cut"))
+        .copy_with_text(l("copy"))
+        .paste_with_text(l("paste"))
+        .select_all_with_text(l("select-all"))
+        .separator()
+        .item(&item("find", "find", Some("CmdOrCtrl+F"))?)
+        .build()?;
+    let format = SubmenuBuilder::new(app, l("format-menu"))
+        .item(&item("bold", "bold", Some("CmdOrCtrl+B"))?)
+        .item(&item("italic", "italic", Some("CmdOrCtrl+I"))?)
+        .item(&item("code", "code", Some("CmdOrCtrl+E"))?)
+        .text("strike", l("strike"))
+        .separator()
+        .text("heading", l("heading"))
+        .text("bullets", l("bullets"))
+        .text("numbered", l("numbered"))
+        .text("task-list", l("task-list"))
+        .text("quote", l("quote"))
+        .text("code-block", l("code-block"))
+        .separator()
+        .item(&item("link", "link", Some("CmdOrCtrl+K"))?)
+        .text("image", l("image"))
+        .text("rule", l("rule"))
+        .text("table", l("table"))
+        .text("add-footnote", l("add-footnote"))
+        .build()?;
+    let mut view = SubmenuBuilder::new(app, l("view-menu"))
+        .text("open-manuscript-view", l("manuscript"))
+        .text("open-worldbuilding-view", l("story-bible"))
+        .text("open-translation-view", l("translation"))
+        .separator()
+        .item(&item("show-write", "write", Some("CmdOrCtrl+1"))?)
+        .item(&item("show-split", "split", Some("CmdOrCtrl+2"))?)
+        .item(&item("show-preview", "preview", Some("CmdOrCtrl+3"))?);
+    if ai_enabled {
+        view = view
+            .item(&item("show-assisted", "assisted", Some("CmdOrCtrl+4"))?)
+            .text("inspector", l("editorial-inspector"));
+    }
+    let view = view
+        .item(&item(
+            "open-diagnostics",
+            "diagnostics",
+            Some("CmdOrCtrl+Shift+M"),
+        )?)
+        .text("revision-diagnostics", l("diagnostics-revision-menu"))
+        .text("open-people", l("sheet-people-menu"))
+        .text("statistics", l("statistics"))
+        .item(&item("focus-mode", "focus-mode", Some("F11"))?)
+        .build()?;
+    let mut tools =
+        SubmenuBuilder::new(app, l("tools-menu")).text("edit-range", l("edit-selection"));
+    if ai_enabled {
+        let rewrite_shortcut = if cfg!(target_os = "macos") {
+            "CmdOrCtrl+Alt+J"
+        } else {
+            "Ctrl+Space"
+        };
+        tools = tools
+            .item(&item(
+                "rewrite-chat",
+                "rewrite-chat",
+                Some(rewrite_shortcut),
+            )?)
+            .text("open-authoring", l("revision-sessions"))
+            .text("open-analysis-view", l("analyze-book"))
+            .text("open-model-trial", l("model-trial-menu"))
+            .text("open-council", l("council-menu"))
+            .text("open-checks", l("checks-menu"));
+    }
+    let tools = tools
+        .separator()
+        .text("ai-change-history", l("rewrite-change-history"))
+        .text("open-change-impact-view", l("review-changes"))
+        .build()?;
+    let help = SubmenuBuilder::new(app, l("help-menu"))
+        .item(&item("shortcuts", "shortcuts", Some("F1"))?)
+        .text("report-problem", l("problem-menu"))
+        .separator()
+        .text("about-plume", l("about-plume"))
+        .build()?;
+    Menu::with_items(app, &[&file, &edit, &format, &view, &tools, &help])
+}
+
+pub fn dispatch(app: &AppHandle<Wry>, event: MenuEvent) {
+    if let Some(window) = app.get_webview_window("main") {
+        if event.id().as_ref() == "close" {
+            let _ = window.close();
+        } else {
+            let _ = window.emit("editor-menu-action", event.id().as_ref());
+        }
+    }
+}

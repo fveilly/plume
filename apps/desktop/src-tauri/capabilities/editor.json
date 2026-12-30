@@ -1,0 +1,19 @@
+{
+  "identifier": "editor",
+  "description": "Allow the local editor window to use the scoped authoring commands.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen", "core:event:allow-unlisten", "core:app:allow-version", "allow-choose-project", "allow-import-books",
+    "allow-recent-projects", "allow-open-recent-project", "allow-forget-recent-project",
+    "allow-editor-request", "allow-editor-ready", "allow-close-editor",
+    "allow-check-spelling", "allow-spelling-suggestions",
+    "allow-load-preferences", "allow-save-preferences", "allow-update-translation-language",
+    "allow-installed-font-families",
+    "allow-local-themes", "allow-open-themes-folder", "allow-open-settings-folder",
+    "allow-licences-installed", "allow-open-licences",
+    "allow-problem-facts", "allow-broke-before", "allow-record-problem", "allow-save-problem-report",
+    "allow-read-clipboard", "allow-export-book", "allow-export-wiki", "allow-export-model-trial",
+    "allow-local-key-status", "allow-local-key-save", "allow-local-key-remove", "allow-local-models",
+    "allow-plan-status", "allow-plan-sign-in", "allow-plan-cancel-sign-in", "allow-plan-sign-out", "allow-plan-models", "allow-plan-usage", "allow-plan-acknowledge-notice", "allow-plan-manage-usage"
+  ]
+}

@@ -1,0 +1,93 @@
+[
+  { "chapter": 1, "scene": 1,
+    "names": [["Jeanne", "character"], ["Tiphaine", "character"], ["docteur Halgand", "character"], ["phare de Kerval", "location"], ["clé de laiton", "object"]],
+    "events": [
+      { "title": "Jeanne allume la lampe avec Tiphaine", "who": ["Jeanne", "Tiphaine"], "quote": "sa nièce Tiphaine l'accompagnait", "changes": [["clé de laiton", "holder", "Jeanne, à son cou"]] }
+    ],
+    "traits": [
+      ["Jeanne", "trade", "gardienne du phare de Kerval", "Jeanne Morvan montait les cent quarante-deux marches du phare de Kerval"],
+      ["Jeanne", "looks", "cicatrice blanche en travers de la paume gauche, due à un verre de la lampe qui a éclaté", "Une cicatrice blanche traversait sa paume gauche"],
+      ["Tiphaine", "age", "neuf ans", "Tiphaine avait neuf ans"],
+      ["Tiphaine", "family", "nièce de Jeanne, fille d'Erwan", "sa nièce Tiphaine"]
+    ] },
+  { "chapter": 1, "scene": 2,
+    "names": [["Erwan", "character"], ["La Mouette", "object"], ["Tiphaine", "character"], ["Jeanne", "character"]],
+    "events": [
+      { "title": "Erwan rentre au port sur La Mouette", "who": ["Erwan", "Tiphaine", "Jeanne"], "quote": "Erwan Morvan amarra La Mouette au quai de Kerval", "changes": [["La Mouette", "holder", "Erwan"]] }
+    ],
+    "traits": [
+      ["Erwan", "family", "frère de Jeanne, élève seul sa fille Tiphaine", "Il l'élevait seul depuis la mort de sa femme"],
+      ["La Mouette", "nature", "voilier, le seul bateau de l'île qui passe le chenal en hiver", "le seul de l'île qui passait le chenal en hiver"]
+    ] },
+  { "chapter": 2, "scene": 1,
+    "names": [["Soazig", "character"], ["Jeanne", "character"], ["docteur Halgand", "character"], ["Grand Largue", "location"]],
+    "events": [
+      { "title": "Soazig sert de l'eau à Jeanne", "who": ["Soazig", "Jeanne"], "quote": "Soazig posa la carafe d'eau sans insister", "changes": [["Soazig", "relationship", "amie de Jeanne depuis l'école"]] }
+    ],
+    "traits": [
+      ["Soazig", "trade", "aubergiste du Grand Largue", "L'auberge du Grand Largue appartenait à Soazig"],
+      ["Soazig", "looks", "sourde de l'oreille droite, on lui parle à sa gauche", "Elle n'entendait plus de l'oreille droite"],
+      ["Jeanne", "temper", "ne boit jamais d'alcool", "Jeanne ne buvait jamais d'alcool"],
+      ["docteur Halgand", "trade", "seul médecin de l'île", "Il était le seul médecin de l'île"]
+    ] },
+  { "chapter": 2, "scene": 2,
+    "names": [["Yves Kerdoncuf", "character"], ["Jeanne", "character"], ["briquet d'argent", "object"]],
+    "events": [
+      { "title": "Yves Kerdoncuf annonce à Jeanne qu'il veut fermer le phare", "who": ["Yves Kerdoncuf", "Jeanne"], "quote": "Un phare qui ne sert plus, cela se ferme", "changes": [["briquet d'argent", "holder", "Yves Kerdoncuf"]] }
+    ],
+    "traits": [["Yves Kerdoncuf", "trade", "maire de Kerval", "Yves Kerdoncuf, le maire"]] },
+  { "chapter": 3, "scene": 1,
+    "names": [["Erwan", "character"], ["Jeanne", "character"], ["Tiphaine", "character"], ["Trois Sœurs", "location"]],
+    "events": [
+      { "title": "La lampe du phare s'éteint", "who": ["Jeanne", "Tiphaine"], "quote": "la lampe du phare s'éteignit", "changes": [] },
+      { "title": "Une vague emporte Erwan sur les rochers des Trois Sœurs", "who": ["Erwan", "Jeanne", "Tiphaine"], "quote": "Une vague plus haute que les autres couvrit les rochers", "changes": [["Erwan", "condition", "mort, noyé"]] }
+    ],
+    "traits": [] },
+  { "chapter": 3, "scene": 2,
+    "names": [["Erwan", "character"], ["Jeanne", "character"], ["Tiphaine", "character"], ["Soazig", "character"]],
+    "events": [
+      { "title": "Jeanne enterre Erwan en secret derrière la vieille chapelle", "who": ["Jeanne", "Erwan"], "quote": "Elle l'enterra seule, derrière la vieille chapelle", "changes": [["Erwan", "place", "enterré derrière la vieille chapelle"]] },
+      { "title": "Jeanne fait croire à tous qu'Erwan est parti sur un navire espagnol", "who": ["Jeanne", "Soazig"], "quote": "Elle dit donc à tous qu'Erwan s'était embarqué sur un navire espagnol", "changes": [["Soazig", "knowledge", "croit qu'Erwan est vivant, en mer sur un navire espagnol"]] },
+      { "title": "Tiphaine cesse de parler", "who": ["Tiphaine"], "quote": "Elle n'avait plus prononcé un mot depuis la nuit", "changes": [["Tiphaine", "condition", "muette depuis la mort de son père"]] }
+    ],
+    "traits": [] },
+  { "chapter": 4, "scene": 1,
+    "names": [["Jeanne", "character"], ["Soazig", "character"], ["clé de laiton", "object"], ["Grand Largue", "location"]],
+    "events": [
+      { "title": "Soazig cache la clé de laiton dans la huche à farine de l'auberge", "who": ["Jeanne", "Soazig"], "quote": "enfonça la clé dans la farine", "changes": [["clé de laiton", "holder", "Soazig, dans la huche à farine de l'auberge"]] }
+    ],
+    "traits": [] },
+  { "chapter": 4, "scene": 2,
+    "names": [["docteur Halgand", "character"], ["Tiphaine", "character"], ["Yves Kerdoncuf", "character"], ["Jeanne", "character"], ["Brest", "location"]],
+    "events": [
+      { "title": "Le docteur Halgand quitte l'île pour l'hôpital de Brest", "who": ["docteur Halgand"], "quote": "Le docteur Halgand partit le vingt décembre", "changes": [["docteur Halgand", "place", "Brest"]] },
+      { "title": "Le docteur Halgand donne une ardoise à Tiphaine pour écrire", "who": ["docteur Halgand", "Tiphaine"], "quote": "lui donna une ardoise et une craie", "changes": [] },
+      { "title": "Yves Kerdoncuf dit à Jeanne qu'il dormait la nuit où la lampe s'est éteinte", "who": ["Yves Kerdoncuf", "Jeanne"], "quote": "Il répondit qu'il dormait", "changes": [["Jeanne", "knowledge", "croit que Yves Kerdoncuf dormait quand la lampe s'est éteinte"]] }
+    ],
+    "traits": [] },
+  { "chapter": 5, "scene": 1,
+    "names": [["La Mouette", "object"], ["Jeanne", "character"], ["Tiphaine", "character"]],
+    "events": [
+      { "title": "La Mouette brûle au mouillage", "who": ["Jeanne", "Tiphaine"], "quote": "La Mouette brûla dans la nuit du trois janvier", "changes": [["La Mouette", "condition", "détruite par le feu, il n'en reste que la quille"]] }
+    ],
+    "traits": [] },
+  { "chapter": 5, "scene": 2,
+    "names": [["Soazig", "character"], ["Jeanne", "character"], ["Erwan", "character"]],
+    "events": [
+      { "title": "Soazig attend des nouvelles d'Erwan et lui garde une bouteille", "who": ["Soazig", "Jeanne"], "quote": "Soazig attendait des nouvelles d'Erwan", "changes": [] }
+    ],
+    "traits": [] },
+  { "chapter": 6, "scene": 1,
+    "names": [["Jeanne", "character"], ["Yves Kerdoncuf", "character"], ["briquet d'argent", "object"], ["Erwan", "character"]],
+    "events": [
+      { "title": "Yves Kerdoncuf avoue à Jeanne qu'il a éteint la lampe", "who": ["Yves Kerdoncuf", "Jeanne"], "quote": "J'ai fermé le robinet", "changes": [["Jeanne", "knowledge", "sait que Yves Kerdoncuf a éteint la lampe"], ["Yves Kerdoncuf", "knowledge", "sait qu'il a causé la mort d'Erwan"]] }
+    ],
+    "traits": [] },
+  { "chapter": 6, "scene": 2,
+    "names": [["Jeanne", "character"], ["Soazig", "character"], ["Tiphaine", "character"], ["clé de laiton", "object"]],
+    "events": [
+      { "title": "Soazig apprend la mort d'Erwan et rompt avec Jeanne", "who": ["Jeanne", "Soazig"], "quote": "Tu m'as laissée attendre un mort. Je ne te parlerai plus.", "changes": [["Soazig", "relationship", "fâchée avec Jeanne, ne lui parle plus"], ["Soazig", "knowledge", "sait qu'Erwan est mort"]] },
+      { "title": "Jeanne reprend la clé de laiton", "who": ["Jeanne", "Soazig"], "quote": "Jeanne remit la clé à son cou", "changes": [["clé de laiton", "holder", "Jeanne, à son cou"]] }
+    ],
+    "traits": [] }
+]

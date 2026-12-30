@@ -1,0 +1,14 @@
+name: Suggest something
+description: An idea, or something you miss when you write
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do when you write?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?

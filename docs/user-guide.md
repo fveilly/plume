@@ -1,0 +1,252 @@
+# User guide
+
+This guide covers the desktop app. The [command-line reference](cli.md) covers the `plume` command, which works on the same projects.
+
+- [First steps](#first-steps)
+- [Write](#write)
+- [Bring a book in, take it out](#bring-a-book-in-take-it-out)
+- [Write several volumes](#write-several-volumes)
+- [Use an AI assistant](#use-an-ai-assistant)
+- [Story Bible](#story-bible)
+- [Timeline and character state](#timeline-and-character-state)
+- [Change something across the book](#change-something-across-the-book)
+- [Translate](#translate)
+- [Report a problem](#report-a-problem)
+
+## First steps
+
+1. Choose **File → New project**, the language of the book, then an empty folder. A project is a folder of Markdown files that you can read without Plume.
+2. Click **New chapter** and write, or click **Import** to bring in a Word document, an EPUB, a PDF or Markdown files. Plume works on a copy: your original file does not change.
+3. Write. Edits are saved after a short pause, and **Ctrl+S** saves at once. Plume keeps every saved version of a chapter.
+
+Plume is young. Keep a copy of your book elsewhere, and do not make Plume the only place where a text exists.
+
+Select a chapter to edit it in full, or select a scene to edit that scene. The interface is in English, French and Spanish.
+
+## Write
+
+### Views
+
+Use **Write** or **Preview** to give the current page the full writing area, or choose **Split** to put the writer and live Markdown preview on separate sheets. Scrolling either sheet follows the same passage in the other by default. **File → Settings** lets you turn off scroll sync.
+
+The preview supports headings, formatting, tables, lists, and local PNG, JPEG, GIF, and WebP files linked from the manuscript. Remote images appear as their text descriptions.
+
+Use **Edit → Find in Manuscript** to search the open chapter or scene. **View → Focus Mode** hides the chapter tree and any open inspector. Plume opens in **Manual** mode by default. Write, edit, translate, maintain the Story Bible and review structural changes by hand.
+
+### Chapters and scenes
+
+Select a chapter and choose **Add scene** in the sidebar or under **File**. Plume appends to the chapter, or inserts after the scene you are editing. Give the scene a heading, enter opening prose, or start with a numbered heading and edit it immediately.
+
+Drag a chapter in the sidebar to change its place in the volume, or press **Alt+↑** and **Alt+↓** while it is selected there. Its file keeps its name.
+
+Right-click a scene or chapter in the sidebar to rename or delete it. Deleting a scene creates a chapter revision and keeps the previous text in its history. Deleting a chapter archives its Markdown file under `.narrative/archived-chapters` and keeps its revision history.
+
+Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title for the chapter tree and the editor. Edit the manuscript heading directly to change the printed text.
+
+### Formatting and footnotes
+
+Use **Format** for headings, lists, links, images, quotes, code, dividers, and tables. The right-click menu also offers bold and italic. **Ctrl+B** toggles bold, **Ctrl+I** toggles italic, **Ctrl+E** adds inline code, and **Ctrl+K** inserts a link. The **Edit** menu lists Undo and Redo with their keyboard shortcuts. **Tab** inserts spaces and **Shift+Tab** outdents. Press **Escape**, then **Tab**, to move focus out of a text area.
+
+Use **Format → Add footnote** or the manuscript’s right-click menu to insert a reference at the cursor or after the selected text. Plume adds a Markdown definition to the end of the chapter or scene you’re editing. In Write and Assisted, **Footnotes** opens a collapsible list that jumps to the note body. **Revise with AI** attaches that body to the chat as a normal selection. In Preview, use a numbered reference to open the notes at the bottom, or toggle the **Footnotes** section directly.
+
+### Status bar and statistics
+
+The status bar shows the manuscript save state and live word counts for the book and the open chapter or scene. Click the book count to compare chapter lengths. Select a chapter to compare its scenes, filter by title or by a range in the histogram, sort by length, and open a scene from the results. The **View** menu also opens these statistics.
+
+With assisted writing on, the status bar also shows whether the AI connection is ready and which models it uses. Click it to see which model does which task, the other models the local server has loaded, and a button to the AI settings. Plume asks the local server for its model list, when a project opens and then about every 20 seconds, and reads the saved ChatGPT sign-in. This check never runs a model, and never contacts the metered API.
+
+When Git is installed and the manuscript belongs to a repository, the status bar shows its branch and the number of changed Markdown chapters. Click the Git status to browse those chapters in the Manuscript workspace. Added and deleted chapters use one column. Escape returns to the previous writing position.
+
+### Spelling
+
+Right-click a marked word to see spelling suggestions or add it to the manuscript dictionary. Approved Story Bible names and aliases are accepted automatically. Plume uses the installed spelling dictionary for the manuscript language on Windows and macOS. On Linux it uses Enchant 2 with an installed language dictionary, such as `libenchant-2-2` and `hunspell-fr-classical` for French on Debian or Ubuntu.
+
+### Settings
+
+Open **File → Settings → General** to choose English, French, Spanish, or the system language for the interface. The menus, every screen and the messages about errors follow it. Text written by a model, a server or the system keeps its own language. Set the language of the manuscript in **File → Manuscript properties**. The **Writing** tab offers the optional formatting toolbar and line numbers. Plume saves editor preferences in `editor-settings.json`, whose path appears in the dialog.
+
+The welcome screen lists the projects you've opened most recently. Select a project to reopen it, or use **Show all** to see up to 12 entries. If a folder moves, use **Open Project** to select its new location.
+
+### Create a theme
+
+Open **Settings → Appearance → Open themes folder**. Save a UTF-8 CSS file such as `Ink.css` directly in that folder, then select **Ink** under **Theme**. The dropdown updates while Appearance is open. Custom themes use system colors for any settings they leave unspecified. The folder contains a `README.md` with these instructions.
+
+```css
+:scope {
+  --paper: #202128;
+  --canvas: #24252d;
+  --panel: #292b34;
+  --ink: #e8ebf3;
+  --muted: #afb6c8;
+  --line: #3c4151;
+}
+```
+
+Plume reads these declarations in the workspace, navigation, and status bar. Share the CSS file to let another writer install the same theme in their folder.
+
+### Check prose as you write
+
+Plume checks prose locally after a short pause. Hover or click an underline to see the issue, compare a correction, and decide whether to apply it, keep the wording, or dismiss the occurrence. **View → Diagnostics** (**Ctrl+Shift+M**) opens the live list for a scene, chapter or manuscript. Use **Revision** to show suggestions in the manuscript and **F8** or **Shift+F8** to move between filtered findings. Focus mode hides the pane and underlines while local checks continue.
+
+The initial rules detect consecutive and nearby repetitions, repeated spaces, French punctuation spacing, words you flag, and unusually long sentences or paragraphs. Set the delay or turn continuous checks off in **File → Settings → Writing**. Open **Rules and vocabulary** in Diagnostics to configure review words, allow fictional vocabulary and disable individual rules for the manuscript or current chapter. Chapter and manuscript views show analysis coverage as the remaining chapters are checked. [Architecture and test evidence](design-notes.md#continuous-narrative-diagnostics)
+
+For a direct replacement or a caret insertion, choose **Tools → Edit Selection Directly**. Plume includes unsaved typing in the pinned buffer. [Range edit and undo behavior](design-notes.md#pinned-range-edits)
+
+## Bring a book in, take it out
+
+### Import
+
+Select **Import** in the sidebar, **Import files…** or **Import folders…** in the window of the volumes, or drop files and folders on the Plume window. Plume tells what they are:
+
+- **A Word document, an EPUB or a PDF** becomes a new volume or goes on after the chapters of one you have. Plume shows the chapters it found before it writes them, and **Put the chapters** says where they go. It suggests the end of the open volume for a single chapter, or when the first one is not chapter 1. Clear those that are not part of the story, such as a title page or a license, and change their titles. Open a chapter to see its paragraphs, split it, or join it to the one before. Pictures are left out. A file protected by DRM cannot be read. The new volume has no Story Bible pages until you analyze it. [EPUB rules](design-notes.md#importing-an-epub)
+- **Plume books** are copied after your volumes. Choose their folders, the folder that holds them, or their `narrative.toml` files.
+- **Markdown files**, or a folder of them, become chapters of the open volume.
+
+The original files and folders do not change.
+
+In a Word document (`.docx`), the chapters come from the headings. Without the styles of headings, Plume looks for lines such as "Chapter 1", and for titles that start a page or stand out by their size. Tracked changes are taken as accepted, and comments stay in the file. A document in the old `.doc` format has to be saved as `.docx` first.
+
+If you keep one Word document for each chapter, pick them all at once, or pick their folder. They become the chapters of one volume, in the order of the file names: chapter 2 comes before chapter 10, IX before X, and a prologue first. Use the arrows beside a chapter to move it before the import. A chapter takes the title written in its document, or else the name of the file. You can add the next chapters later in the same way. [Word rules](design-notes.md#importing-a-word-document)
+
+A PDF only says where each letter stands on the page. Plume works out the paragraphs, the chapters and the words cut at the end of a line, and leaves out page numbers and running titles. Read the text again after the import: a paragraph can be joined to the one before, and a hyphen can be missing. A scan without text, a PDF with a password and one that does not name its letters are refused. [PDF rules](design-notes.md#importing-a-pdf)
+
+### Join the pages of Plume books
+
+Pages about the same person, place or object are joined. Plume asks only where several pages could be meant. Open **Pages joined** to check the others, separate those that only share a name, or join two pages with different names. The translations, conversations, councils and spending of an imported book stay in its folder. [Import rules](design-notes.md#importing-existing-books)
+
+### Export to Word
+
+**File → Export to Word…** writes a volume, or all of them, as one `.docx` file for a reader, an editor or a publisher. It has a title page, each chapter on a new page with its title as a heading, and page numbers. Italics, bold, scene breaks, footnotes, lists, tables and links are kept. Pictures are left out, and Plume says how many. The project does not change, and changes made in the Word file do not come back by themselves. [Export rules](design-notes.md#exporting-to-word)
+
+## Write several volumes
+
+A project holds one book, and can hold more. Choose **File → Manage volumes…** to add an empty one or [import](#import) books you already have. All volumes share one Story Bible and one timeline. Each keeps its own chapters, numbered from 1, with its own statistics and history.
+
+From the second volume on, a menu under the project name shows the open volume. Select it to go to another one: the list below shows only its chapters, and Plume returns to the chapter you left there. **Manage volumes…** in the same menu opens the list of volumes with their chapters and words. Edit a title there to rename a volume, and drag a volume or use its arrows to move it.
+
+- The assistant works in the volume of the open chapter and can look up the others.
+- The timeline shows the events of all volumes. Drag an event to place it anywhere in the saga. If a volume takes place before one that is read earlier, such as a prequel, move it under **When each volume takes place** in that window or on the timeline. The reading order stays the same, and character sheets follow the story.
+
+Each volume has a folder under `manuscript`, which keeps its name when you change the title. When you add the second volume, Plume moves the chapters of the first into a folder of their own. Their text does not change, but Git and file synchronization show moved files, and earlier versions of Plume can no longer open the project. In the command line, `--saga-book 2` selects a volume. [Saga rules](design-notes.md#books-of-a-saga)
+
+## Use an AI assistant
+
+Plume writes, checks and translates without AI. When you want an assistant, open **File → Settings → Assistance** and set **Writing mode** to **AI-assisted**. Then add one or more providers with the **+** beside **AI providers**:
+
+- **ChatGPT plan** uses your ChatGPT Plus or Pro plan through OpenAI's own sign-in, in your browser. Plume never switches to metered billing when the plan is unavailable.
+- **Local server** talks to an OpenAI-compatible server on this computer, such as llama.cpp. Plume accepts only addresses of this computer. If the server needs an API key, paste it under **API key**: Plume keeps it on this computer and shows only its last four characters. Plume lists the models that the server has loaded and reads the size of their context window when the server gives it.
+- **OpenAI Responses** is the metered API. Start Plume with `OPENAI_API_KEY` in its environment. Each metered request asks for your approval first.
+- **Local simulation** answers with made-up replies, to try the screens without a model.
+
+Under **Models**, choose the default model and, if you want, another one for a kind of task: rewrites, reviews, questions or Story Bible pages. The reasoning effort can be set for each task too.
+
+What leaves your computer is described in [Privacy](privacy.md).
+
+### Ask, rewrite and review
+
+Choose **Assisted** or press **Ctrl+4** (**⌘4** on macOS). The manuscript stands above one shared prompt. Ask a question about the book, or select a passage and say what to change. Press **Shift+Enter** for a new line. A proposal appears as a diff: accept or reject it, or refine it with another message. Nothing enters the manuscript before you accept it.
+
+In assisted mode, select text and press **Ctrl+Space** or right-click and choose **Revise passage**. To add text at the cursor, right-click and choose **Insert here** or press **Ctrl+Alt+I**. Enter an instruction in the rewrite chat and send it. Metered requests ask for separate approval. Compare the proposal with the original, refine it with a follow-up, or apply it to the manuscript.
+
+These commands choose an action directly. **/help** lists them in the app.
+
+| Command | What it does |
+|---|---|
+| `/ask` | Answers a question about the book |
+| `/rewrite` | Rewrites the selection or the scene as you say |
+| `/opinion` | Says what it thinks of your own version of the selection, and proposes one |
+| `/create scene`, `/create chapter` | Drafts a new scene or chapter |
+| `/review`, `/compare` | Reviews the selection, scene or chapter, and compares two reviews |
+| `/council` | Has several roles review it and discuss what matters |
+| `/check` | Compares a scene, a chapter or the book with the Story Bible |
+| `/summarize` | Summarizes the chapters, for later questions |
+
+Open **Tools → Revision Sessions** for saved alternatives, constraints and drafts you provide yourself. Enter optional references one per line, such as `@style` or `@decision:<uuid>`. [Reference rules and session behavior](design-notes.md#saved-selection-and-continuation-sessions)
+
+Open **Usage** from the assistance settings or from the header of the assistant to see the requests and tokens that Plume used on this computer. Open saved reviews from the chapter's dropdown to see their connection, billing mode, findings, proposed changes and recorded usage. A paused subscription workflow offers **Preview metered recovery**, which preserves the checkpoint and prepares a fresh request for separate approval. Accepting a patch writes a new exact revision. [Desktop persistence and authoring rules](design-notes.md#desktop-authoring)
+
+## Story Bible
+
+Open **Story Bible** for the category index and collapsible list of notes, then open a page or search by name or alias. The note outline jumps to headings, and backlinks and outgoing links show related approved pages. Use **New page** or **Edit page** to write Markdown and `[[Page name]]` links. Saving publishes your text at once, and **Source and revision history** keeps every earlier version. Decisions about the book are listed under the index, and those that name a page appear on it. **To check** gathers what waits for an answer, and nothing else depends on it. [Obsidian’s linked-note navigation](https://obsidian.md/help/link-notes)
+
+Choose **Export wiki** to save approved pages, links, categories, and an index as a local [MediaWiki XML import file](https://www.mediawiki.org/wiki/Help:Import). Pending drafts and decision histories stay in Plume.
+
+### Analyze the book
+
+Choose **Tools → Analyze the book**, or **Analyze the book** in the Story Bible. The model connected for questions reads each scene once and fills the Story Bible with its characters, places, groups, objects and events, with their order and what they change. You can keep writing while it runs, and stopping keeps the scenes already read. Later runs read only new and changed scenes. The text of those scenes goes to the connected provider, and a metered connection asks for approval first. The analysis runs in the background: the status bar shows its progress, a button to see it and one to stop it. Plume never starts the model by itself.
+
+When you change the manuscript, the line above the pages counts the scenes to update. From that moment the assistant no longer uses what rested on the rewritten words. Choose **Update** when you want the Story Bible to follow: the model reads only what changed. [Analysis rules](design-notes.md#story-analysis-in-the-desktop)
+
+When the run ends, Plume adds what leaves no doubt to the Story Bible, marked **found by AI**, and uses it from then on. You have nothing to confirm: remove what is wrong, and Plume does not add it again. **Confirm** on the timeline protects an event from later readings. **Advanced → Analysis in detail** shows what was found scene by scene, with every name and passage. There, **Undo** removes an event, and **Remove them all** takes back everything you have not confirmed. Pages stay.
+
+What Plume cannot settle appears in **To check** at the top of the Story Bible. Similar names such as "Mr. Fogg" and "Phileas Fogg" are compared by the model and joined when they mean one person. Another name joined to a page is listed on it as an alias, with **Separate** beside it. When the model cannot tell or several people fit, **Who is who?** asks you, and the events that use the name follow your answer. Two changes that contradict each other wait until you remove the wrong one with **×**. For the other events, select **Accept** or **Refuse**. Plume creates the missing pages, records the event in its place in the story, and records what it changes, each with its passage. In **Analysis in detail**, you can also choose when a scene happens. Select a name with a dashed border to create its page, make it another name of an existing one, or ignore it. If you rewrite the passage of an accepted event, Plume asks you to confirm it. [Acceptance rules](design-notes.md#answers-to-the-story-analysis)
+
+### See where each character stands
+
+A page of the Story Bible shows, below your own text, where its story ends and every event it takes part in, chapter by chapter. For a character, that is the last known place, what they hold, their condition, role and relationships, and what they know or believe. A place shows who is there, and an object who holds it. Select a line to go to its passage.
+
+While you write, choose **People** above the text, or **View → People in the scene**. The panel follows the scene you are in and shows its people as they are when it opens, what the scene changes for them, and their last appearance. It also works for a new scene that the analysis has not read yet, from the names you wrote. A condition shows the chapter it comes from, because nothing in the text may say when it ends. [Sheet rules](design-notes.md#character-sheets)
+
+To remove a mistake, choose **Edit page**, point at the line and select **×**. The value from before shows again, and the analysis does not put the mistake back. **Cancel** restores the line.
+
+### Write the text of a page
+
+**Write this page** asks the model for an article about the page, from the scenes that name it. The model takes notes, checks them against the scenes, writes the text and compares it with the book. Each passage has a number: point at it to read the words of the book, or select it to go there. The work runs in the background, and what was read is kept if it stops.
+
+**Write these pages…** above the list writes the main pages in one go, the most present first. Choose how many, and Plume shows the number of requests and an estimate of the time first. With a local model, a long list can take several hours.
+
+After a change in the book, a text that may be outdated says so. **Update the text** on the page, or **Update the texts** above the list, writes it again when you decide. With **Edit page** you can change the title and the words of each part. What you change stays yours, and **Let Plume write it** gives the part back. [Writing rules](design-notes.md#story-analysis-in-the-desktop)
+
+### Add images to a page
+
+Choose **Edit page**, then **+ Add an image**, or paste a copied image. PNG, JPEG, GIF and WebP files of up to 4 MB are kept in the project. Write a caption, and choose **Put first** for the main image.
+
+**Describe an image to create…** prepares a description from what the book says about the page: looks, age, occupation. Correct it, choose a style for the book, then **Copy the description** and paste it in the image tool of your choice. Plume does not create the image and sends nothing.
+
+### Work with proposals and decisions
+
+Open a project, then choose **Story Bible** in the top bar. The side list searches approved pages by name and alias. **Advanced → Candidates** shows proposed Markdown and its revision history, with actions to defer, reject, or approve the current candidate. Choose **Advanced → Import Markdown** to start from a file. Pages proposed by an import, the CLI or an MCP client wait there for your approval, and appear in **To check**.
+
+**Advanced → Decisions** lists active approvals and open candidates. Choose **Advanced → Propose a decision (JSON)** to start from a definition. Reopen an approved decision to create a candidate, revise it from JSON, and choose **Preview direct references** to see pinned references before approval. The history picker opens exact older revisions for inspection. [Decision and reference format](design-notes.md#decision-registry-and-explicit-impact-preview)
+
+### Inspect facts and link passages
+
+Open **Advanced → Fact inspector** in the Story Bible. Search by subject or property, then open a fact to see its evidence, known uses, and candidates. **Go to passage** opens the exact source in the manuscript. To work in the other direction, select text within one manuscript block and right-click **Inspect fact references**.
+
+With a passage attached, choose a fact, a literary relation, and a reason, then select **Stage link**. Review the pending link before approving it. Links are private by default. Choose **Reader-visible from this scene** to set a disclosure boundary for the link.
+
+## Timeline and character state
+
+Open **Timeline** in the Story Bible to see the recorded events from left to right, with one row for each character. For a long book, an overview has one column for each chapter and one row for each main character, darker where more happens. Select a chapter to go to its events. **Order of the story** and **Order of the book** switch between when things happen and when they are told. A chapter number in italics marks something told at another point of the book. Memories and dates found in the text are written on the event, and plans stand under the event told before them. A dotted line between two events means that nothing says which one comes first. Select an event to see who takes part, what it changes and its passage. Drag it to move it, or use **Earlier** and **Later**. Plume shows the new place first, and refuses one that contradicts recorded dates. Events without a place wait below the line. Select a character's name to see only their events. [Order rules](design-notes.md#visual-timeline)
+
+To add an event yourself, select a passage in the manuscript, right-click it and choose **Create an event**.
+
+Use **Character state** to choose a character, a scene, and a point in that scene. Right-click **Character state** in the manuscript to open the inspector at the current scene. You can jump to current evidence and include historical observations. A scene boundary without a story-time anchor keeps time-specific values unresolved.
+
+A fact can say that an event brought a value about, with `"story_scope": {"kind": "since", "event_id": "<event-id>"}`. The value then holds until another recorded change. When the order of two changes is unknown, the state lists the possible values. Beliefs are listed apart from facts. **Version** previews pending facts or an alternative without approving them. [State rules](design-notes.md#state-from-changes-and-observations)
+
+The timeline also checks that the recorded dates, order and delays can all hold. A contradiction lists the statements behind it with their passages. One that needs an estimate is shown as possible. Events without an exact date show when they can start. [How the check works](design-notes.md#chronology-check)
+
+## Change something across the book
+
+Choose **Tools → Review story changes**, or **Advanced → Review story changes** in the Story Bible, to open **Change Impact**. A pending successor also has a **Review change impact** button. Select one or more eligible candidates for a rename, attribute change or rule change, choose the manuscript scan scope, and click **Preview change impact**. The report shows the original and proposed values, dependency paths, exact name mentions and gaps in coverage. Filter findings by change or chapter, or show only ambiguous mentions.
+
+Pending canon successors created with `canon propose` also appear in **Change Impact** for event timing and revelation edits. The **Continuity** section compares registered event order and foreshadowing, with separate manuscript-order and story-time results for individual audiences.
+
+Use **Saved previews** to reopen a recent report or enter its full SHA-256. **Recheck preview** verifies the frozen inputs and marks the report stale if they changed. Desktop and CLI previews share the same report files. [CLI usage](cli.md#preview-change-impact)
+
+For a deeper review, open **Semantic scan** in a current report. Choose a chapter, a scene range, an input budget and a trusted local model. The default origin `http://127.0.0.1:11434` matches a local Ollama installation. Enter the ID of an installed local model. **Prepare scan plan** shows the scope, skipped scenes and exact request checksums. **Approve and run scan** sends the approved requests to that server. **Cancel scan** stops Plume's active request and leaves completed findings available. A model server can continue computing after the connection closes.
+
+Under **Staged repairs**, load a repair plan JSON for the open preview and choose **Stage and validate**. Review the combined chapter diffs, prerequisite order and any remaining issues. **Recheck stage** verifies its inputs. **Cancel stage** closes the exact stage and keeps its review history. [Repair plan format](cli.md#stage-grouped-repairs)
+
+A current validated stage offers **Commit staged repairs**. Enter the author name and confirm **Commit with open issues** to publish the affected chapters together. Select **Activate reviewed worldbuilding changes** to include the stage’s reviewed entity, canon-record, and book or universe decision successors. Plume carries forward evidence from unchanged, identified blocks and rebinds exact references among the selected successors. The same stage shows the commit receipt and offers **Revert repairs** while the exact committed revisions are still current.
+
+## Translate
+
+Open **Translation** and select a chapter. Open **Target language** to search by language or regional variant. Set a preferred language to pin it above your most-used targets. Choose **Open pair** when ready. Leave **Edition** blank for the default track. Choose a recorded **Alignment** to navigate both panes by the same group. The source pane shows the frozen source, and the workflow pane shows current audit findings, intake blockers and approval status. Highlighted glossary terms open the matching entries. **Find related examples** looks up approved calibration examples for the selected group.
+
+Edit the target pane and choose **Save target revision**. On a recorded alignment, the save checks the selected group and preserves the surrounding target bytes. Saving changed text opens the new draft, which needs a fresh alignment and review. Use the alignment menu to read previous pairs. The CLI records alignments and runs the audit and publication workflow. [Translation draft and review commands](cli.md#configure-a-translation-track-and-approve-its-source)
+
+## Report a problem
+
+Open **Help → Report a problem…**, describe what happened and save the report. It never contains the text of the book, and Plume sends it to nobody. Attach it to an [issue](https://github.com/fveilly/plume/issues) yourself, after reading what it says.

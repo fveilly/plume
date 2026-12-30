@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "scope": { "kind": "book" },
+  "decision": "Maëlle ouvre la lettre au second signal.",
+  "rationale": "Le premier signal annonce un départ. Le second permet à Maëlle de lire la lettre.",
+  "visibility": "author_only",
+  "constraints": ["La lettre reste fermée au premier signal."],
+  "alternatives": ["Maëlle ouvre la lettre à l’aube."]
+}

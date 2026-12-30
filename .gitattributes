@@ -1,0 +1,2 @@
+# Manuscript fixtures and their expected byte ranges must survive checkout unchanged.
+fixtures/** -text

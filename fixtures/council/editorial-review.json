@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "role": "editorial.stylist",
+      "visibility": "reader_at_scope",
+      "finding_id": "22000000-0000-4000-8000-000000000001",
+      "kind": "literary_judgement",
+      "summary": "Consider shortening the pause after the question.",
+      "rationale": "The interruption delays the next exchange.",
+      "quote": "said Anaïs"
+    },
+    {
+      "role": "editorial.literary_editor",
+      "visibility": "reader_at_scope",
+      "finding_id": "22000000-0000-4000-8000-000000000002",
+      "kind": "strength_to_preserve",
+      "summary": "Keep the pause after the question.",
+      "rationale": "The pause gives the awkward repetition its comic timing.",
+      "quote": "said Anaïs"
+    },
+    {
+      "role": "editorial.continuity",
+      "visibility": "author_only",
+      "finding_id": "22000000-0000-4000-8000-000000000003",
+      "kind": "literary_judgement",
+      "summary": "Keep the chair's connection to the missing page private.",
+      "rationale": "The approved private outline places that revelation in a later scene.",
+      "quote": "said Anaïs"
+    }
+  ],
+  "disposition": "intentional",
+  "reason": "The pause is deliberate in this exchange."
+}

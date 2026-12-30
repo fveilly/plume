@@ -1,0 +1,26 @@
+name: Report a problem
+description: Something does not work as you expect
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not paste unpublished text, keys or passwords. **Help → Report a problem…** in Plume makes a report without the text of your book. For a security problem, use the Security tab instead."
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: I clicked … I expected … Instead …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Plume and your system
+      placeholder: Plume 0.1.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from Plume (optional)
+      description: Drop the saved report here, after reading what it says.

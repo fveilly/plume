@@ -1,0 +1,11 @@
+{
+  "chapters": [
+    { "file_name": "01-le-quai.md", "blocks_per_scene": [3, 2] },
+    { "file_name": "02-la-consigne.md", "blocks_per_scene": [4] },
+    { "file_name": "03-la-serre.md", "blocks_per_scene": [4, 1] },
+    { "file_name": "04-le-signal.md", "blocks_per_scene": [2, 1, 1] }
+  ],
+  "selected_chapter": 1,
+  "selected_scene": 2,
+  "target_locale": "en-GB"
+}

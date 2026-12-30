@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Choose the best rewrite</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d8d5ce, #3b4048); --soft: light-dark(#6d6a64, #9aa1ab); --accent: light-dark(#2f5f86, #8ab4d8); }
+  body { margin: 0 auto; max-width: 1500px; padding: 24px; font: 15px/1.5 system-ui, sans-serif; background: light-dark(#faf9f6, #1f2228); color: light-dark(#23211d, #dde1e6); }
+  h1 { font-size: 20px; margin: 0 0 4px; text-wrap: balance; white-space: pre-line; }
+  .soft { color: var(--soft); }
+  .texts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 20px 0; }
+  article { border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; }
+  article:has([name=best]:checked) { border-color: var(--accent); outline: 1px solid var(--accent); }
+  .prose { font: 17px/1.6 Georgia, serif; flex: 1; }
+  .prose .same { color: var(--soft); }
+  h2 { margin: 0; font-size: 15px; }
+  label { display: flex; gap: 8px; align-items: center; padding: 6px 0; cursor: pointer; }
+  details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 10px 0; margin-top: 16px; }
+  summary { cursor: pointer; }
+  nav { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  button.main { background: var(--accent); border-color: var(--accent); color: light-dark(#fff, #14171b); }
+  button:disabled { opacity: .45; cursor: default; }
+  table { border-collapse: collapse; margin: 20px 0; }
+  th, td { text-align: left; padding: 8px 24px 8px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+</style>
+<main id="main"></main>
+<script>
+const data = "DATA";
+const key = `plume-rewrites-${data.run}`;
+let choices = {};
+try { choices = JSON.parse(localStorage.getItem(key)) ?? {}; } catch { /* Kept for this visit only. */ }
+const keep = () => { try { localStorage.setItem(key, JSON.stringify(choices)); } catch { /* As above. */ } };
+const main = document.getElementById("main");
+const make = (tag, text = "", name = "") => Object.assign(document.createElement(tag), { textContent: text, className: name });
+const paragraphs = text => text.split(/\n\s*\n/u).map(part => part.trim()).filter(Boolean);
+const isChosen = item => Boolean(choices[item.id]?.best);
+let at = Math.max(0, data.cases.findIndex(item => !isChosen(item)));
+
+/** The text, with the paragraphs that did not change in a paler colour. */
+function prose(text, original = null) {
+  const old = new Set(original ? paragraphs(original) : []);
+  const box = make("div", "", "prose");
+  box.append(...paragraphs(text).map(part => make("p", part, old.has(part) ? "same" : "")));
+  return box;
+}
+
+function field(type, name, text, checked, change) {
+  const input = Object.assign(document.createElement("input"), { type, name, checked });
+  input.addEventListener("change", () => { change(input.checked); keep(); });
+  const label = make("label");
+  label.append(input, text);
+  return label;
+}
+
+function go(place) { at = place; draw(); scrollTo(0, 0); }
+
+function draw() {
+  if (at >= data.cases.length) { showResult(); return; }
+  const item = data.cases[at];
+  const choice = choices[item.id] ??= { best: null, good: [] };
+  const next = make("button", at + 1 < data.cases.length ? "Next" : "Show the result", "main");
+  next.disabled = !choice.best;
+  next.addEventListener("click", () => go(at + 1));
+  const pick = way => { choice.best = way; next.disabled = false; };
+  const original = make("details");
+  original.append(make("summary", "The text before"), prose(item.original));
+  const texts = make("div", "", "texts");
+  item.texts.forEach(({ way, text }, index) => {
+    const card = make("article");
+    card.append(make("h2", `Version ${String.fromCharCode(65 + index)}`), prose(text, item.original),
+      field("radio", "best", "The best one", choice.best === way, () => pick(way)),
+      field("checkbox", "good", "I would keep it in my book", choice.good.includes(way), on => {
+        choice.good = choice.good.filter(known => known !== way).concat(on ? way : []);
+      }));
+    texts.append(card);
+  });
+  const back = make("button", "Back");
+  back.disabled = !at;
+  back.addEventListener("click", () => go(at - 1));
+  const nav = make("nav");
+  nav.append(field("radio", "best", "None is better than the others", choice.best === "none", () => pick("none")), back, next);
+  main.replaceChildren(make("small", `${at + 1} of ${data.cases.length}`, "soft"), make("h1", item.instruction),
+    make("small", "Paragraphs that did not change are paler.", "soft"), original, texts, nav);
+}
+
+function showResult() {
+  const ways = [...new Set(data.cases.flatMap(item => item.texts.map(({ way }) => way)))].sort();
+  const count = test => data.cases.filter(item => test(choices[item.id] ?? { best: null, good: [] }, item)).length;
+  const rows = ways.map(way => {
+    const shown = count((_, item) => item.texts.some(text => text.way === way));
+    return [way, `${count(({ best }) => best === way)} of ${shown}`, `${count(({ good }) => good.includes(way))} of ${shown}`];
+  });
+  const table = make("table");
+  for (const [index, row] of [["Written by", "Best", "Would keep"], ...rows].entries()) {
+    const line = make("tr");
+    line.append(...row.map(cell => make(index ? "td" : "th", cell)));
+    table.append(line);
+  }
+  const equal = count(({ best }) => best === "none");
+  const lines = [...rows.map(([way, best, good]) => `${way}: best ${best}, would keep ${good}`), `no difference: ${equal}`,
+    ...data.cases.map(item => `${item.id}: best ${choices[item.id]?.best ?? "-"}; keep ${choices[item.id]?.good.join(", ") || "-"}`)];
+  const result = Object.assign(document.createElement("textarea"), { value: lines.join("\n"), readOnly: true, rows: 6, cols: 60 });
+  result.setAttribute("aria-label", "Result to copy");
+  const copy = make("button", "Copy the result", "main");
+  copy.addEventListener("click", async () => {
+    result.select();
+    try { await navigator.clipboard.writeText(result.value); } catch { document.execCommand("copy"); }
+    copy.textContent = "Copied";
+  });
+  const back = make("button", "Back");
+  back.addEventListener("click", () => go(data.cases.length - 1));
+  const nav = make("nav");
+  nav.append(back, copy);
+  main.replaceChildren(make("h1", "The result"), make("p", `No difference in ${equal} of ${data.cases.length}.`, "soft"), table, result, nav);
+}
+draw();
+</script>
+</html>

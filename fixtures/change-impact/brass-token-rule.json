@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "scope": { "kind": "book" },
+  "visibility": "reader_visible",
+  "decision": "The keeper opens the north harbor gate when a visitor presents a brass token.",
+  "rationale": "Brass tokens identify visitors who may enter the harbor."
+}

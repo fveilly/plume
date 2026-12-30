@@ -1,0 +1,61 @@
+[package]
+name = "plume-desktop"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/fveilly/plume"
+publish = false
+rust-version = "1.92"
+
+[features]
+default = ["export-docx", "import-docx", "import-epub", "import-pdf"]
+# The files that a book can be imported from. A build can leave some out, with the libraries that only
+# they need: --no-default-features --features import-docx
+import-docx = ["narrative-editor/import-docx"]
+import-epub = ["narrative-editor/import-epub"]
+import-pdf = ["narrative-editor/import-pdf"]
+# The files that a book can be exported to.
+export-docx = ["narrative-editor/export-docx"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+arboard = { version = "3.7", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+fluent-bundle = "0.16"
+fluent-syntax = "0.12"
+krilla = { version = "0.6", default-features = false }
+narrative-core = { path = "../../../crates/narrative-core" }
+narrative-editor = { path = "../../../crates/narrative-editor", default-features = false }
+narrative-workflows = { path = "../../../crates/narrative-workflows" }
+parley = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-dialog = "2"
+tempfile = "3.27"
+tokio = { version = "1", features = ["macros", "time"] }
+uuid = { version = "1", features = ["serde"] }
+
+[target.'cfg(windows)'.dependencies]
+muda = { version = "0.19.3", default-features = false }
+windows = { version = "0.61.3", features = ["Win32_Globalization", "Win32_System_Com"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libloading = "0.7.4"
+regex = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSSpellChecker"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSRange", "NSString"] }
+
+# Hashing and reading the project dominate the work of a debug build: recording
+# a whole book took three times as long without this.
+[profile.dev.package."*"]
+opt-level = 2
+
+[patch.crates-io]
+muda = { path = "vendor/muda" }

@@ -1,0 +1,74 @@
+[
+  {
+    "file_name": "opening.md",
+    "source": "\uFEFFMaëlle tient le prisme. 🦊\r\n\r\n« Le prisme pourrait rêver », souffle Veilleuse.\r\n\r\nMaëlle a environ quatorze ans, sans porter de clé.\r\n\r\n« Le prisme ne rêve pas », réplique Maëlle.\r\n",
+    "reply": {
+      "schema_version": 1,
+      "candidates": [
+        {
+          "finding": {"kind":"claim","category":"objects_and_resources","subject":{"block":1,"quote":"Maëlle"},"predicate":"carried_object","object":{"kind":"text","text":"prisme"},"negated":false},
+          "epistemic_status":"observation","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":1,"quote":"Maëlle tient le prisme."},"attribution":{"kind":"narrator"}}]
+        },
+        {
+          "finding":{"kind":"claim","category":"world_rules_and_phenomena","predicate":"prism_dreams","object":{"kind":"boolean","value":true},"negated":false,"qualification":"pourrait"},
+          "epistemic_status":"hypothesis","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":2,"quote":"« Le prisme pourrait rêver », souffle Veilleuse."},"attribution":{"kind":"character","speaker":{"block":2,"quote":"Veilleuse"}}}]
+        },
+        {
+          "finding":{"kind":"claim","category":"characters_and_mentions","subject":{"block":3,"quote":"Maëlle"},"predicate":"age_estimate","object":{"kind":"quantity","value":14,"unit":"years","approximate":true},"negated":false,"qualification":"environ"},
+          "epistemic_status":"observation","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":3,"quote":"Maëlle a environ quatorze ans"},"attribution":{"kind":"narrator"}}]
+        },
+        {
+          "finding":{"kind":"claim","category":"objects_and_resources","subject":{"block":3,"quote":"Maëlle"},"predicate":"carries_key","object":{"kind":"boolean","value":true},"negated":true},
+          "epistemic_status":"observation","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":3,"quote":"Maëlle a environ quatorze ans, sans porter de clé."},"attribution":{"kind":"narrator"}}]
+        },
+        {
+          "finding":{"kind":"claim","category":"world_rules_and_phenomena","predicate":"prism_dreams","object":{"kind":"boolean","value":true},"negated":true},
+          "epistemic_status":"belief","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":4,"quote":"« Le prisme ne rêve pas », réplique Maëlle."},"attribution":{"kind":"character","speaker":{"block":4,"quote":"Maëlle"}}}]
+        }
+      ]
+    }
+  },
+  {
+    "file_name": "quay.md",
+    "source": "Maëlle tient le prisme.\r\n\r\nMina ferme le portail.\r\n\r\nMina prévient Maëlle.\r\n",
+    "reply": {
+      "schema_version": 1,
+      "candidates": [
+        {
+          "finding":{"kind":"claim","category":"objects_and_resources","subject":{"block":1,"quote":"Maëlle"},"predicate":"carried_object","object":{"kind":"text","text":"prisme"},"negated":false},
+          "epistemic_status":"observation","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":1,"quote":"Maëlle tient le prisme."},"attribution":{"kind":"narrator"}}]
+        },
+        {
+          "finding":{"kind":"event","title":"Mina closes the gate","state":"occurred","participants":[{"block":2,"quote":"Mina"}]},
+          "epistemic_status":"observation","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":2,"quote":"Mina ferme le portail."},"attribution":{"kind":"narrator"}}]
+        },
+        {
+          "finding":{"kind":"claim","category":"relationships_and_knowledge","subject":{"block":3,"quote":"Mina"},"predicate":"warns","object":{"kind":"entity","identity":{"kind":"unknown"}},"object_anchor":{"block":3,"quote":"Maëlle"},"negated":false},
+          "epistemic_status":"assertion","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":3,"quote":"Mina prévient Maëlle."},"attribution":{"kind":"narrator"}}]
+        }
+      ]
+    }
+  },
+  {
+    "file_name": "revelation.md",
+    "source": "Le billet porte la mention LUCIOLE_PRIVEE.\r\n",
+    "reply": {
+      "schema_version": 1,
+      "candidates": [
+        {
+          "finding":{"kind":"claim","category":"plot_threads_and_revelations","predicate":"hidden_signal","object":{"kind":"text","text":"LUCIOLE_PRIVEE"},"negated":false},
+          "epistemic_status":"observation","story_time":{"kind":"unknown"},
+          "evidence":[{"anchor":{"block":1,"quote":"Le billet porte la mention LUCIOLE_PRIVEE."},"attribution":{"kind":"in_world_document","title":"Billet"}}]
+        }
+      ]
+    }
+  }
+]

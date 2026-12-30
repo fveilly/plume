@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "scope": { "kind": "book" },
+  "visibility": "reader_visible",
+  "decision": "The keeper opens the north harbor gate only when a visitor presents an iron token. Brass tokens are no longer valid.",
+  "rationale": "The replacement tokens distinguish newly authorized visitors."
+}

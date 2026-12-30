@@ -1,0 +1,36 @@
+name: Release
+
+# Builds the Windows installer of a tag and leaves it in a draft release, for a person to publish.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal
+      - run: npm install --prefix target/installer-tools --ignore-scripts @tauri-apps/cli@2.13.1
+      - run: cargo +stable fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - run: ./tools/build-installer.ps1
+      - name: Leave a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $built = Get-ChildItem target/plume-release/release/bundle/nsis/*.exe | Select-Object -First 1
+          $name = "Plume-Narrative-Studio-$($env:TAG.TrimStart('v'))-x64-setup.exe"
+          Copy-Item $built.FullName $name
+          "$((Get-FileHash $name).Hash.ToLower())  $name" | Out-File "$name.sha256" -Encoding ascii
+          gh release create $env:TAG $name "$name.sha256" --draft --repo $env:GITHUB_REPOSITORY --title "Plume Narrative Studio $env:TAG" --notes "See CHANGELOG.md. The installer is not signed: compare its SHA-256 before you run it."

@@ -1,0 +1,529 @@
+{
+  "schema_version": 1,
+  "project_id": "20000000-0000-4000-8000-000000000800",
+  "properties": [
+    {
+      "id": "20000000-0000-4000-8000-000000000011",
+      "subject_id": "20000000-0000-4000-8000-000000000001",
+      "predicate": "age.observed",
+      "argument_key": null,
+      "value_type": "quantity",
+      "cardinality": "multiple_observations",
+      "persistence": "observation_only"
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000012",
+      "subject_id": "20000000-0000-4000-8000-000000000001",
+      "predicate": "custody",
+      "argument_key": "registre-bleu",
+      "value_type": "entity",
+      "cardinality": "members",
+      "persistence": "until_transition"
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000013",
+      "subject_id": "20000000-0000-4000-8000-000000000003",
+      "predicate": "hidden_copy",
+      "argument_key": null,
+      "value_type": "boolean",
+      "cardinality": "single",
+      "persistence": "unknown"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "20000000-0000-4000-8000-000000000101",
+      "revision_id": "20000000-0000-4000-8000-000000000201",
+      "revision_number": 1,
+      "previous": null,
+      "property_id": "20000000-0000-4000-8000-000000000011",
+      "value": {
+        "kind": "quantity",
+        "amount": "14",
+        "unit": "year",
+        "precision": "approximate"
+      },
+      "story_scope": {
+        "kind": "observed_at",
+        "event_id": "20000000-0000-4000-8000-000000000401"
+      },
+      "modality": "estimate",
+      "polarity": "positive",
+      "attribution": {
+        "kind": "narrator"
+      },
+      "epistemic_status": {
+        "kind": "observation"
+      },
+      "authority": "manuscript",
+      "review_status": "accepted",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "main"
+      },
+      "supports": [
+        {
+          "id": "20000000-0000-4000-8000-000000000301",
+          "relation": "establishes",
+          "state": "active",
+          "basis": {
+            "kind": "reviewed"
+          },
+          "attribution": {
+            "kind": "narrator"
+          },
+          "provenance": {
+            "kind": "text",
+            "anchor": {
+              "source": {
+                "document_id": "20000000-0000-4000-8000-000000000801",
+                "revision_id": "20000000-0000-4000-8000-000000000802",
+                "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+                "block_id": "20000000-0000-4000-8000-000000000901",
+                "byte_range": {
+                  "start": 27,
+                  "end": 70
+                }
+              },
+              "span_sha256": "87b3a14d528a3149fc5663551f75b0991287351730beb5a9d99f944ef5504d0f",
+              "quote": "Camille paraissait avoir quatorze ans. 🌊"
+            }
+          }
+        },
+        {
+          "id": "20000000-0000-4000-8000-000000000302",
+          "relation": "supports",
+          "state": "active",
+          "basis": {
+            "kind": "reviewed"
+          },
+          "attribution": {
+            "kind": "character",
+            "speaker": {
+              "entity_id": "20000000-0000-4000-8000-000000000003",
+              "revision": {
+                "id": "20000000-0000-4000-8000-000000000103",
+                "sha256": "dea210f058b407db5c1b5ea89b2e42a57221c003dba55e2f1776a75a3254d386"
+              }
+            }
+          },
+          "provenance": {
+            "kind": "text",
+            "anchor": {
+              "source": {
+                "document_id": "20000000-0000-4000-8000-000000000801",
+                "revision_id": "20000000-0000-4000-8000-000000000802",
+                "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+                "block_id": "20000000-0000-4000-8000-000000000902",
+                "byte_range": {
+                  "start": 76,
+                  "end": 112
+                }
+              },
+              "span_sha256": "73eb050fd6f1722b4146f0183387a91cc8e99898f4db3f223995d8e99c260314",
+              "quote": "À vue d’œil, elle a quatorze ans"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000101",
+      "revision_id": "20000000-0000-4000-8000-000000000202",
+      "revision_number": 2,
+      "previous": {
+        "assertion_id": "20000000-0000-4000-8000-000000000101",
+        "revision": {
+          "id": "20000000-0000-4000-8000-000000000201",
+          "sha256": "29c4fa21d42bf11cf21b4b59c167d35e207b8412c3f2edc5215f6768e2c98b3f"
+        }
+      },
+      "property_id": "20000000-0000-4000-8000-000000000011",
+      "value": {
+        "kind": "quantity",
+        "amount": "14",
+        "unit": "year",
+        "precision": "approximate"
+      },
+      "story_scope": {
+        "kind": "observed_at",
+        "event_id": "20000000-0000-4000-8000-000000000401"
+      },
+      "modality": "estimate",
+      "polarity": "positive",
+      "attribution": {
+        "kind": "narrator"
+      },
+      "epistemic_status": {
+        "kind": "observation"
+      },
+      "authority": "manuscript",
+      "review_status": "accepted",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "main"
+      },
+      "supports": [
+        {
+          "id": "20000000-0000-4000-8000-000000000301",
+          "relation": "establishes",
+          "state": "withdrawn",
+          "basis": {
+            "kind": "reviewed"
+          },
+          "attribution": {
+            "kind": "narrator"
+          },
+          "provenance": {
+            "kind": "text",
+            "anchor": {
+              "source": {
+                "document_id": "20000000-0000-4000-8000-000000000801",
+                "revision_id": "20000000-0000-4000-8000-000000000802",
+                "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+                "block_id": "20000000-0000-4000-8000-000000000901",
+                "byte_range": {
+                  "start": 27,
+                  "end": 70
+                }
+              },
+              "span_sha256": "87b3a14d528a3149fc5663551f75b0991287351730beb5a9d99f944ef5504d0f",
+              "quote": "Camille paraissait avoir quatorze ans. 🌊"
+            }
+          }
+        },
+        {
+          "id": "20000000-0000-4000-8000-000000000302",
+          "relation": "supports",
+          "state": "active",
+          "basis": {
+            "kind": "reviewed"
+          },
+          "attribution": {
+            "kind": "character",
+            "speaker": {
+              "entity_id": "20000000-0000-4000-8000-000000000003",
+              "revision": {
+                "id": "20000000-0000-4000-8000-000000000103",
+                "sha256": "dea210f058b407db5c1b5ea89b2e42a57221c003dba55e2f1776a75a3254d386"
+              }
+            }
+          },
+          "provenance": {
+            "kind": "text",
+            "anchor": {
+              "source": {
+                "document_id": "20000000-0000-4000-8000-000000000801",
+                "revision_id": "20000000-0000-4000-8000-000000000802",
+                "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+                "block_id": "20000000-0000-4000-8000-000000000902",
+                "byte_range": {
+                  "start": 76,
+                  "end": 112
+                }
+              },
+              "span_sha256": "73eb050fd6f1722b4146f0183387a91cc8e99898f4db3f223995d8e99c260314",
+              "quote": "À vue d’œil, elle a quatorze ans"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000102",
+      "revision_id": "20000000-0000-4000-8000-000000000203",
+      "revision_number": 1,
+      "previous": null,
+      "property_id": "20000000-0000-4000-8000-000000000011",
+      "value": {
+        "kind": "quantity",
+        "amount": "15",
+        "unit": "year",
+        "precision": "exact"
+      },
+      "story_scope": {
+        "kind": "observed_at",
+        "event_id": "20000000-0000-4000-8000-000000000402"
+      },
+      "modality": "as_stated",
+      "polarity": "positive",
+      "attribution": {
+        "kind": "character",
+        "speaker": {
+          "entity_id": "20000000-0000-4000-8000-000000000003",
+          "revision": {
+            "id": "20000000-0000-4000-8000-000000000103",
+            "sha256": "dea210f058b407db5c1b5ea89b2e42a57221c003dba55e2f1776a75a3254d386"
+          }
+        }
+      },
+      "epistemic_status": {
+        "kind": "belief",
+        "holder": {
+          "entity_id": "20000000-0000-4000-8000-000000000003",
+          "revision": {
+            "id": "20000000-0000-4000-8000-000000000103",
+            "sha256": "dea210f058b407db5c1b5ea89b2e42a57221c003dba55e2f1776a75a3254d386"
+          }
+        }
+      },
+      "authority": "manuscript",
+      "review_status": "pending",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "main"
+      },
+      "supports": [
+        {
+          "id": "20000000-0000-4000-8000-000000000303",
+          "relation": "establishes",
+          "state": "active",
+          "basis": {
+            "kind": "candidate"
+          },
+          "attribution": {
+            "kind": "character",
+            "speaker": {
+              "entity_id": "20000000-0000-4000-8000-000000000003",
+              "revision": {
+                "id": "20000000-0000-4000-8000-000000000103",
+                "sha256": "dea210f058b407db5c1b5ea89b2e42a57221c003dba55e2f1776a75a3254d386"
+              }
+            }
+          },
+          "provenance": {
+            "kind": "text",
+            "anchor": {
+              "source": {
+                "document_id": "20000000-0000-4000-8000-000000000801",
+                "revision_id": "20000000-0000-4000-8000-000000000802",
+                "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+                "block_id": "20000000-0000-4000-8000-000000000904",
+                "byte_range": {
+                  "start": 167,
+                  "end": 206
+                }
+              },
+              "span_sha256": "edd9379e4ef3e1728b7fc8572fc62dd674d2dd21c0de6b2151fcdb7f96e305f8",
+              "quote": "Je croyais que Camille avait quinze ans"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000103",
+      "revision_id": "20000000-0000-4000-8000-000000000204",
+      "revision_number": 1,
+      "previous": null,
+      "property_id": "20000000-0000-4000-8000-000000000012",
+      "value": {
+        "kind": "entity",
+        "entity": {
+          "entity_id": "20000000-0000-4000-8000-000000000004",
+          "revision": {
+            "id": "20000000-0000-4000-8000-000000000104",
+            "sha256": "db1237b36454075007291a0efb9b2a15ffff24e01ab33ed0c3468489bff8b7da"
+          }
+        }
+      },
+      "story_scope": {
+        "kind": "during",
+        "time": {
+          "kind": "exact",
+          "tick": 30
+        }
+      },
+      "modality": "as_stated",
+      "polarity": "positive",
+      "attribution": {
+        "kind": "narrator"
+      },
+      "epistemic_status": {
+        "kind": "observation"
+      },
+      "authority": "manuscript",
+      "review_status": "accepted",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "main"
+      },
+      "supports": [
+        {
+          "id": "20000000-0000-4000-8000-000000000304",
+          "relation": "establishes",
+          "state": "active",
+          "basis": {
+            "kind": "reviewed"
+          },
+          "attribution": {
+            "kind": "narrator"
+          },
+          "provenance": {
+            "kind": "text",
+            "anchor": {
+              "source": {
+                "document_id": "20000000-0000-4000-8000-000000000801",
+                "revision_id": "20000000-0000-4000-8000-000000000802",
+                "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+                "block_id": "20000000-0000-4000-8000-000000000903",
+                "byte_range": {
+                  "start": 129,
+                  "end": 161
+                }
+              },
+              "span_sha256": "831b84a6b9ccc01a8ea63164caf0c1d4090bccfce7d340a3040308c420aec48c",
+              "quote": "Camille reçut le registre bleu."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000104",
+      "revision_id": "20000000-0000-4000-8000-000000000205",
+      "revision_number": 1,
+      "previous": null,
+      "property_id": "20000000-0000-4000-8000-000000000013",
+      "value": {
+        "kind": "boolean",
+        "value": true
+      },
+      "story_scope": {
+        "kind": "during",
+        "time": {
+          "kind": "approximate",
+          "earliest": 8,
+          "latest": 12
+        }
+      },
+      "modality": "as_stated",
+      "polarity": "positive",
+      "attribution": {
+        "kind": "author"
+      },
+      "epistemic_status": {
+        "kind": "assertion"
+      },
+      "authority": "world_bible",
+      "review_status": "accepted",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "main"
+      },
+      "supports": [
+        {
+          "id": "20000000-0000-4000-8000-000000000305",
+          "relation": "establishes",
+          "state": "active",
+          "basis": {
+            "kind": "reviewed"
+          },
+          "attribution": {
+            "kind": "author"
+          },
+          "provenance": {
+            "kind": "manual",
+            "note": "Author note for the flashback. Keep the hidden copy private until a later chapter."
+          }
+        }
+      ]
+    }
+  ],
+  "usages": [
+    {
+      "id": "20000000-0000-4000-8000-000000000501",
+      "property_id": "20000000-0000-4000-8000-000000000012",
+      "assertion": {
+        "assertion_id": "20000000-0000-4000-8000-000000000103",
+        "revision": {
+          "id": "20000000-0000-4000-8000-000000000204",
+          "sha256": "bca849e99ad657d914fb89c699e6fbbbd6d2367aea0b7d6d85bec7cb6004a602"
+        }
+      },
+      "target": {
+        "source": {
+          "document_id": "20000000-0000-4000-8000-000000000801",
+          "revision_id": "20000000-0000-4000-8000-000000000802",
+          "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+          "block_id": "20000000-0000-4000-8000-000000000905",
+          "byte_range": {
+            "start": 218,
+            "end": 282
+          }
+        },
+        "span_sha256": "e06bb91da3faa989440389819cad25a59201b3c1578ed470cb2e58083ec973a7",
+        "quote": "Sans le registre, Camille ne pouvait ouvrir la salle des cartes."
+      },
+      "relation": "depends_on",
+      "discovery": {
+        "kind": "manual"
+      },
+      "rationale": "Access to the map room depends on custody of the register.",
+      "story_scope": {
+        "kind": "during",
+        "time": {
+          "kind": "exact",
+          "tick": 31
+        }
+      },
+      "review_status": "accepted",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "main"
+      }
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000502",
+      "property_id": "20000000-0000-4000-8000-000000000013",
+      "assertion": null,
+      "target": {
+        "source": {
+          "document_id": "20000000-0000-4000-8000-000000000801",
+          "revision_id": "20000000-0000-4000-8000-000000000802",
+          "revision_sha256": "c3c15bf5c4d1934516f378b69bb6f66fdb21b36318972f8ebb35efb9fd6b8007",
+          "block_id": "20000000-0000-4000-8000-000000000907",
+          "byte_range": {
+            "start": 359,
+            "end": 417
+          }
+        },
+        "span_sha256": "5a821e1be1e23ad70bde41a364bb48a04efb00ed1ff0724c6d56a2bef18bfd29",
+        "quote": "Ana avait caché une copie du registre derrière la carte."
+      },
+      "relation": "foreshadows",
+      "discovery": {
+        "kind": "semantic_candidate"
+      },
+      "rationale": "The hidden copy may foreshadow a later access problem.",
+      "story_scope": {
+        "kind": "during",
+        "time": {
+          "kind": "approximate",
+          "earliest": 8,
+          "latest": 12
+        }
+      },
+      "review_status": "pending",
+      "visibility": {
+        "kind": "author_only"
+      },
+      "branch": {
+        "kind": "alternative",
+        "id": "20000000-0000-4000-8000-000000000601"
+      }
+    }
+  ]
+}
