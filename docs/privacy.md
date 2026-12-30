@@ -1,6 +1,6 @@
 # Privacy
 
-Plume has no server, no account and no telemetry. Your books are folders of files on your computer.
+Today, Plume has no server, no account and no telemetry. Your books are folders of files on your computer. This page describes the current version.
 
 ## What leaves your computer
 

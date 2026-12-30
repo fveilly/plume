@@ -34,10 +34,6 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 
 ![The timeline of a book, with one row for each character](docs/images/timeline.png)
 
-## Your text stays yours
-
-Plume has no server, no account and no telemetry. A project is a folder that you can open without Plume. With a remote model, the passages it needs are sent to its provider, and only when you ask for something. [What is sent, and when](docs/privacy.md)
-
 ## Install
 
 **Windows 10 and 11.** Download the installer from the [releases](https://github.com/fveilly/plume/releases). It is not signed yet, so Windows shows "Windows protected your PC": click **More info**, then **Run anyway**. Each release gives the SHA-256 of its installer. If the page has no installer yet, build Plume from the source.
