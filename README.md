@@ -18,10 +18,15 @@
 
 Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps track of your characters, places and events, checks new scenes against what you already wrote, and can work with an AI model of your choice, or with none.
 
-![The editor, with the chapters on the left and a scene open](docs/images/editor.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/assistant-dark.png">
+  <img src="docs/images/assistant.png" alt="A scene on the left with a passage selected, and on the right the answer of the AI with a corrected version of the passage">
+</picture>
+
+*The author asks whether their new version of a passage is better. In it, Jeanne whispers in Soazig's right ear. The AI answers that Soazig has been deaf in that ear since chapter 2, and offers a corrected version.*
 
 > [!WARNING]
-> This is a first public version (0.1). It is used on real books, but formats can still change. Keep a copy of your book elsewhere.
+> This is a first public version (0.2). It is used on real books, but formats can still change. Keep a copy of your book elsewhere.
 
 ## What it does
 
@@ -32,7 +37,19 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 - **Choose the model.** A model server on your own computer, your ChatGPT plan, or the OpenAI API. AI is off until you turn it on.
 - **Translate.** Work on a translation beside the source, with an approved glossary and checks.
 
-![The timeline of a book, with one row for each character](docs/images/timeline.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-bible-dark.png">
+  <img src="docs/images/story-bible.png" alt="The Story Bible page of Phileas Fogg, with numbered sources and a fact sheet">
+</picture>
+
+*A character page of the Story Bible, written by the AI from the book. Each number leads to the sentence it comes from.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/timeline-dark.png">
+  <img src="docs/images/timeline.png" alt="The timeline of a book, with one row for each character and one column for each chapter">
+</picture>
+
+*The timeline of the same book: who is where, chapter by chapter.*
 
 ## Install
 
