@@ -756,6 +756,7 @@ assisted = Asistido
 assistant-title = Asistente
 assistant-way-back = Volver a donde estabas
 assistant-resize = Redimensionar el manuscrito y el asistente
+assistant-resize-help = Arrastra para cambiar el tamaño. Haz doble clic para el ancho automático
 assistant-history = Historial de conversaciones y revisiones
 assistant-conversations = Conversaciones
 assistant-saved-reviews = Revisiones

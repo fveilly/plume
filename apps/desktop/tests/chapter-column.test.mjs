@@ -46,3 +46,28 @@ test("the width and the hidden column are kept, apart from each other", t => {
   assert.equal(styles.size, 0);
   assert.deepEqual([...kept], [["plume.assistant-width", "40"], ["plume.chapters-hidden", "true"]]);
 });
+
+test("the column makes room for the assistant without a change to the choice kept for writing", t => {
+  globalThis.ResizeObserver = class { observe() {} };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  const kept = new Map();
+  let isTight = false;
+  const column = createChapterColumn({
+    isTight: () => isTight, changed() {},
+    storage: { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) },
+    workspace: { getBoundingClientRect: () => ({ left: 0, width: 1440 }), classList: { toggle() {} }, style: { setProperty() {}, removeProperty() {} } },
+    column: { offsetWidth: 270 }, handle: { addEventListener() {} },
+  });
+  assert.equal(column.isHidden(), false);
+  isTight = true;
+  assert.equal(column.isHidden(), true);
+  assert.equal(kept.size, 0);
+  column.toggle();
+  assert.equal(column.isHidden(), false);
+  assert.deepEqual([...kept], [["plume.chapters-beside-chat", "true"]]);
+  isTight = false;
+  column.toggle();
+  assert.equal(column.isHidden(), true);
+  isTight = true;
+  assert.equal(column.isHidden(), false);
+});

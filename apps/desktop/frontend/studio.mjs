@@ -38,6 +38,7 @@ import { drawTextDiff, movedOffsets } from "./disk-changes.mjs";
 import { createGitComparison } from "./git-comparison.mjs";
 import { createBooksImport } from "./books-import.mjs";
 import { createClosing } from "./closing.mjs";
+import { createAssistantWidth } from "./assistant-width.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
@@ -798,6 +799,7 @@ function renderManuscriptLayout() {
   const inspector = supportPanel && state.inspectorOpen && !diagnosticsVisible;
   const people = Boolean(state.chapter) && state.peopleOpen && !focus && !diagnosticsVisible && !inspector;
   const assistantVisible = assistedEditorActive() && !inspector && !diagnosticsVisible && !people;
+  state.assistantAway = assistedEditorActive() && !assistantVisible;
   renderWorkspaceChrome();
   $("chapter-library").hidden = !state.project || chapterColumn.isHidden() || (focus && (assistedEditorActive() || !settings.focus_show_chapters));
   $("editorial-inspector").hidden = !inspector;
@@ -1503,6 +1505,7 @@ watchSize(manuscript, () => {
 });
 
 const rewrite = createRewrite({
+  showAssistant: () => showEditorMode("assisted", false),
   $, element, request, shortcut: rewriteShortcut, reportError: notify,
   revisePassage: reviseSelectedPassage,
   canRevisePassage: () => !state.busy && !state.composing && !rewrite.reviewing() && state.editorMode !== "preview" && Boolean(selectedPassage()),
@@ -1571,7 +1574,7 @@ const rewrite = createRewrite({
       key: chapterId() ? `${chapterId()}/${state.editScene ?? ""}` : undefined,
       available: canToggleRewrite(),
       assisted: assisted(), hiddenByFocus: focusHidesChat(), binding: state.chapter?.binding,
-      workspace: assistedEditorActive(),
+      workspace: assistedEditorActive(), away: state.assistantAway,
       scene_id: state.editScene, source: state.raw, chapterText: state.chapter?.text, sceneRange,
       sourceStart: sceneRange?.start ?? 0,
       title: $("status-file-name").textContent,
@@ -2284,7 +2287,7 @@ const assistant = createAssistant({
     available: canUseEditorialReview() && !state.composing && !state.disk,
     selection: state.editorMode !== "preview" ? selectedPassage()?.range ?? null : null,
     dirty: Boolean(dirty() || state.disk), busy: state.busy || state.composing,
-    assisted: assistedEditorActive(),
+    assisted: assistedEditorActive() && !state.assistantAway,
     editingBusy: rewrite.editingBusy(), refreshPrompt: rewrite.refresh,
   }),
   request: (operation, values = {}, projectId) => request("assistant", { command: { operation, ...values } }, projectId),
@@ -2653,42 +2656,16 @@ $("editorial-review-panel").addEventListener("close", () => {
   state.editorialReviewOpen = false;
 });
 
+// Below this width, the chapters, the page and the assistant do not fit side by side.
+const tightWindow = matchMedia("(max-width: 1499px)");
 const chapterColumn = createChapterColumn({
   workspace: $("manuscript-view"), column: $("chapter-library"), handle: $("chapter-divider"), storage: localStorage,
-  changed: renderManuscriptLayout,
+  changed: renderManuscriptLayout, isTight: () => tightWindow.matches && assistedEditorActive(),
 });
+tightWindow.addEventListener("change", renderManuscriptLayout);
 $("toggle-library").addEventListener("click", chapterColumn.toggle);
 
-const divider = $("assistant-divider");
-const frame = $("editor-frame");
-let assistantWidth = Number(localStorage.getItem("plume.assistant-width")) || 35;
-function resizeAssistant(value) {
-  assistantWidth = Math.round(Math.max(25, Math.min(55, value)));
-  frame.style.setProperty("--assistant-width", `${assistantWidth}%`);
-  divider.setAttribute("aria-valuenow", String(assistantWidth));
-}
-/** Only a width the author chose is kept. */
-function chooseAssistantWidth(value) {
-  resizeAssistant(value);
-  localStorage.setItem("plume.assistant-width", String(assistantWidth));
-}
-resizeAssistant(assistantWidth);
-divider.addEventListener("pointerdown", event => {
-  if (event.button !== 0) return;
-  divider.setPointerCapture(event.pointerId);
-  event.preventDefault();
-});
-divider.addEventListener("pointermove", event => {
-  if (!divider.hasPointerCapture(event.pointerId)) return;
-  const bounds = frame.getBoundingClientRect();
-  chooseAssistantWidth((bounds.right - event.clientX) * 100 / bounds.width);
-});
-divider.addEventListener("keydown", event => {
-  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-  event.preventDefault();
-  chooseAssistantWidth(event.key === "Home" ? 25 : event.key === "End" ? 55
-    : assistantWidth + (event.key === "ArrowLeft" ? 2 : -2));
-});
+createAssistantWidth({ frame: $("editor-frame"), divider: $("assistant-divider"), storage: localStorage });
 const diagnosticRequest = (operation, values = {}) => request("diagnostics", { command: { operation, ...values } });
 const spelling = createSpelling({
   editor: manuscript, marks: $("spelling-marks"), invoke, t, hint: showEditorHint,

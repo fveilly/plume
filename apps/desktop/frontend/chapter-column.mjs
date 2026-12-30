@@ -9,9 +9,11 @@ export function columnWidth(asked, available) {
 }
 
 /** The column of the chapters: the author sets its width, and can put it away. Focus mode hides it
-    too, without a change to what is kept here. */
-export function createChapterColumn({ workspace, column, handle, storage, changed }) {
+    too, without a change to what is kept here. `isTight` tells that the assistant needs its place.
+    The column then stays away unless the author asks for it there, which is kept apart. */
+export function createChapterColumn({ workspace, column, handle, storage, changed, isTight = () => false }) {
   let isHidden = storage.getItem("plume.chapters-hidden") === "true";
+  let isBesideChat = storage.getItem("plume.chapters-beside-chat") === "true";
 
   const bounds = () => workspace.getBoundingClientRect();
 
@@ -57,10 +59,15 @@ export function createChapterColumn({ workspace, column, handle, storage, change
     resize(asked);
   });
   return {
-    isHidden: () => isHidden,
+    isHidden: () => isTight() ? !isBesideChat : isHidden,
     toggle() {
-      isHidden = !isHidden;
-      storage.setItem("plume.chapters-hidden", String(isHidden));
+      if (isTight()) {
+        isBesideChat = !isBesideChat;
+        storage.setItem("plume.chapters-beside-chat", String(isBesideChat));
+      } else {
+        isHidden = !isHidden;
+        storage.setItem("plume.chapters-hidden", String(isHidden));
+      }
       changed();
     },
   };

@@ -480,7 +480,7 @@ function commandPicker(prompt, list, element, available, gitAvailable, complete)
   };
 }
 
-export function createRewrite({ $, element, request, context, snapshot, approveMetered, write,
+export function createRewrite({ $, element, request, context, showAssistant, snapshot, approveMetered, write,
   revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, shortcut, reportError, assistant }) {
   const toggle = $("toggle-rewrite");
   const panel = $("rewrite-panel");
@@ -619,7 +619,8 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     const workspace = current.workspace;
     const background = assistant.status();
     toggle.hidden = !accessible || workspace;
-    panel.hidden = !accessible || !(open || workspace);
+    // A panel that takes the place of the assistant takes its prompt too, except to stop a running request.
+    panel.hidden = !accessible || !(workspace ? !current.away || inProgress() || background.pending : open);
     toggle.setAttribute("aria-expanded", String(!panel.hidden));
     toggle.disabled = current.busy;
     const stale = isStale(current);
@@ -1072,6 +1073,7 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
 
   function attachPassage(passage) {
     if (!context().available || context().hiddenByFocus || session.pending) return;
+    if (context().away) showAssistant();
     assistant.clearReview();
     open = true;
     actions.open = false;
@@ -1087,7 +1089,10 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     if (!context().available || context().hiddenByFocus) return;
     if (context().workspace) {
       if (passage) attachPassage(passage);
-      else if (!prompt.disabled) prompt.focus({ preventScroll: true });
+      else {
+        if (context().away) showAssistant();
+        if (!prompt.disabled) prompt.focus({ preventScroll: true });
+      }
       return;
     }
     if (rewriteShortcutAttaches(open, session.passage, passage)) {

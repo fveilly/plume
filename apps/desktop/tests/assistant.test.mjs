@@ -1311,7 +1311,7 @@ test("the compact composer enters the same history and restores a saved report w
   assert.deepEqual(calls, ["list", "show", "reset-edit", "saved-review"]);
 });
 
-test("the HTML uses one shared prompt and its grid placement spans both panes", () => {
+test("the HTML uses one shared prompt and the assistant holds it", () => {
   const html = readFileSync(new URL("../frontend/index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../frontend/studio.css", import.meta.url), "utf8");
   assert.equal(html.match(/<textarea[^>]+id="rewrite-instruction"/g)?.length, 1);
@@ -1319,7 +1319,8 @@ test("the HTML uses one shared prompt and its grid placement spans both panes", 
   const pane = html.indexOf('id="assistant-pane"');
   const prompt = html.indexOf('id="rewrite-panel"');
   assert.ok(pane > 0 && pane < prompt && html.slice(pane, prompt).includes("</aside>"));
-  assert.match(css, /\.assisted-layout > :is\(\.editor-bar, \.rewrite-panel\)\s*\{[^}]*grid-column: 1 \/ -1/);
+  assert.match(css, /\.assisted-layout > \.rewrite-panel \{ grid-area: 3 \/ 3;/);
+  assert.match(css, /\.assisted-layout > \.writing-surface \{ grid-area: 2 \/ 1 \/ 4 \/ 2; \}/);
   assert.match(css, /\.assistant-scroll\s*\{[^}]*min-height: 0; overflow: hidden auto/);
 });
 

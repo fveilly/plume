@@ -756,6 +756,7 @@ assisted = Assisted
 assistant-title = Assistant
 assistant-way-back = Back to where you were
 assistant-resize = Resize manuscript and assistant
+assistant-resize-help = Drag to resize. Double-click for the automatic width
 assistant-history = Conversation and review history
 assistant-conversations = Conversations
 assistant-saved-reviews = Editorial reviews
