@@ -4,6 +4,7 @@
 
 - Export to EPUB, for e-readers, with the pictures of the chapters
 - Updates in the app: Plume can tell you about a new version, and installs it when you click
+- Scroll bars show only in the area under the mouse
 
 ## 0.1.0 (first public version)
 

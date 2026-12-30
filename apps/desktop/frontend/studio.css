@@ -24,6 +24,7 @@
   --negative-ink: #702d26;
   --writing-size: 17px;
   --indent-width: 4;
+  --scrollbar: color-mix(in srgb, var(--muted) 55%, transparent);
   --display: Georgia, "Times New Roman", serif;
   --system-sans: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --sans: var(--interface-font, var(--system-sans)), var(--system-sans);
@@ -102,7 +103,7 @@
   --negative-bg: #412b34;
   --negative-ink: #f3c1cd;
   --display: var(--system-sans);
-  scrollbar-color: #535157 transparent;
+  --scrollbar: #535157;
 }
 :root[data-theme="slate"] {
   color-scheme: dark;
@@ -128,7 +129,7 @@
   --positive-ink: #bbdbce;
   --negative-bg: #423239;
   --negative-ink: #f0c4ca;
-  scrollbar-color: #586574 transparent;
+  --scrollbar: #586574;
 }
 :root[data-theme="slate"] .topbar { background: var(--panel); }
 :root[data-theme="slate"] .status-bar { background: #22262c; }
@@ -141,6 +142,11 @@
 }
 :root { accent-color: var(--accent); }
 * { box-sizing: border-box; }
+/* A bar shows only in the area under the mouse. It keeps its room, so the text never moves. */
+@media (hover: hover) and (forced-colors: none) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  :hover { scrollbar-color: var(--scrollbar) transparent; }
+}
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 :root:has(.assisted-layout) { overflow: hidden; }
 [hidden] { display: none !important; }
@@ -741,7 +747,7 @@ code, kbd, samp { font-family: var(--mono); }
 :root:is([data-theme="dark"], [data-theme="charcoal"], [data-theme="slate"]) .brand-lockup img:not(.dark-wordmark) { display: none; }
 :root:is([data-theme="dark"], [data-theme="charcoal"], [data-theme="slate"]) .brand-lockup img.dark-wordmark { display: block; }
 .empty-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-.writing:has(#welcome-logo:not([hidden])) { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--selected-line) transparent; }
+.writing:has(#welcome-logo:not([hidden])) { overflow: hidden auto; }
 .editor-empty:has(#welcome-logo:not([hidden])) { width: min(768px, 100%); max-width: none; padding-block: 24px; }
 .editor-empty #welcome-logo { width: min(100%, clamp(440px, 79vh, 610px)); aspect-ratio: 1624 / 512; margin: 0 auto clamp(23px, 6vh, 48px); }
 .welcome-icon { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
