@@ -42,6 +42,8 @@ import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
 import { createBooksWindow } from "./books-window.mjs";
+import { createVersionsWindow } from "./versions.mjs";
+import { replyTime } from "./history-days.mjs";
 import { createBookFileImport } from "./book-file-import.mjs";
 import { chapterAfter, createChapterDrag } from "./chapter-order.mjs";
 import { bookOf, chaptersOf, isSaga, openBook, placeTitle, shortName, storyBooks } from "./books.mjs";
@@ -3240,6 +3242,36 @@ const openRename = (documentId = chapterId(), sceneId = null) => action(async ()
   renameInput.select();
 });
 
+/** Shows a chapter whose text was changed as a whole, at a scene if it is still there. */
+async function showChanged(updated, editScene) {
+  const { document_id } = updated.binding;
+  const open = document_id === chapterId();
+  const summary = state.project.chapters.find(item => item.document_id === document_id);
+  if (summary) summary.scene_count = updated.scenes.length;
+  if (open) {
+    state.workflow = null;
+    state.workflows = [];
+    setChapter(updated, editScene);
+  }
+  refreshBookStatistics(true);
+  render();
+  if (open) await readWorkflows();
+}
+
+const versionsWindow = createVersionsWindow({
+  dialog: $("chapter-versions"), element, request, copy: text => navigator.clipboard.writeText(text),
+  restore: async (chapter, version) => {
+    const updated = await request("restore_version", { binding: chapter.binding, revision_id: version.revision_id });
+    await showChanged(updated, state.editScene);
+    notice.show(t("versions-restored", { date: replyTime(version.recorded_at_unix_ms) }), null, true);
+  },
+});
+const openVersions = (documentId = chapterId()) => action(async () => {
+  if (!documentId || state.view !== "manuscript" || state.composing || !await saveDraft()) return;
+  const chapter = documentId === chapterId() ? state.chapter : await request("chapter", { document_id: documentId });
+  await versionsWindow.open(chapter, title(chapter.file_name));
+});
+
 const deleteManuscriptItem = (documentId, sceneId) => action(async () => {
   if (!await saveDraft()) return;
   const chapter = documentId === chapterId() ? state.chapter : await request("chapter", { document_id: documentId });
@@ -3255,17 +3287,8 @@ const deleteManuscriptItem = (documentId, sceneId) => action(async () => {
 
   if (sceneId) {
     const updated = await request("remove_scene", { binding: chapter.binding, scene_id: sceneId });
-    const summary = state.project.chapters.find(item => item.document_id === documentId);
-    if (summary) summary.scene_count = updated.scenes.length;
-    if (documentId === chapterId()) {
-      state.workflow = null;
-      state.workflows = [];
-      const neighbor = updated.scenes[sceneIndex] ?? updated.scenes.at(-1);
-      setChapter(updated, state.editScene === sceneId ? neighbor?.id : state.editScene);
-    }
-    refreshBookStatistics(true);
-    render();
-    if (documentId === chapterId()) await readWorkflows();
+    const neighbor = updated.scenes[sceneIndex] ?? updated.scenes.at(-1);
+    await showChanged(updated, state.editScene === sceneId ? neighbor?.id : state.editScene);
     return;
   }
 
@@ -3754,6 +3777,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     command("rename-chapter", () => openRename(chapter)),
     command("new-scene", () => newScene(chapter, null)),
     command("chapter-statistics", () => openStatistics(chapter, null)),
+    command("chapter-versions", () => openVersions(chapter)),
     ...["up", "down"].map(way => {
       const before = placeFor(chapter, way === "up" ? -1 : 1);
       return command(`move-chapter-${way}`, () => placeChapter(chapter, before), state.busy || before === undefined, moveShortcuts[way]);
@@ -3827,7 +3851,7 @@ const menuActions = {
   "manuscript-settings": openManuscriptSettings,
   "add-footnote": addFootnote,
   "import-chapters": importFiles, "export-docx": () => exportBook("docx"), "export-epub": () => exportBook("epub"), save: saveActive, close: closeActive, find: openFind,
-  "new-scene": () => newScene(), settings: preferences.open, statistics: () => openStatistics(),
+  "new-scene": () => newScene(), "chapter-versions": () => openVersions(), settings: preferences.open, statistics: () => openStatistics(),
   rename: renameSelection,
   "show-write": () => showEditorMode("write"), "show-split": () => showEditorMode("split"),
   "show-preview": () => showEditorMode("preview"),

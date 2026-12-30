@@ -212,6 +212,17 @@ enum Request {
         binding: ChapterBinding,
         scene_id: Uuid,
     },
+    ChapterVersions {
+        document_id: Uuid,
+    },
+    VersionText {
+        document_id: Uuid,
+        revision_id: Uuid,
+    },
+    RestoreVersion {
+        binding: ChapterBinding,
+        revision_id: Uuid,
+    },
     PreviewMarkdown {
         chapter: Option<Uuid>,
         text: String,
@@ -1000,6 +1011,19 @@ async fn answer(
             .await
             .map_err(message)?
         }
+        Request::ChapterVersions { document_id } => value(editor.chapter_versions(document_id)),
+        Request::VersionText {
+            document_id,
+            revision_id,
+        } => value(editor.version_text(document_id, revision_id)),
+        Request::RestoreVersion {
+            binding,
+            revision_id,
+        } => tauri::async_runtime::spawn_blocking(move || {
+            value(editor.restore_version(&binding, revision_id))
+        })
+        .await
+        .map_err(message)?,
         Request::PreviewMarkdown { chapter, text } => {
             tauri::async_runtime::spawn_blocking(move || {
                 value(editor.markdown_preview(chapter, &text))

@@ -30,6 +30,7 @@ pub mod storyline;
 mod stylist;
 pub mod summaries;
 mod translation;
+mod versions;
 mod wiki;
 mod worldbuilding;
 
@@ -55,6 +56,7 @@ pub use rewrite::{RewriteRef, RewriteSelection, RewriteTurn};
 pub use statistics::{ManuscriptStatistics, TextStatistics, text_statistics};
 pub use stylist::{SpecialistTurn, StylistRequest};
 pub use translation::{TrackSettings, TranslationFactsRequest, TranslationRequest};
+pub use versions::{ChapterVersion, VersionEnd};
 pub use worldbuilding::{WorldbuildingRequest, WorldbuildingSource};
 
 use narrative_context::{CharacterStateInput, TaskProfile, TaskSpec};

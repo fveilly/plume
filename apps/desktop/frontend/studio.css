@@ -230,6 +230,20 @@ h1, h2, h3, p { margin: 0; }
 #disk-comparison { width: min(94vw, 1040px); max-width: none; }
 #disk-comparison-diff { max-height: 55vh; overflow: auto; scrollbar-gutter: stable; border: 1px solid var(--line); }
 #disk-comparison .dialog-actions { flex-wrap: wrap; }
+#chapter-versions { width: min(94vw, 1240px); max-width: none; }
+#chapter-versions h2 { margin-bottom: 14px; overflow-wrap: anywhere; }
+#chapter-versions [role="alert"] { color: var(--negative-ink); }
+.versions-body { display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 16px; height: 62vh; }
+.versions-body > nav { overflow: auto; scrollbar-gutter: stable; }
+.versions-body h3 { margin: 0; padding: 4px 8px; color: var(--muted); font-size: 12px; }
+.versions-body h3::first-letter { text-transform: uppercase; }
+.versions-body ol { margin: 0 0 12px; padding: 0; list-style: none; }
+.versions-body li button { display: grid; gap: 1px; width: 100%; padding: 6px 8px; background: transparent; border: 0; border-radius: 6px; text-align: start; }
+.versions-body li button:hover:not(:disabled) { background: var(--hover); }
+.versions-body li button[aria-current] { background: var(--selected); font-weight: 600; }
+.versions-body small { color: var(--muted); font-weight: 400; }
+.versions-text { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.versions-diff { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 #manuscript-view { position: relative; }
 #manuscript-view.git-comparing > :is(.library, .writing, .inspector, .model-trial-dialog) { visibility: hidden; }
 #git-comparison { position: absolute; inset: 0; display: grid; grid-template-columns: var(--chapter-column) minmax(0, 1fr); background: var(--canvas); }

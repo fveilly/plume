@@ -793,6 +793,23 @@
     </div>
     <textarea id="disk-draft-copy" class="sr-only" tabindex="-1" aria-label="Your draft" data-l10n-label="disk-local-draft" readonly></textarea>
   </dialog>
+  <dialog id="chapter-versions" aria-labelledby="chapter-versions-title">
+    <h2 id="chapter-versions-title" data-part="heading"></h2>
+    <p data-part="empty" data-l10n="versions-empty" hidden></p>
+    <div data-part="body" class="versions-body">
+      <nav data-part="list" aria-label="Versions" data-l10n-label="versions-list"></nav>
+      <div class="versions-text">
+        <div class="rewrite-diff-head"><span data-part="then"></span><span data-l10n="versions-now">Text now</span></div>
+        <div data-part="diff" class="versions-diff" tabindex="0" role="region" aria-label="Comparison with the text now" data-l10n-label="versions-comparison"></div>
+      </div>
+    </div>
+    <p data-part="error" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button data-part="close" type="button" class="button secondary" data-l10n="close">Close</button>
+      <button data-part="copy" type="button" class="button secondary" data-l10n="versions-copy">Copy this text</button>
+      <button data-part="restore" type="button" class="button primary" data-l10n="versions-restore">Bring this version back</button>
+    </div>
+  </dialog>
   <dialog id="editor-settings" aria-labelledby="editor-settings-title">
     <form>
       <h2 id="editor-settings-title" data-l10n="settings-title">Editor settings</h2>

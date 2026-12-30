@@ -291,6 +291,21 @@ impl Project {
         )
     }
 
+    pub fn restore_chapter_bound(
+        &self,
+        base: &crate::RevisionBinding,
+        target: Uuid,
+    ) -> Result<ChapterWrite> {
+        self.edit_chapter(
+            ChapterTarget::Document {
+                id: base.document_id,
+                sha256: &base.sha256,
+            },
+            base.revision_id,
+            ChapterEdit::Restore(target),
+        )
+    }
+
     pub fn undo_chapter(&self, chapter_number: usize, base: Uuid) -> Result<ChapterWrite> {
         self.edit_chapter(
             ChapterTarget::Number(chapter_number),

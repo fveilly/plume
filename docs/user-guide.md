@@ -43,6 +43,12 @@ Right-click a scene or chapter in the sidebar to rename or delete it. Deleting a
 
 Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title for the chapter tree and the editor. Edit the manuscript heading directly to change the printed text.
 
+### Earlier versions of a chapter
+
+Right-click a chapter in the sidebar and choose **Earlier versions of the chapter…**, also in the **File** menu. The versions are listed by day. Plume shows one for each time you stopped writing for ten minutes, one for each half hour of writing without a stop, and the text just before a proposal was accepted, a passage was removed or another version came back.
+
+Select a version to compare it with the text now. **Bring this version back** makes it the text of the whole chapter again. The text it replaces joins the list, so you can always return to it. To take back only a passage, select it on the left and copy it, or choose **Copy this text**.
+
 ### Formatting and footnotes
 
 Use **Format** for headings, lists, links, images, quotes, code, dividers, and tables. The right-click menu also offers bold and italic. **Ctrl+B** toggles bold, **Ctrl+I** toggles italic, **Ctrl+E** adds inline code, and **Ctrl+K** inserts a link. The **Edit** menu lists Undo and Redo with their keyboard shortcuts. **Tab** inserts spaces and **Shift+Tab** outdents. Press **Escape**, then **Tab**, to move focus out of a text area.

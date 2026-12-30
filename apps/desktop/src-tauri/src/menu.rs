@@ -35,6 +35,7 @@ pub fn localized(
         .text("manuscript-settings", l("manuscript-settings-menu"))
         .item(&item("new-chapter", "new-chapter", Some("CmdOrCtrl+N"))?)
         .text("new-scene", l("new-scene"))
+        .text("chapter-versions", l("chapter-versions"))
         .text("import-chapters", l("import-files"))
         .text("manage-books", l("manage-books"))
         .separator();
