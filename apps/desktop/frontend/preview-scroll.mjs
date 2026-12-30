@@ -172,6 +172,16 @@ export function createPreviewScroll(source, preview, enabled) {
 
   return {
     bookmark,
+    /** The place in the text that the author reads, a little below the top of the page. Undefined
+        when the page shows all of it. */
+    reading() {
+      const pane = visible(leader) ? leader : other(leader);
+      if (!visible(pane) || !limit(pane)) return undefined;
+      return interpolate(points(pane), Math.min(limit(pane), pane.scrollTop + pane.clientHeight / 4), "top", "offset");
+    },
+    show(offset) {
+      for (const pane of [source, preview]) move(pane, offset);
+    },
     restore,
     invalidate,
     sourceChanged() {

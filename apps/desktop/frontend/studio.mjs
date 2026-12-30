@@ -51,6 +51,7 @@ import { replyTime } from "./history-days.mjs";
 import { createBookFileImport } from "./book-file-import.mjs";
 import { createChapterColumn } from "./chapter-column.mjs";
 import { chapterAfter, createChapterDrag, rowAfter } from "./chapter-order.mjs";
+import { createSceneRail, sceneAt, sceneProgress, sceneStarts } from "./scene-rail.mjs";
 import { bookOf, chaptersOf, isSaga, openBook, placeTitle, shortName, storyBooks } from "./books.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -312,7 +313,17 @@ function labelPageWidth() {
 }
 const mainMenu = createMainMenu({ button: $("main-menu"), storage: localStorage, invoke, mac, reportError: notify });
 $("menu-bar-setting").hidden = mac;
-const preferences = createPreferences({ pageWidth, mainMenu, dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
+/** Kept on this computer, as the width of the text is. */
+const sceneLines = {
+  shown: () => localStorage.getItem("plume.scene-lines") !== "hidden",
+  choose(shown) {
+    if (shown === sceneLines.shown()) return;
+    if (shown) localStorage.removeItem("plume.scene-lines");
+    else localStorage.setItem("plume.scene-lines", "hidden");
+    renderSceneRail();
+  },
+};
+const preferences = createPreferences({ pageWidth, mainMenu, sceneLines, dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
   refreshTypography() { typographyChanged(manuscript); previewScroll.invalidate(); },
   onApply(settings, previous) {
   const bookmark = previewScroll.bookmark();
@@ -618,6 +629,7 @@ function setChapter(chapter, editScene = null, preservePreview = false) {
     isScene: Boolean(state.editScene), isLast: scenes.at(-1)?.id === state.editScene,
   });
   manuscript.value = state.frame.shown;
+  startsShown = wentTo = undefined;
   state.cursorPlaced = false;
   lineNumbers.refresh();
   manuscript.scrollTop = 0;
@@ -720,6 +732,82 @@ function showScene(id) {
   }
 }
 
+const readingPane = () => state.editorMode === "preview" ? preview : manuscript;
+let startsShown;
+/** The scene that the author just went to, while the page stays there. A short one may not reach the top. */
+let wentTo;
+function markScene() {
+  const { scenes } = state.chapter;
+  const chosen = state.editScene ?? (wentTo?.top === readingPane().scrollTop ? wentTo?.id : null);
+  if (chosen) {
+    sceneRail.mark(scenes.findIndex(entry => entry.id === chosen));
+    return;
+  }
+  startsShown ??= sceneStarts(state.chapter).map(start => onPage({ start, end: start }).start);
+  const offset = previewScroll.reading() ?? manuscript.selectionStart;
+  sceneRail.mark(sceneAt(startsShown, offset), sceneProgress(startsShown, offset, manuscript.value.length));
+}
+/** Shows a scene in its chapter, with the caret at its start or its end. */
+function goToScene(id, atEnd = false) {
+  const { scenes } = state.chapter;
+  const index = scenes.findIndex(entry => entry.id === id);
+  if (index < 0) return;
+  startsShown = undefined;
+  const range = onPage(editorRange(state.chapter.text, scenes[index].byte_range));
+  const start = onPage({ start: sceneStarts(state.chapter)[index], end: 0 }).start;
+  const caret = atEnd ? start + manuscript.value.slice(start, range.end).trimEnd().length : start;
+  readingPane().focus({ preventScroll: true });
+  manuscript.setSelectionRange(caret, caret);
+  state.cursorPlaced = true;
+  previewScroll.show(index ? start : 0);
+  wentTo = previewScroll.reading() === undefined && state.editorMode !== "preview" ? null : { id, top: readingPane().scrollTop };
+  markScene();
+  scenePeople.follow();
+}
+const openScene = (id, isAlone) => action(async () => {
+  if (!await saveDraft() || !state.chapter.scenes.some(entry => entry.id === id)) return;
+  if (isAlone) { showScene(id); return; }
+  if (state.editScene) {
+    setChapter(state.chapter);
+    render();
+  }
+  goToScene(id);
+});
+const sceneRail = createSceneRail({
+  rail: $("scene-rail"), card: $("scene-card"), element, t,
+  name: (entry, index) => sceneTitle(entry, index + 1),
+  details: id => {
+    const text = editingText(state.chapter, id);
+    return { text, canRemove: !state.busy && state.chapter.layout_resolved,
+      words: request("text_statistics", { text }).then(({ words }) => countOf(words, "word", "words")) };
+  },
+  // From a scene shown alone, another line shows that other scene alone.
+  pick: id => openScene(id, Boolean(state.editScene)),
+  isolate: id => openScene(id, state.editScene !== id),
+  remove: id => deleteManuscriptItem(chapterId(), id),
+});
+function renderSceneRail() {
+  startsShown = undefined;
+  sceneRail.render({
+    documentId: chapterId(), scenes: state.chapter?.scenes ?? [], isolated: state.editScene,
+    isVisible: sceneLines.shown() && (!state.focusMode || preferences.current().focus_show_chapters),
+  });
+  followScene();
+}
+let isFollowing = false;
+/** Marks the scene on the page. Each change of the text has to be measured again, so it waits while
+    the author types. */
+function followScene() {
+  if (isFollowing) return;
+  isFollowing = true;
+  const follow = () => {
+    isFollowing = false;
+    if (state.view === "manuscript" && !$("scene-rail").hidden) markScene();
+  };
+  if (dirty()) setTimeout(follow, 150);
+  else requestAnimationFrame(follow);
+}
+
 function renderManuscriptSettings() {
   $("project-name").textContent = state.project?.name ?? "";
   const source = state.project?.source_locale;
@@ -740,15 +828,15 @@ function renderTree() {
   const list = $("chapter-tree");
   const focused = list.contains(document.activeElement) ? document.activeElement : null;
   const chapterFocused = focused?.closest("[data-document-id]")?.dataset.documentId;
-  const sceneFocused = focused?.dataset.sceneId;
   list.replaceChildren();
   const chapters = chaptersOf(state.project, currentBook());
   renderChapters(list, chapters);
   if (isSaga(state.project) && !chapters.length) list.append(element("p", t("book-empty"), "muted book-empty"));
   updateControls();
+  renderSceneRail();
   // The list is also drawn again when a file changes, while the author goes through it with the keyboard.
   const group = chapterFocused && list.querySelector(`[data-document-id="${chapterFocused}"]`);
-  if (group) (group.querySelector(`[data-scene-id="${sceneFocused}"]`) ?? group.querySelector(".chapter-button")).focus({ preventScroll: true });
+  group?.querySelector(".chapter-button").focus({ preventScroll: true });
 }
 
 function renderChapters(list, chapters) {
@@ -758,28 +846,12 @@ function renderChapters(list, chapters) {
     group.dataset.documentId = chapter.document_id;
     const entry = element("button", undefined, "chapter-button");
     entry.append(element("span", title(chapter.file_name)));
-    entry.setAttribute("aria-expanded", String(active));
-    if (active && !state.editScene) entry.setAttribute("aria-current", "page");
+    if (active) entry.setAttribute("aria-current", "page");
     entry.title = `${shortName(chapter.file_name)}\n${countOf(active ? state.chapter.scenes.length : chapter.scene_count, "scene", "scenes")}`;
     entry.addEventListener("click", () => action(async () => {
       if ((!active || state.editScene) && await saveDraft()) await showChapter(chapter.document_id);
     }));
     group.append(entry);
-    if (active) {
-      const scenes = element("div", undefined, "scene-list");
-      state.chapter.scenes.forEach((entry, index) => {
-        const label = sceneTitle(entry, index + 1);
-        const item = element("button", label, "scene-button");
-        item.title = label;
-        item.dataset.sceneId = entry.id;
-        if (entry.id === state.editScene) item.setAttribute("aria-current", "location");
-        item.addEventListener("click", () => action(async () => {
-          if (await saveDraft() && state.chapter.scenes.some((current) => current.id === entry.id)) showScene(entry.id);
-        }));
-        scenes.append(item);
-      });
-      group.append(scenes);
-    }
     list.append(group);
   }
 }
@@ -3301,11 +3373,13 @@ sceneForm.addEventListener("submit", event => {
       state.project.chapters.find(entry => entry.document_id === chapter.binding.document_id).scene_count = chapter.scenes.length;
       state.workflow = null;
       state.workflows = [];
-      setChapter(chapter, scene_id);
+      const isAlone = state.editScene && chapter.scenes.length > 1;
+      setChapter(chapter, isAlone ? scene_id : null);
       render();
       sceneDialog.close();
       showEditorMode("write");
-      manuscript.setSelectionRange(manuscript.textLength, manuscript.textLength);
+      if (isAlone) manuscript.setSelectionRange(manuscript.textLength, manuscript.textLength);
+      else goToScene(scene_id, true);
       await readWorkflows();
     } catch (reason) {
       if (!sceneDialog.open) throw reason;
@@ -3398,7 +3472,10 @@ const deleteManuscriptItem = (documentId, sceneId) => action(async () => {
   if (sceneId) {
     const updated = await request("remove_scene", { binding: chapter.binding, scene_id: sceneId });
     const neighbor = updated.scenes[sceneIndex] ?? updated.scenes.at(-1);
-    await showChanged(updated, state.editScene === sceneId ? neighbor?.id : state.editScene);
+    // A chapter with one scene left has no line that leads back from it.
+    const isAlone = state.editScene && updated.scenes.length > 1;
+    await showChanged(updated, !isAlone ? null : state.editScene === sceneId ? neighbor.id : state.editScene);
+    if (!isAlone && neighbor && chapterId() === documentId) goToScene(neighbor.id);
     return;
   }
 
@@ -3452,7 +3529,7 @@ renameForm.addEventListener("submit", event => {
       renameDialog.close();
       render();
       const group = $("chapter-tree").querySelector(`[data-document-id="${binding.document_id}"]`);
-      const renamedButton = target ? group?.querySelector(`[data-scene-id="${target.id}"]`) : group?.querySelector(".chapter-button");
+      const renamedButton = target ? $("scene-rail").querySelector(`[data-scene-id="${target.id}"]`) : group?.querySelector(".chapter-button");
       setTimeout(() => renamedButton?.focus(), 0);
     } catch (reason) {
       error.textContent = String(reason?.message ?? reason);
@@ -3716,7 +3793,8 @@ for (const event of ["pointerdown", "input"]) {
   manuscript.addEventListener(event, () => { state.cursorPlaced = true; scenePeople.follow(); });
 }
 // The caret has moved by then.
-for (const event of ["click", "keyup"]) manuscript.addEventListener(event, () => bookCheck.follow());
+for (const event of ["click", "keyup"]) manuscript.addEventListener(event, () => { bookCheck.follow(); followScene(); });
+for (const pane of [manuscript, preview]) pane.addEventListener("scroll", followScene);
 manuscript.addEventListener("keydown", event => {
   if (/^(?:Arrow|Home$|End$|Page)/u.test(event.key)) {
     state.cursorPlaced = true;
@@ -3972,7 +4050,7 @@ createChapterDrag({
 });
 $("chapter-tree").addEventListener("keydown", event => {
   if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-    const rows = [...$("chapter-tree").querySelectorAll(".chapter-button, .scene-button")];
+    const rows = [...$("chapter-tree").querySelectorAll(".chapter-button")];
     const row = rowAfter(rows, event.target, event.key);
     if (!row) return;
     event.preventDefault();

@@ -14,7 +14,7 @@ const defaults = {
   ai: defaultAi,
 };
 
-export function createPreferences({ dialog, invoke, onApply, reportError, openPlanUsage, refreshTypography, pageWidth, mainMenu }) {
+export function createPreferences({ dialog, invoke, onApply, reportError, openPlanUsage, refreshTypography, pageWidth, mainMenu, sceneLines }) {
   const form = dialog.querySelector("form");
   const error = dialog.querySelector("[role=alert]");
   const field = id => dialog.querySelector(`#${id}`);
@@ -87,6 +87,7 @@ export function createPreferences({ dialog, invoke, onApply, reportError, openPl
     }
     for (const kind of ["page", "split"]) field(`settings-${kind}-width`).value = pageWidth.current(kind);
     field("settings-menu-bar").checked = mainMenu.barShown();
+    field("settings-scene-rail").checked = sceneLines.shown();
     appearance.open(settings);
     appearance.preview(systemTheme.matches);
     aiSettings.open(settings.ai ?? defaultAi);
@@ -150,6 +151,7 @@ export function createPreferences({ dialog, invoke, onApply, reportError, openPl
       apply(previous);
       for (const kind of ["page", "split"]) pageWidth.choose(kind, field(`settings-${kind}-width`).value);
       await mainMenu.choose(field("settings-menu-bar").checked);
+      sceneLines.choose(field("settings-scene-rail").checked);
       dialog.close();
     } catch (reason) {
       error.textContent = String(reason?.message ?? reason);

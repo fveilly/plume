@@ -21,7 +21,7 @@ This guide covers the desktop app. The [command-line reference](cli.md) covers t
 
 Plume is young. Keep a copy of your book elsewhere, and do not make Plume the only place where a text exists.
 
-Select a chapter to edit it in full, or select a scene to edit that scene. The interface is in English, French and Spanish.
+Select a chapter to edit it. The short lines at the left edge of the page lead to its scenes. The interface is in English, French and Spanish.
 
 ## Write
 
@@ -37,7 +37,9 @@ Use **Edit → Find in Manuscript** to search the open chapter or scene. **View 
 
 ### Chapters and scenes
 
-The sidebar shows the chapters in their order, and the number of words of the volume. The **+** above them adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters and scenes, and **Enter** to open one.
+The sidebar shows the chapters in their order, and the number of words of the volume. The **+** above them adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters, and **Enter** to open one.
+
+At the left edge of the page, a short line stands for each scene of the chapter. The lines are longer near the place you are reading, and the darkest is the scene you are in. Point at a line to see the name of the scene, how it begins and its number of words, and click it to go there. The eye shows only that scene, and brings the whole chapter back. The trash can deletes the scene after a confirmation. With the keyboard, **↑** and **↓** go from line to line and **Tab** reaches the eye and the trash can. A chapter with a single scene has no lines. **Settings → Writing → Show the scenes at the edge of the page** hides them for every chapter.
 
 Drag the edge of the sidebar to change its width, or select the edge and press **←** and **→**. A double-click brings the first width back. The button beside the logo hides the sidebar and shows it again. In Assisted, the sidebar makes room for the assistant in windows narrower than 1,500 pixels. The same button brings it back there, and Plume remembers that choice apart.
 
@@ -45,9 +47,9 @@ Right-click a chapter and choose **Add scene…** to add a scene at its end. The
 
 Drag a chapter in the sidebar to change its place in the volume, or press **Alt+↑** and **Alt+↓** while it is selected there. Its file keeps its name.
 
-Right-click a scene or chapter in the sidebar to rename or delete it. Deleting a scene creates a chapter revision and keeps the previous text in its history. Deleting a chapter archives its Markdown file under `.narrative/archived-chapters` and keeps its revision history.
+Right-click a chapter in the sidebar, or the line of a scene, to rename or delete it. Deleting a scene creates a chapter revision and keeps the previous text in its history. Deleting a chapter archives its Markdown file under `.narrative/archived-chapters` and keeps its revision history.
 
-Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title for the chapter tree and the editor.
+Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title that Plume shows in place of its number.
 
 When the file of a chapter opens with a title, such as `# The lamp`, the page does not show it, because the sidebar already names the chapter. The title stays in the file and goes into the exported book. **Rename** shows it under **Title in the exported book**, where you can change it or take it out. The page of a scene also leaves out the empty lines around it. The whole chapter shows them, with the marks between the scenes.
 

@@ -424,17 +424,14 @@ h1, h2, h3, p { margin: 0; }
 .books-import-join select { flex: 1 1 180px; }
 #books-import [data-part="status"]:empty { display: none; }
 #books-import [data-part="error"] { color: var(--accent-strong); }
-.chapter-button, .scene-button { background: none; border: 1px solid transparent; width: 100%; border-radius: 6px; text-align: left; min-width: 0; }
+.chapter-button { background: none; border: 1px solid transparent; width: 100%; border-radius: 6px; text-align: left; min-width: 0; }
 .chapter-button { height: 38px; padding: 0 8px; display: flex; align-items: center; gap: 13px; font-weight: 500; font-size: 13.5px; }
 /* The place in the book, which follows a chapter while it is dragged. */
 .chapter-button::before { content: counter(chapter, decimal-leading-zero); flex: none; min-width: 20px; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
-.chapter-button[aria-expanded="true"] { background: var(--selected); font-weight: 650; }
-.chapter-button:not([aria-expanded="true"]):hover, .scene-button:hover { background: var(--hover); }
+.chapter-button[aria-current="page"] { background: var(--selected); font-weight: 650; }
+.chapter-button:not([aria-current="page"]):hover { background: var(--hover); }
 .chapter-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scene-list { margin: 3px 0 7px 27px; padding-left: 8px; border-left: 1px solid var(--line); }
-.scene-button { display: block; height: 32px; padding: 0 9px; overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
-.scene-button[aria-current="location"] { color: var(--accent-strong); font-weight: 650; background: var(--accent-soft); }
-:root[data-theme="charcoal"] :is(.scene-button[aria-current="location"], .editor-modes button[aria-pressed="true"]) { color: var(--ink); background: var(--selected); }
+:root[data-theme="charcoal"] .editor-modes button[aria-pressed="true"] { color: var(--ink); background: var(--selected); }
 .writing { min-width: 0; min-height: 0; padding: 0 clamp(16px, 3vw, 46px); display: flex; container-type: inline-size; }
 /* The page, the assistant and the tools touch: one line parts them. */
 .writing:has(> .editor-frame:not([hidden])) { padding: 0; }
@@ -774,7 +771,23 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .paper { --measure: var(--page-measure, 44); --side: max(var(--side-least, clamp(20px, 5cqi, 36px)), calc((100cqi - var(--writing-size) * var(--measure)) / 2)); --writing-leading: round(calc(var(--writing-size) * 1.6), 1px); }
 .paper + .paper { border-inline-start: 1px solid var(--line); }
 .editor-empty h1 { font: 500 clamp(31px, 4vw, 56px)/1.07 var(--display); margin-top: 8px; overflow-wrap: anywhere; letter-spacing: -.025em; }
-.editor-panes { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+/* The scenes of the chapter: a line for each one, at the edge of the page. */
+.scene-rail { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: 0; width: 26px; padding-block: 12px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+.scene-rail button { flex: 0 1 15px; min-height: 3px; width: 100%; padding: 0 0 0 7px; border: 0; border-radius: 4px; background: none; display: flex; align-items: center; pointer-events: auto; }
+.scene-rail button::before { content: ""; width: calc(6px + 11px * var(--reach, 0)); height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--muted) 60%, var(--paper)); transition: width .15s ease-out, background-color .15s; }
+.scene-rail button:is(:has(+ button:hover), button:hover + button)::before { width: max(12px, 6px + 11px * var(--reach, 0)); }
+.scene-rail button:is([aria-current="location"], :hover, :focus-visible)::before { background: var(--ink); }
+.scene-rail button:is(:hover, :focus-visible)::before { width: 17px; }
+.scene-rail.is-alone button[aria-current="location"]::before { background: var(--accent); }
+.scene-card { position: absolute; z-index: 4; inset-inline-start: 28px; width: min(300px, calc(100% - 40px)); padding: 6px 6px 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #15181126; cursor: pointer; }
+.scene-card-head { display: flex; align-items: center; min-height: 30px; }
+.scene-card strong { flex: 1; min-width: 0; margin-inline-end: 6px; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.scene-card p { display: -webkit-box; margin: 2px 7px 6px 0; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.scene-card p[hidden] { display: none; }
+.scene-card small { color: var(--muted); font-size: 11.5px; }
+.scene-card [aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.editor-panes:has(> .scene-rail:not([hidden])) > .paper { --rail: 28px; --side-least: 36px; }
+.editor-panes { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .editor-panes[data-mode="split"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .editor-panes[data-mode="split"] > .paper { --measure: var(--split-measure, 52); }
 #editor-frame[data-review] #page-width { display: none; }
@@ -795,7 +808,7 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 /* The numbers are small and grow little with the text. A sign without width has the size of the text,
    so that both stand on the same line. */
 .editor-frame { --number-gap: 9px; --number-size: calc(7px + var(--writing-size) * .25); --gutter: calc(max(2, var(--line-digits, 2)) * .64 * var(--number-size) + 18px); }
-.line-numbers { position: relative; overflow: hidden; flex: none; margin-inline-start: max(0px, calc(var(--side) - var(--gutter) - 32px)); inline-size: var(--gutter); border-inline-end: 1px solid var(--line); color: color-mix(in srgb, var(--muted) 80%, var(--paper)); font: var(--number-size)/0 var(--text-font, var(--display)), var(--display); font-variant-numeric: lining-nums tabular-nums; user-select: none; }
+.line-numbers { position: relative; overflow: hidden; flex: none; margin-inline-start: max(var(--rail, 0px), calc(var(--side) - var(--gutter) - 32px)); inline-size: var(--gutter); border-inline-end: 1px solid var(--line); color: color-mix(in srgb, var(--muted) 80%, var(--paper)); font: var(--number-size)/0 var(--text-font, var(--display)), var(--display); font-variant-numeric: lining-nums tabular-nums; user-select: none; }
 .line-numbers span { position: absolute; inset-inline-end: var(--number-gap); }
 .line-numbers span::before { content: "\200b"; font-size: var(--writing-size); line-height: var(--writing-leading); }
 .source-body:has(.line-numbers:not([hidden])) #manuscript { padding-inline-start: clamp(14px, 3cqi, 32px); }
@@ -1317,7 +1330,7 @@ dialog p, dialog label { margin: 12px 0; display: block; }
   :focus-visible { outline: 2px solid Highlight; }
   :is(#manuscript, #rewrite-instruction):focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
   .editor-bar :is([aria-pressed="true"], [aria-expanded="true"]), .rewrite-review-bar [aria-pressed="true"] { border-color: Highlight; }
-  :is(.workspaces [aria-pressed="true"], .chapter-button[aria-expanded="true"], .scene-button[aria-current="location"]):not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; }
+  :is(.workspaces [aria-pressed="true"], .chapter-button[aria-current="page"], .scene-rail [aria-current="location"]):not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; }
   .workspaces button:not([aria-pressed="true"]) { border-bottom-color: Canvas; }
   .rewrite-selection-highlight span { background: none; border-bottom: 2px solid Highlight; }
   .rewrite-command-hints li[aria-selected="true"] { outline: 1px solid Highlight; outline-offset: -1px; }
