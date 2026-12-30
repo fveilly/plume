@@ -754,7 +754,7 @@ fn recovery_keeps_new_external_bytes_and_finishes_after_the_author_resolves_the_
     ));
     assert_eq!(fs::read(&second).unwrap(), b"Independent edit.\r\n");
     assert_eq!(
-        manifest_hash(&reopened.read_manifest().unwrap()).unwrap(),
+        reopened.read_manifest().unwrap().sha256().unwrap(),
         setup.pending.base_manifest
     );
     assert!(reopened.checked_file_path(JOURNAL).unwrap().exists());
@@ -777,12 +777,7 @@ fn recovery_after_the_manifest_marker_writes_only_the_missing_receipt() {
     let project = &setup.project;
     let mut manifest = project.read_manifest().unwrap();
     setup.pending.apply_manifest(&mut manifest).unwrap();
-    storage::write(
-        &project.path(crate::MANIFEST).unwrap(),
-        &json_bytes(&manifest).unwrap(),
-        true,
-    )
-    .unwrap();
+    project.write_manifest(&manifest).unwrap();
     let second = project.manuscript_path("second.md").unwrap();
     fs::write(&second, "An edit after publication.\r\n").unwrap();
     let result = setup

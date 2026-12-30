@@ -582,7 +582,7 @@ impl Project {
             let mut revision = self.new_revision(
                 &source,
                 Some(current.id),
-                original.scenes.clone(),
+                original.scenes.to_vec(),
                 original.identity_diagnostics.clone(),
                 original.manual_scene_starts.clone(),
             )?;
@@ -883,7 +883,7 @@ impl Project {
         canon: Vec<RepairCanonHistory>,
     ) -> Result<Pending> {
         self.validate_repair_receipt(&transaction)?;
-        let base_manifest = manifest_hash(&manifest)?;
+        let base_manifest = manifest.sha256()?;
         let revert_heads = if transaction.operation != TransactionKind::Commit
             && transaction.authority_count() != 0
         {
@@ -905,14 +905,14 @@ impl Project {
         pending.apply_manifest(&mut manifest)?;
         // Refuse now what could not be published later.
         drop(self.stage_manifest(&manifest)?);
-        pending.result_manifest = manifest_hash(&manifest)?;
+        pending.result_manifest = manifest.sha256()?;
         Ok(pending)
     }
 
     fn install_repair_journal(&self, pending: &Pending) -> Result<()> {
         self.require_single_repair_journal()?;
         let manifest = self.manifest()?;
-        if manifest_hash(&manifest)? != pending.base_manifest {
+        if !manifest.is(&pending.base_manifest)? {
             return Err(pending.conflict());
         }
         let paths = self.repair_paths(pending, &manifest)?;
@@ -964,10 +964,9 @@ impl Project {
         self.require_single_repair_journal()?;
         self.validate_repair_receipt(&pending.transaction)?;
         let manifest = self.read_manifest()?;
-        let observed_manifest = manifest_hash(&manifest)?;
         if let Some(base) = pending.base_of(&manifest)? {
             self.publish_repair_manifest(&pending, base)?;
-        } else if observed_manifest == pending.result_manifest {
+        } else if manifest.is(&pending.result_manifest)? {
             let phases = self.repair_authority_phases(&pending)?;
             if (pending.decisions.is_some() && !phases.decisions)
                 || (pending.catalog.is_some() && !phases.catalog)
@@ -1021,7 +1020,7 @@ impl Project {
             }
         }
         pending.apply_manifest(&mut manifest)?;
-        if manifest_hash(&manifest)? != pending.result_manifest {
+        if !manifest.is(&pending.result_manifest)? {
             return Err(pending.conflict());
         }
         let staged_manifest = self.stage_manifest(&manifest)?;
@@ -1278,11 +1277,10 @@ impl Pending {
     /// one where only some books of a saga were replaced: an interruption can
     /// fall between two of their files. `None` once the transaction is complete.
     fn base_of(&self, observed: &Manifest) -> Result<Option<Manifest>> {
-        let hash = manifest_hash(observed)?;
-        if hash == self.base_manifest {
+        if observed.is(&self.base_manifest)? {
             return Ok(Some(observed.clone()));
         }
-        if hash == self.result_manifest {
+        if observed.is(&self.result_manifest)? {
             return Ok(None);
         }
         let mut base = observed.clone();
@@ -1293,7 +1291,7 @@ impl Pending {
                 }
             }
         }
-        Ok((manifest_hash(&base)? == self.base_manifest).then_some(base))
+        Ok(base.is(&self.base_manifest)?.then_some(base))
     }
 
     fn apply_manifest(&self, manifest: &mut Manifest) -> Result<()> {
@@ -1318,8 +1316,4 @@ fn apply_repair_chapters<'a>(
         chapter.revisions.push(revision.clone());
     }
     Some(())
-}
-
-fn manifest_hash(manifest: &Manifest) -> Result<ContentHash> {
-    Ok(ContentHash::of(&serde_json::to_vec(manifest)?))
 }

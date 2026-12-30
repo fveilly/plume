@@ -413,6 +413,8 @@
   "interrupted rename {0} conflicts with the working files or manifest; preserve the rename journal and staging files before resolving the conflict": {"fr": "le renommage interrompu {0} est en conflit avec les fichiers ou le manifeste ; gardez son journal et résolvez le conflit", "es": "el cambio de nombre interrumpido {0} está en conflicto con los archivos o el manifiesto; conserva su diario y resuelve el conflicto"},
   "chapter {0} has no recorded revision": {"fr": "le chapitre {0} n’a pas de version enregistrée", "es": "el capítulo {0} no tiene ninguna versión registrada"},
   "snapshot checksum does not match {0}": {"fr": "l’empreinte de la copie ne correspond pas à {0}", "es": "la huella de la copia no coincide con {0}"},
+  "the saved history {0} is damaged": {"fr": "l’historique enregistré {0} est abîmé", "es": "el historial guardado {0} está dañado"},
+  "this project was saved by a newer version of Plume (format {0})": {"fr": "ce projet a été enregistré par une version plus récente de Plume (format {0})", "es": "este proyecto lo guardó una versión más reciente de Plume (formato {0})"},
   "{0} has changed since its last snapshot; run plume index first": {"fr": "{0} a changé depuis sa dernière copie ; lancez d’abord plume index", "es": "{0} ha cambiado desde su última copia; ejecuta primero plume index"},
   "chapter revision is stale; requested {requested}, current revision is {current}": {"fr": "la version du chapitre est périmée ; demandée : {requested}, actuelle : {current}", "es": "la versión del capítulo está obsoleta; pedida: {requested}, actual: {current}"},
   "revision {0} does not belong to this chapter": {"fr": "la version {0} n’appartient pas à ce chapitre", "es": "la versión {0} no pertenece a este capítulo"},

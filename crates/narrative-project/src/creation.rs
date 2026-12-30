@@ -473,7 +473,7 @@ impl Project {
                 return Err(Error::InvalidCreationTarget);
             }
         };
-        if self.history_sha256(manifest, file_name)? != *expected
+        if !self.is_history(manifest, file_name, expected)?
             || self.creation_config_sha256()? != grant.config_sha256
         {
             return Err(Error::StaleCreation);
@@ -631,8 +631,21 @@ impl Project {
         manifest: &Manifest,
         file_name: &str,
     ) -> Result<ContentHash> {
-        let bytes = match self.book_named(file_name) {
-            None => serde_json::to_vec(manifest)?,
+        self.own_history(manifest, file_name).sha256()
+    }
+
+    pub(super) fn is_history(
+        &self,
+        manifest: &Manifest,
+        file_name: &str,
+        sha256: &ContentHash,
+    ) -> Result<bool> {
+        self.own_history(manifest, file_name).is(sha256)
+    }
+
+    fn own_history(&self, manifest: &Manifest, file_name: &str) -> Manifest {
+        match self.book_named(file_name) {
+            None => manifest.clone(),
             Some(book) => {
                 let own = |chapters: &[Chapter]| -> Vec<Chapter> {
                     chapters
@@ -644,13 +657,12 @@ impl Project {
                         .cloned()
                         .collect()
                 };
-                serde_json::to_vec(&Manifest {
+                Manifest {
                     schema_version: manifest.schema_version,
                     chapters: own(&manifest.chapters),
                     archived_chapters: own(&manifest.archived_chapters),
-                })?
+                }
             }
-        };
-        Ok(ContentHash::of(&bytes))
+        }
     }
 }

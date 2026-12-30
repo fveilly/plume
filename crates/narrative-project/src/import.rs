@@ -204,7 +204,7 @@ impl Project {
             Chapter {
                 document_id: Uuid::new_v4(),
                 file_name,
-                revisions: vec![revision],
+                revisions: vec![revision].into(),
                 scene_titles: Default::default(),
             },
         );

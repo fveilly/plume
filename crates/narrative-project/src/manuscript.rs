@@ -92,7 +92,7 @@ impl PendingChapterCreation {
             Chapter {
                 document_id: self.receipt.document_id,
                 file_name: self.file_name,
-                revisions: vec![self.revision],
+                revisions: vec![self.revision].into(),
                 scene_titles: Default::default(),
             },
         );
@@ -145,7 +145,11 @@ impl Project {
         text: &str,
         pending: PendingChapterCreation,
     ) -> Result<Receipt> {
-        if self.history_sha256(manifest, &pending.file_name)? != pending.expected_manifest_sha256 {
+        if !self.is_history(
+            manifest,
+            &pending.file_name,
+            &pending.expected_manifest_sha256,
+        )? {
             return Err(Error::StaleCreation);
         }
         let position =
@@ -204,7 +208,11 @@ impl Project {
             clear_journal(path)?;
             return Ok(Some(pending.receipt));
         }
-        if self.history_sha256(&manifest, &pending.file_name)? != pending.expected_manifest_sha256 {
+        if !self.is_history(
+            &manifest,
+            &pending.file_name,
+            &pending.expected_manifest_sha256,
+        )? {
             return Err(pending.receipt.conflict());
         }
         let working = self.creation_destination(&pending.file_name, true)?;
@@ -383,7 +391,7 @@ impl Project {
         let (scenes, diagnostics) =
             if historical.is_some() && reference.scene_separator == self.config.scene_separator {
                 (
-                    reference.scenes.clone(),
+                    reference.scenes.to_vec(),
                     reference.identity_diagnostics.clone(),
                 )
             } else {

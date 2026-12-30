@@ -463,7 +463,7 @@ impl Project {
         &self,
         source: &RevisionBinding,
     ) -> Result<(Revision, bool)> {
-        let mut chapter = self
+        let chapter = self
             .manifest()?
             .chapters
             .into_iter()
@@ -491,7 +491,7 @@ impl Project {
         } else {
             false
         };
-        Ok((chapter.revisions.swap_remove(index), current))
+        Ok((Revision::clone(&chapter.revisions[index]), current))
     }
 
     pub fn store_translation_artifact(

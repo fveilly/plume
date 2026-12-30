@@ -417,6 +417,7 @@ fn corrupt_snapshots_and_manifest_path_traversal_are_rejected() {
     ));
 
     let mut manifest = manifest;
+    manifest.schema_version = 1;
     manifest.chapters[0].file_name = "../outside.md".to_owned();
     fs::write(
         book.root.join(".narrative/manifest.json"),

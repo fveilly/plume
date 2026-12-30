@@ -28,6 +28,7 @@ pub struct ManuscriptSettings {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Manifest {
+    /// The format of the file it was read from.
     pub schema_version: u32,
     pub chapters: Vec<Chapter>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -38,18 +39,21 @@ pub struct Manifest {
 pub struct Chapter {
     pub document_id: Uuid,
     pub file_name: String,
-    pub revisions: Vec<Revision>,
+    pub revisions: crate::History,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub scene_titles: BTreeMap<Uuid, String>,
 }
 
 impl Chapter {
     pub fn latest(&self) -> Option<&Revision> {
-        self.revisions.last()
+        self.revisions.last().map(|revision| &**revision)
     }
 
     pub fn revision(&self, id: Uuid) -> Option<&Revision> {
-        self.revisions.iter().find(|revision| revision.id == id)
+        let mut revisions = self.revisions.iter().rev();
+        revisions
+            .find(|revision| revision.id == id)
+            .map(|revision| &**revision)
     }
 }
 
@@ -66,7 +70,7 @@ pub struct Revision {
     pub scene_separator: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manual_scene_starts: Option<Vec<Uuid>>,
-    pub scenes: Vec<Scene>,
+    pub scenes: crate::Scenes,
     pub identity_diagnostics: Vec<IdentityDiagnostic>,
 }
 

@@ -263,7 +263,7 @@ pub fn compile(project: &Project, spec: &ContextSpec) -> Result<Packet, Error> {
             omitted_for_budget.push(provenance);
         }
     }
-    if serde_json::to_vec(&project.manifest()?)? != serde_json::to_vec(&manifest)? {
+    if project.manifest()?.sha256()? != manifest.sha256()? {
         return Err(Error::UnavailableRead);
     }
     let bytes = serde_json::to_vec(&request)?;

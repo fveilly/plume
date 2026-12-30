@@ -7,10 +7,10 @@
 //! such a record by its digest follows.
 
 use crate::{
-    AnalysisReview, Book, CONFIG, CatalogRevision, Chapter, Error, MANIFEST, Manifest, Project,
-    Result, SNAPSHOTS,
+    AnalysisReview, Book, CONFIG, CatalogRevision, Chapter, Error, MANIFEST, Project, Result,
+    SNAPSHOTS,
     articles::ARTICLES,
-    book,
+    book, check_metadata_size,
     images::{self, IMAGES},
     name_key,
     storage::{self, MAX_METADATA_BYTES, MAX_SOURCE_BYTES, at},
@@ -810,15 +810,14 @@ impl Project {
             ),
             None => ("manuscript".into(), MANIFEST.into()),
         };
-        let manifest: Manifest =
-            serde_json::from_slice(&storage::read(&source.path(&history)?, MAX_METADATA_BYTES)?)?;
+        let manifest = source.read_history(&source.path(&history)?)?.unpacked();
         copy_tree(
             &source.path(&folder)?,
             &self.path(&format!("manuscript/{}", book.folder))?,
         )?;
         let chapters = || manifest.chapters.iter().chain(&manifest.archived_chapters);
         for hash in chapters()
-            .flat_map(|chapter: &Chapter| &chapter.revisions)
+            .flat_map(|chapter: &Chapter| chapter.revisions.iter())
             .map(|revision| &revision.sha256)
             .collect::<HashSet<_>>()
         {
@@ -840,11 +839,10 @@ impl Project {
                 copy_tree(&from, &self.path(&folder)?)?;
             }
         }
-        write_json(
-            &self.path(&format!(".narrative/books/{}/manifest.json", book.id))?,
-            &manifest,
-            true,
-        )
+        let path = self.path(&format!(".narrative/books/{}/manifest.json", book.id))?;
+        let bytes = self.history_bytes(&manifest)?;
+        check_metadata_size(&path, &bytes)?;
+        storage::write(&path, &bytes, true)
     }
 
     /// Copies records named after the text they belong to. The same text says the same.

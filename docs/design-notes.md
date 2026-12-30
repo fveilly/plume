@@ -9,10 +9,23 @@ How Plume stores, checks and shares things, with the reasons and the tests behin
 | Project settings | `narrative.toml` contains `schema_version`, an opaque `project_id`, an optional display `title`, the canonicalized source language identifier and a single CommonMark scene delimiter. |
 | Manuscript | `manuscript/<filename>.md` holds the editable source. Imports copy exact UTF-8 bytes and register chapters in argument order. Chapter moves update manuscript order in the manifest. Distinct filenames must be portable across Windows and Linux. |
 | Manifest | `.narrative/manifest.json` holds ordered chapters with document UUIDs and chronological revisions. A revision records its own UUID, parent UUID, UTC Unix milliseconds, exact SHA-256, scene delimiter and ordered scene and block records. Optional `manual_scene_starts` stores an authored layout. Restore and undo can record the selected historical UUID in `restored_from_revision_id`. |
+| Older revisions | `.narrative/history/<sha256>.json` holds a run of past revisions of one chapter, named in order by the manifest. A pack never changes. See [Manifest version 2](#manifest-version-2). |
 | Source blob | `.narrative/snapshots/<sha256>.md` holds the exact original bytes. Repeated content shares the blob. Reads verify the digest before using the ranges. |
 | Intake packet | `translations/<locale>/packets/<sha256>.json` holds an intake at a frozen source revision with track rules, source status and consulted reference hashes. Named editions have their own packet directory. The filename hashes the full stored JSON. |
 
-Version 1 rejects unsupported config and manifest versions. Future migrations need explicit readers and backups before replacement. Project-critical metadata and snapshots travel with the book. Backups must preserve them together.
+Plume reads manifest versions 1 and 2, writes version 2, and rejects others. The other formats are at version 1. Future migrations need explicit readers and backups before replacement. Project-critical metadata and snapshots travel with the book. Backups must preserve them together.
+
+### Manifest version 2
+
+Autosave records a revision after each short pause. Version 1 listed every scene and block of the chapter again in each of them, about 55 KB for a chapter of 5,000 words, and rewrote it all at each save. A book of 500,000 words would have reached the 64 MiB limit on metadata after about 1,200 saves, and Plume would then have refused to save it.
+
+- The manifest holds the latest revision of a chapter whole. Each earlier one is its own record plus the scene and block rows that differ from the revision after it. A place counts from the end of the row before, so an edit leaves the rows after it alone. An ordinary save adds about 700 bytes.
+- Once the earlier revisions of a chapter reach 256 rows, they move to a pack in `.narrative/history`. A pack starts with a whole revision, so it needs no other file. Its name is the hash of its bytes, checked when it is read. The packs a manifest names are written before it.
+- Nothing is dropped: every revision keeps its ID, parent, time, hash, scenes and blocks. They are put together again only when something reads them. `plume inspect --json` still shows every revision whole.
+- A version 1 manifest is read as it is. The first save after that writes version 2 and keeps the old file beside it as `manifest-v1.json`. An earlier version of Plume refuses a version 2 manifest.
+- Creation grants and repair transactions identify a history by its chapters, the ID and hash of all their revisions, and the latest ones in full. The hash of the whole version 1 file still counts while that file is in use, so that an operation interrupted before an update can finish.
+
+Measured on a synthetic book of 500,000 words in 100 chapters: after 100,000 saves, the manifest takes 6 MB and is written in 0.02 seconds, and the project opens in 0.5 seconds. Each saved text still has its own snapshot file.
 
 The locale parser accepts language identifiers with optional script, region and variants, such as `fr-FR` and `en-GB`. Extended BCP 47 tags and named tracks targeting the same locale remain future format work. Intake uses one track directory per locale.
 

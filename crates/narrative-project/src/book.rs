@@ -7,12 +7,12 @@
 //! keeps the layout it always had.
 
 use crate::{
-    Chapter, Error, MANIFEST, MAX_METADATA_BYTES, Manifest, Project, Result, check_metadata_size,
-    check_version, json_bytes,
+    Chapter, Error, MANIFEST, MANIFEST_VERSION, MAX_METADATA_BYTES, Manifest, Project, Result,
+    check_metadata_size,
     merge::{copy_file, files_in, hash_file},
     portable_file_name, storage, utf8, windows_device_name,
 };
-use narrative_core::{Locale, SCHEMA_VERSION};
+use narrative_core::Locale;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -207,12 +207,12 @@ impl Project {
         current.write_chapters(&folder, chapters, |written| {
             if !written.is_empty() {
                 let manifest = Manifest {
-                    schema_version: SCHEMA_VERSION,
+                    schema_version: MANIFEST_VERSION,
                     chapters: written,
                     archived_chapters: Vec::new(),
                 };
                 let path = current.book_manifest(&book)?;
-                let bytes = json_bytes(&manifest)?;
+                let bytes = current.history_bytes(&manifest)?;
                 check_metadata_size(&path, &bytes)?;
                 storage::write(&path, &bytes, true)?;
                 storage::sync_parent(&path)?;
@@ -280,7 +280,7 @@ impl Project {
                 written.push(Chapter {
                     document_id,
                     file_name: file_name.clone(),
-                    revisions: vec![self.record_revision(&path, text.as_bytes(), None)?],
+                    revisions: vec![self.record_revision(&path, text.as_bytes(), None)?].into(),
                     scene_titles: Default::default(),
                 });
             }
@@ -356,12 +356,12 @@ impl Project {
         storage::mkdir(&self.path(".narrative/books")?)?;
         storage::mkdir(&self.path(&format!(".narrative/books/{}", book.id))?)?;
         let manifest = Manifest {
-            schema_version: SCHEMA_VERSION,
+            schema_version: MANIFEST_VERSION,
             chapters: Vec::new(),
             archived_chapters: Vec::new(),
         };
         let path = self.book_manifest(book)?;
-        storage::write(&path, &json_bytes(&manifest)?, false)?;
+        storage::write(&path, &self.history_bytes(&manifest)?, false)?;
         storage::sync_parent(&path)
     }
 
@@ -413,7 +413,7 @@ impl Project {
             return Ok(());
         }
         let from = self.path("manuscript")?;
-        let old = read_one(&self.path(MANIFEST)?)?;
+        let old = self.read_one(&self.path(MANIFEST)?)?;
         let recorded: HashMap<_, _> = old
             .chapters
             .iter()
@@ -521,15 +521,16 @@ impl Project {
 
     pub(crate) fn read_manifest(&self) -> Result<Manifest> {
         if !self.is_saga() {
-            return read_one(&self.path(MANIFEST)?);
+            return self.read_one(&self.path(MANIFEST)?);
         }
         let mut whole = Manifest {
-            schema_version: SCHEMA_VERSION,
+            schema_version: MANIFEST_VERSION,
             chapters: Vec::new(),
             archived_chapters: Vec::new(),
         };
         for book in self.visible_books() {
-            let mut manifest = read_one(&self.book_manifest(book)?)?;
+            let mut manifest = self.read_one(&self.book_manifest(book)?)?;
+            whole.schema_version = whole.schema_version.min(manifest.schema_version);
             for chapter in manifest
                 .chapters
                 .iter_mut()
@@ -545,13 +546,22 @@ impl Project {
         Ok(whole)
     }
 
+    pub(crate) fn read_one(&self, path: &Path) -> Result<Manifest> {
+        let manifest = self.read_history(path)?;
+        for chapter in manifest.chapters.iter().chain(&manifest.archived_chapters) {
+            portable_file_name(Path::new(&chapter.file_name))?;
+        }
+        Ok(manifest)
+    }
+
     /// Writes the new history beside the current one. A saga only rewrites the
     /// books that changed, so an edit in one chapter replaces one file.
     pub(crate) fn stage_manifest(&self, manifest: &Manifest) -> Result<StagedManifest> {
         if !self.is_saga() {
             let path = self.path(MANIFEST)?;
-            let bytes = json_bytes(manifest)?;
+            let bytes = self.history_bytes(manifest)?;
             check_metadata_size(&path, &bytes)?;
+            self.back_up_history(manifest, &path)?;
             return Ok(StagedManifest(vec![(
                 path.clone(),
                 storage::stage(&path, &bytes)?,
@@ -579,11 +589,12 @@ impl Project {
             };
             kept += part.chapters.len() + part.archived_chapters.len();
             let path = self.book_manifest(book)?;
-            let bytes = json_bytes(&part)?;
+            let bytes = self.history_bytes(&part)?;
             if storage::read(&path, MAX_METADATA_BYTES)? == bytes {
                 continue;
             }
             check_metadata_size(&path, &bytes)?;
+            self.back_up_history(manifest, &path)?;
             staged.push((path.clone(), storage::stage(&path, &bytes)?));
         }
         // A chapter that belongs to no book here would silently lose its history.
@@ -709,15 +720,6 @@ fn is_copy(from: &Path, folder: &Path) -> Result<bool> {
         }
     }
     Ok(true)
-}
-
-fn read_one(path: &Path) -> Result<Manifest> {
-    let manifest: Manifest = serde_json::from_slice(&storage::read(path, MAX_METADATA_BYTES)?)?;
-    check_version("manifest", manifest.schema_version)?;
-    for chapter in manifest.chapters.iter().chain(&manifest.archived_chapters) {
-        portable_file_name(Path::new(&chapter.file_name))?;
-    }
-    Ok(manifest)
 }
 
 pub(crate) fn new_book(books: &[Book], title: &str) -> Result<Book> {

@@ -183,7 +183,7 @@ fn an_edit_replaces_the_history_of_one_book_only() {
     assert_eq!(fs::read(saga.manifest(0)).unwrap(), before);
     let history = fs::read_to_string(saga.manifest(1)).unwrap();
     // On disk a book is written like any single manuscript.
-    assert!(history.contains("\"file_name\": \"01.md\""));
+    assert!(history.contains("\"file_name\":\"01.md\""));
     assert_eq!(
         saga.project.chapter(3).unwrap().source(),
         "La crue baisse.\n"

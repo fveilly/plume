@@ -513,7 +513,7 @@ impl Project {
             })
             .collect::<Result<Vec<_>>>()?;
         Ok(Base {
-            indexed_manifest_sha256: ContentHash::of(&serde_json::to_vec(manifest)?),
+            indexed_manifest_sha256: manifest.sha256()?,
             inputs,
             chapters,
             active_heads: records.heads(),

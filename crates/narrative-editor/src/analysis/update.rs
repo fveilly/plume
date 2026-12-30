@@ -97,10 +97,13 @@ impl<'a> Readings<'a> {
         }
         let texts = self.texts.get().expect("the list was read");
         for revision in item.chapter.chapter().revisions.iter().rev() {
+            // Most of the many versions are only looked through.
+            let mut read = revision.scenes.outline().into_iter();
+            if !read.any(|scene| scene.id == item.scene.id && texts.contains(&scene.sha256)) {
+                continue;
+            }
             let mut scenes = revision.scenes.iter();
-            let Some(scene) =
-                scenes.find(|scene| scene.id == item.scene.id && texts.contains(&scene.sha256))
-            else {
+            let Some(scene) = scenes.find(|scene| scene.id == item.scene.id) else {
                 continue;
             };
             let Some(known) = super::current(self.project, &scene.sha256, true)? else {

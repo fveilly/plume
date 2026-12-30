@@ -15,6 +15,7 @@ mod diagnostics;
 pub mod dispatch_budget;
 mod evidence;
 pub mod extraction;
+mod history;
 mod identity;
 mod images;
 mod import;
@@ -54,6 +55,7 @@ pub use decision::{
 };
 pub use diagnostics::adjacent_repetitions;
 pub use evidence::ReferenceState;
+pub use history::{History, MANIFEST_VERSION, SceneOutline, Scenes};
 pub use images::{ImageEdit, ImageSource, PageImage, bitmap_type};
 pub use import::{
     ImportChapter, ImportDisposition, ImportPreview, ImportScene, ImportSourceStatus,
@@ -203,6 +205,10 @@ pub enum Error {
     MissingRevision(String),
     #[error("snapshot checksum does not match {0}")]
     CorruptSnapshot(ContentHash),
+    #[error("the saved history {0} is damaged")]
+    CorruptHistory(ContentHash),
+    #[error("this project was saved by a newer version of Plume (format {0})")]
+    UnsupportedManifest(u32),
     #[error("{0} has changed since its last snapshot; run plume index first")]
     UnindexedChapter(String),
     #[error("chapter revision is stale; requested {requested}, current revision is {current}")]
@@ -293,6 +299,7 @@ pub struct Project {
     importing: bool,
     canon: canon::CanonMemory,
     memory: memory::Memory,
+    packs: history::Packs,
 }
 
 impl Project {
@@ -327,6 +334,7 @@ impl Project {
             importing: false,
             canon: canon::CanonMemory::default(),
             memory: memory::Memory::default(),
+            packs: history::Packs::default(),
         };
         let _lock = project.lock()?;
         let config_path = project.path(CONFIG)?;
@@ -345,11 +353,11 @@ impl Project {
                 return project.record_config(&config_path);
             }
             let manifest = Manifest {
-                schema_version: SCHEMA_VERSION,
+                schema_version: MANIFEST_VERSION,
                 chapters: Vec::new(),
                 archived_chapters: Vec::new(),
             };
-            write_json(&manifest_path, &manifest, false)?;
+            storage::write(&manifest_path, &project.history_bytes(&manifest)?, false)?;
         } else {
             let manifest = project.manifest()?;
             if project.is_saga()
@@ -403,6 +411,7 @@ impl Project {
             importing: false,
             canon: canon::CanonMemory::default(),
             memory: memory::Memory::default(),
+            packs: history::Packs::default(),
         };
         project.check_books()?;
         Ok(project)
@@ -478,6 +487,7 @@ impl Project {
             importing: false,
             canon: canon::CanonMemory::default(),
             memory: memory::Memory::default(),
+            packs: history::Packs::default(),
         };
         check_version("project", current.config.schema_version)?;
         if !markdown::valid_separator(&current.config.scene_separator) {
@@ -513,6 +523,7 @@ impl Project {
         if project.config.project_id == self.config.project_id {
             project.canon = self.canon.clone();
             project.memory = self.memory.clone();
+            project.packs = self.packs.clone();
         }
         match self.book {
             Some(book) => project.book(book),
@@ -830,7 +841,7 @@ impl Project {
                 .as_millis() as u64,
             scene_separator: self.config.scene_separator.clone(),
             manual_scene_starts,
-            scenes,
+            scenes: scenes.into(),
             identity_diagnostics,
         };
         validate_ranges(&revision, source)?;
