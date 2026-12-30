@@ -49,6 +49,8 @@ Right-click a scene or chapter in the sidebar to rename or delete it. Deleting a
 
 Right-click a chapter or scene for its rename and statistics commands, or select it and press **F2**. A chapter rename changes its Markdown filename. A scene rename saves a title for the chapter tree and the editor. Edit the manuscript heading directly to change the printed text.
 
+To take the whole text of a chapter to another program, right-click it and choose **Copy the chapter**. The text is copied as Markdown, with what you have just typed.
+
 ### Earlier versions of a chapter
 
 Right-click a chapter in the sidebar and choose **Earlier versions of the chapter…**, also in the **File** menu. The versions are listed by day. Plume shows one for each time you stopped writing for ten minutes, one for each half hour of writing without a stop, and the text just before a proposal was accepted, a passage was removed or another version came back.

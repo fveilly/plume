@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Copy a whole chapter: right-click it in the sidebar
 - A package for Linux, as an experiment: Ubuntu 24.04, Debian 13, Linux Mint 22 and later. It updates from the app, as on Windows
 
 ## 0.2.1

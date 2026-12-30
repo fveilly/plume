@@ -3346,6 +3346,14 @@ const openVersions = (documentId = chapterId()) => action(async () => {
   await versionsWindow.open(chapter, title(chapter.file_name));
 });
 
+/** Copies the whole chapter as it is on screen, also what is not saved yet. */
+const copyChapter = documentId => action(async () => {
+  const text = documentId === chapterId() ? draftChapterText(state.chapter, state.editScene, state.raw)
+    : (await request("chapter", { document_id: documentId })).text;
+  await navigator.clipboard.writeText(editorText(text));
+  showEditorHint(t("chapter-copied"));
+});
+
 const deleteManuscriptItem = (documentId, sceneId) => action(async () => {
   if (!await saveDraft()) return;
   const chapter = documentId === chapterId() ? state.chapter : await request("chapter", { document_id: documentId });
@@ -3870,6 +3878,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
   if (chapter) return [
     command("rename-chapter", () => openRename(chapter)),
     command("new-scene", () => newScene(chapter, null)),
+    command("copy-chapter", () => copyChapter(chapter)),
     command("chapter-statistics", () => openStatistics(chapter, null)),
     command("chapter-versions", () => openVersions(chapter)),
     ...["up", "down"].map(way => {
