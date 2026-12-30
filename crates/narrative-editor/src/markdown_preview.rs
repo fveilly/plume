@@ -1,6 +1,6 @@
 use crate::{Editor, Result};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use narrative_project::bitmap_type;
+use narrative_project::{Project, bitmap_type};
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd, html};
 use serde::Serialize;
 use std::{collections::HashSet, ops::Range};
@@ -29,10 +29,7 @@ impl Editor {
             if remaining == 0 {
                 return None;
             }
-            let path = percent_encoding::percent_decode_str(url)
-                .decode_utf8()
-                .ok()?;
-            let bytes = project.preview_bitmap(&path, remaining).ok()?;
+            let bytes = linked_bitmap(&project, url, remaining)?;
             let source = image_source(&bytes)?;
             remaining -= bytes.len() as u64;
             Some(source)
@@ -72,6 +69,14 @@ fn markdown_footnotes(markdown: &str) -> Vec<MarkdownFootnote> {
         note.referenced = references.contains(&note.label);
     }
     notes
+}
+
+/// The picture that a link of a chapter leads to, looked up beside the chapters of its book.
+pub(crate) fn linked_bitmap(project: &Project, link: &str, max_bytes: u64) -> Option<Vec<u8>> {
+    let path = percent_encoding::percent_decode_str(link)
+        .decode_utf8()
+        .ok()?;
+    project.preview_bitmap(&path, max_bytes).ok()
 }
 
 /// An image as a page can show it.

@@ -56,7 +56,7 @@ node --test apps/desktop/tests/*.test.mjs
 
 The desktop app is a separate package. Run the Cargo commands again with `--manifest-path apps/desktop/src-tauri/Cargo.toml` (without `--workspace` and `--all`).
 
-Each format is a feature: `import-docx`, `import-epub`, `import-pdf` and `export-docx`. All are on. To build without the others, name those you want:
+Each format is a feature: `import-docx`, `import-epub`, `import-pdf`, `export-docx` and `export-epub`. All are on. To build without the others, name those you want:
 
 ```sh
 cargo run --locked --offline --manifest-path apps/desktop/src-tauri/Cargo.toml --no-default-features --features import-docx,export-docx

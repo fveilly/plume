@@ -1177,9 +1177,20 @@ A `.docx` goes through the same preview, chapters and writing as an EPUB. It is 
 - The same text gives the same bytes: the file has no date and no author name. A chapter whose file is missing is left out, as in the sidebar, and a volume without a chapter is refused.
 - The system dialog asks before it replaces a file. When the file cannot be replaced, the message says to close it in Word, which locks what it shows.
 
+### Exporting to EPUB
+
+`Editor::export_epub` writes an EPUB 3 from the same text, with the same rules for titles, volumes, notes that nothing calls, HTML, addresses and missing chapters. It adds no library either.
+
+- Each volume and each chapter is its own page. A table of contents of EPUB 2 stands beside the one of EPUB 3, for older readers. The first level of heading is always the title of the page, so that chapters inside a volume look like the others.
+- The style sheet sets spaces and indents, and leaves the font, the size and the colors to the reader.
+- The identifier is that of the volume, or of the project for the whole, so that a reader takes a new export for the same book. The format asks for a date: it is the last time one of the exported chapters was saved. The same text and pictures therefore give the same bytes.
+- Notes are numbered in each chapter, in the order of their first call, and stand at its end. A note called twice is written once and leads back to the first call. A call inside a note is written as it is.
+- Pictures are found by the rule of the preview: PNG, JPEG, GIF or WebP inside the manuscript folder, up to 4 MB. They lose their file name, and the same picture is kept once. The others are left out and counted.
+- The `mimetype` file comes first and is not compressed, as the format asks. The ZIP writer keeps any file as it is when compression makes it no smaller.
+
 ### Building without a format
 
-`import-docx`, `import-epub`, `import-pdf` and `export-docx` are features of `narrative-editor`, and the desktop package passes them on. All are on by default. The PDF feature brings the most: 38 of the 56 packages that the imports add. Without `export-docx` the menu has no export. The command line imports none of these files, so it builds without them. The import window names the formats of the build, which come from the crate and not from the translations.
+`import-docx`, `import-epub`, `import-pdf`, `export-docx` and `export-epub` are features of `narrative-editor`, and the desktop package passes them on. All are on by default. The PDF feature brings the most: 38 of the 56 packages that the imports add. The menu shows the exports of the build. The command line imports none of these files, so it builds without them. The import window names the formats of the build, which come from the crate and not from the translations.
 
 ### Sheets for the assistant
 

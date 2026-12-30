@@ -1561,32 +1561,85 @@ fn read_clipboard() -> UiResult<String> {
     }
 }
 
-/// Writes a volume, or the whole project without one, as a Word document where the author says.
+/// The files that a book can be exported to.
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum BookFormat {
+    Docx,
+    Epub,
+}
+
+/// A book in one file, and what the save dialog says about it.
+struct WrittenBook {
+    name: String,
+    bytes: Vec<u8>,
+    images: usize,
+    title: &'static str,
+    kind: &'static str,
+    extension: &'static str,
+}
+
+#[cfg_attr(
+    not(any(feature = "export-docx", feature = "export-epub")),
+    allow(unused_variables)
+)]
+fn write_book(editor: &Editor, book: Option<Uuid>, format: BookFormat) -> UiResult<WrittenBook> {
+    match format {
+        #[cfg(feature = "export-docx")]
+        BookFormat::Docx => {
+            let exported = editor.export_docx(book).map_err(message)?;
+            Ok(WrittenBook {
+                name: exported.file_name,
+                bytes: exported.bytes,
+                images: exported.images,
+                title: "export-docx-title",
+                kind: "Word",
+                extension: "docx",
+            })
+        }
+        #[cfg(feature = "export-epub")]
+        BookFormat::Epub => {
+            let exported = editor.export_epub(book).map_err(message)?;
+            Ok(WrittenBook {
+                name: exported.file_name,
+                bytes: exported.bytes,
+                images: exported.images,
+                title: "export-epub-title",
+                kind: "EPUB",
+                extension: "epub",
+            })
+        }
+        #[cfg(not(all(feature = "export-docx", feature = "export-epub")))]
+        _ => Err("This version of Plume cannot export to this format.".into()),
+    }
+}
+
+/// Writes a volume, or the whole project without one, as one file where the author says.
 /// Returns nothing when they change their mind.
 #[tauri::command]
 async fn export_book(
     app: tauri::AppHandle,
     project_id: Uuid,
     book: Option<Uuid>,
+    format: BookFormat,
 ) -> UiResult<serde_json::Value> {
-    #[cfg(feature = "export-docx")]
-    return tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         let editor = app.state::<Desktop>().current(Some(project_id))?;
         let labels = preferences::active_labels(&app);
-        let exported = editor.export_docx(book).map_err(message)?;
+        let exported = write_book(&editor, book, format)?;
         let Some(destination) = app
             .dialog()
             .file()
-            .set_title(labels.get("export-book-title"))
-            .set_file_name(&exported.file_name)
-            .add_filter("Word", &["docx"])
+            .set_title(labels.get(exported.title))
+            .set_file_name(&exported.name)
+            .add_filter(exported.kind, &[exported.extension])
             .blocking_save_file()
         else {
             return Ok(serde_json::Value::Null);
         };
         let path = destination.into_path().map_err(message)?;
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        // Word locks a document that it shows.
+        // Word and some readers lock the file that they show.
         preferences::write_file(&path, &exported.bytes).map_err(|error| {
             let is_there = path.exists();
             if is_there {
@@ -1598,12 +1651,7 @@ async fn export_book(
         Ok(serde_json::json!({ "name": name, "images": exported.images }))
     })
     .await
-    .map_err(message)?;
-    #[cfg(not(feature = "export-docx"))]
-    {
-        let _ = (app, project_id, book);
-        Err("This version of Plume cannot export a book.".into())
-    }
+    .map_err(message)?
 }
 
 #[tauri::command]

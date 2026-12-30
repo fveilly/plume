@@ -39,7 +39,10 @@ pub fn localized(
         .text("manage-books", l("manage-books"))
         .separator();
     if cfg!(feature = "export-docx") {
-        file = file.text("export-book", l("export-book"));
+        file = file.text("export-docx", l("export-docx"));
+    }
+    if cfg!(feature = "export-epub") {
+        file = file.text("export-epub", l("export-epub"));
     }
     let file = file
         .text("export-wiki", l("export-wiki"))

@@ -2,26 +2,13 @@
 
 mod parts;
 
-use super::{Volume, zip::zip};
-use crate::markdown_preview::markdown_options;
-use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
-use pulldown_cmark::{Event, LinkType, Parser, Tag, TagEnd};
-use std::{collections::HashMap, ops::Range};
-
-/// What an address cannot hold as it is. Word refuses a whole document for one bad link.
-const ADDRESS: &AsciiSet = &CONTROLS
-    .add(b' ')
-    .add(b'"')
-    .add(b'<')
-    .add(b'>')
-    .add(b'[')
-    .add(b'\\')
-    .add(b']')
-    .add(b'^')
-    .add(b'`')
-    .add(b'{')
-    .add(b'|')
-    .add(b'}');
+use super::{
+    Volume,
+    markdown::{Notes, address, end_of, escape, levels, notes, parse},
+    zip::zip,
+};
+use pulldown_cmark::{Event, Tag, TagEnd};
+use std::ops::Range;
 
 /// The deepest list and heading that Word has a style for.
 const DEEPEST_LIST: usize = 8;
@@ -67,24 +54,6 @@ pub(super) fn write(title: &str, language: &str, volumes: &[Volume]) -> (Vec<u8>
     (zip(&files), writer.images)
 }
 
-/// Text as XML holds it. Control characters are not allowed, even as entities.
-fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for letter in text.chars() {
-        match letter {
-            '&' => out += "&amp;",
-            '<' => out += "&lt;",
-            '>' => out += "&gt;",
-            '"' => out += "&quot;",
-            '\t' => out.push(letter),
-            '\u{fffe}' | '\u{ffff}' => {}
-            letter if letter.is_ascii_control() => {}
-            letter => out.push(letter),
-        }
-    }
-    out
-}
-
 fn text_run(look: &str, text: &str) -> String {
     let mut run = String::from("<w:r>");
     if !look.is_empty() {
@@ -106,36 +75,6 @@ fn paragraph(style: &str, text: &str) -> String {
     format!(r#"<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{run}</w:p>"#)
 }
 
-/// The address a link leads to, when it is one that Word can open.
-fn address(kind: LinkType, target: &str) -> Option<String> {
-    let target = match kind {
-        LinkType::Email => format!("mailto:{target}"),
-        _ => target.to_owned(),
-    };
-    let (_, rest) = target
-        .split_once("://")
-        .filter(|(scheme, _)| ["http", "https"].contains(&scheme.to_lowercase().as_str()))
-        .or_else(|| target.split_once(':').filter(|(it, _)| *it == "mailto"))?;
-    rest.starts_with(char::is_alphanumeric)
-        .then(|| utf8_percent_encode(&target, ADDRESS).to_string())
-}
-
-/// Where the event that `start` opens is closed.
-fn end_of(events: &[Event], start: usize) -> usize {
-    let mut depth = 0;
-    for (at, event) in events.iter().enumerate().skip(start) {
-        match event {
-            Event::Start(_) => depth += 1,
-            Event::End(_) => depth -= 1,
-            _ => {}
-        }
-        if depth == 0 {
-            return at;
-        }
-    }
-    events.len()
-}
-
 /// What the whole document shares.
 #[derive(Default)]
 struct Writer {
@@ -149,38 +88,9 @@ struct Writer {
 
 impl Writer {
     fn chapter(&mut self, name: &str, text: &str, depth: usize) -> String {
-        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let events: Vec<_> = Parser::new_ext(text, markdown_options()).collect();
-        let level = |event: &Event| match event {
-            Event::Start(Tag::Heading { level, .. }) => Some(*level as usize),
-            _ => None,
-        };
-        let opening = events.first().and_then(level);
-        // The title of the chapter takes the first level, whatever its own is.
-        let above = match opening {
-            Some(level) => level,
-            None => events.iter().filter_map(level).min().unwrap_or(1) - 1,
-        };
-        let mut notes = Notes::new();
-        for (at, event) in events.iter().enumerate() {
-            if let Event::Start(Tag::FootnoteDefinition(label)) = event {
-                let own = at + 1..end_of(&events, at);
-                notes.entry(label.to_lowercase()).or_insert((own, false));
-            }
-        }
-        let mut is_note = false;
-        for event in &events {
-            match event {
-                Event::Start(Tag::FootnoteDefinition(_)) => is_note = true,
-                Event::End(TagEnd::FootnoteDefinition) => is_note = false,
-                Event::FootnoteReference(label) if !is_note => {
-                    if let Some((_, is_called)) = notes.get_mut(&label.to_lowercase()) {
-                        *is_called = true;
-                    }
-                }
-                _ => {}
-            }
-        }
+        let events = parse(text);
+        let (opening, above) = levels(&events);
+        let notes = notes(&events);
         let mut flow = Flow::new(self, &events, &notes);
         flow.heading_shift = (depth, above);
         if opening.is_none() {
@@ -197,9 +107,6 @@ struct List {
     /// The next paragraph is the first of an item, which gets the bullet.
     is_new: bool,
 }
-
-/// Where the notes of a chapter are defined, and whether the text calls them.
-type Notes = HashMap<String, (Range<usize>, bool)>;
 
 struct Flow<'a, 'b> {
     writer: &'a mut Writer,

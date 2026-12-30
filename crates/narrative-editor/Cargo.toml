@@ -8,13 +8,14 @@ publish.workspace = true
 rust-version.workspace = true
 
 [features]
-default = ["export-docx", "import-docx", "import-epub", "import-pdf"]
+default = ["export-docx", "export-epub", "import-docx", "import-epub", "import-pdf"]
 # The files that a book can be imported from. A build without one leaves out what only it needs.
 import-docx = ["dep:crc32fast", "dep:html5ever", "dep:miniz_oxide"]
 import-epub = ["dep:crc32fast", "dep:html5ever", "dep:miniz_oxide"]
 import-pdf = ["dep:hayro-interpret"]
 # The files that a book can be exported to.
 export-docx = ["dep:crc32fast", "dep:miniz_oxide"]
+export-epub = ["dep:crc32fast", "dep:miniz_oxide"]
 
 [dependencies]
 base64 = "0.22"
@@ -60,3 +61,7 @@ required-features = ["import-pdf"]
 [[test]]
 name = "export"
 required-features = ["export-docx", "import-docx"]
+
+[[test]]
+name = "export_epub"
+required-features = ["export-epub", "import-epub"]

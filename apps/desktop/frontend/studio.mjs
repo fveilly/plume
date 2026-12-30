@@ -2901,17 +2901,20 @@ const manageBooks = () => action(async () => { if (await canChangeBooks()) await
 
 const exportDialog = $("book-export");
 const exportChoice = $("book-export-what");
+let exportFormat = "docx";
 /** Writes one volume, or everything without one, where the author says. */
 async function writeBook(book) {
-  const written = await invoke("export_book", { projectId: state.project.project_id, book });
+  const written = await invoke("export_book", { projectId: state.project.project_id, book, format: exportFormat });
   if (!written) return;
   const images = written.images ? ` · ${t("export-book-images").replace("%count%", formatNumber(written.images))}` : "";
   showEditorHint(t("export-book-done").replace("%name%", () => written.name) + images);
 }
-const exportBook = () => action(async () => {
+const exportBook = format => action(async () => {
   if (!state.project) { notify(t("export-book-needs-project")); return; }
   if (state.composing || !await saveDraft()) return;
+  exportFormat = format;
   if (!isSaga(state.project)) { await writeBook(null); return; }
+  $("book-export-heading").textContent = t(`export-${format}-title`);
   const option = (value, label) => {
     const node = element("option", label);
     node.value = value;
@@ -3803,7 +3806,7 @@ const menuActions = {
   "new-project": newProject, "manage-books": manageBooks, "open-project": openProject, "new-chapter": newChapter,
   "manuscript-settings": openManuscriptSettings,
   "add-footnote": addFootnote,
-  "import-chapters": importFiles, "export-book": exportBook, save: saveActive, close: closeActive, find: openFind,
+  "import-chapters": importFiles, "export-docx": () => exportBook("docx"), "export-epub": () => exportBook("epub"), save: saveActive, close: closeActive, find: openFind,
   "new-scene": () => newScene(), settings: preferences.open, statistics: () => openStatistics(),
   rename: renameSelection,
   "show-write": () => showEditorMode("write"), "show-split": () => showEditorMode("split"),

@@ -8,7 +8,7 @@ publish = false
 rust-version = "1.92"
 
 [features]
-default = ["export-docx", "import-docx", "import-epub", "import-pdf"]
+default = ["export-docx", "export-epub", "import-docx", "import-epub", "import-pdf"]
 # The files that a book can be imported from. A build can leave some out, with the libraries that only
 # they need: --no-default-features --features import-docx
 import-docx = ["narrative-editor/import-docx"]
@@ -16,6 +16,7 @@ import-epub = ["narrative-editor/import-epub"]
 import-pdf = ["narrative-editor/import-pdf"]
 # The files that a book can be exported to.
 export-docx = ["narrative-editor/export-docx"]
+export-epub = ["narrative-editor/export-epub"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

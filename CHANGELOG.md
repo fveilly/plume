@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Export to EPUB, for e-readers, with the pictures of the chapters
+
 ## 0.1.0 (first public version)
 
 - Editor for chapters and scenes in Markdown, with saved versions, preview, statistics and themes

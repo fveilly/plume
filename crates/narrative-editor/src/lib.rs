@@ -3,7 +3,7 @@ pub mod analysis;
 mod assistant;
 mod authoring;
 mod book_check;
-#[cfg(feature = "export-docx")]
+#[cfg(any(feature = "export-docx", feature = "export-epub"))]
 pub mod book_export;
 pub mod book_file;
 mod change_impact;

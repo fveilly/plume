@@ -23,7 +23,7 @@ jobs:
       # A build can leave out the formats it does not need.
       - if: runner.os == 'Linux'
         run: |
-          for formats in "" import-docx import-epub import-pdf export-docx; do
+          for formats in "" import-docx import-epub import-pdf export-docx export-epub; do
             cargo +stable clippy -p narrative-editor --all-targets --locked --offline --no-default-features --features "$formats" -- -D warnings
           done
 

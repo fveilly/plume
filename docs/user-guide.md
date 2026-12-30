@@ -116,7 +116,13 @@ Pages about the same person, place or object are joined. Plume asks only where s
 
 ### Export to Word
 
-**File → Export to Word…** writes a volume, or all of them, as one `.docx` file for a reader, an editor or a publisher. It has a title page, each chapter on a new page with its title as a heading, and page numbers. Italics, bold, scene breaks, footnotes, lists, tables and links are kept. Pictures are left out, and Plume says how many. The project does not change, and changes made in the Word file do not come back by themselves. [Export rules](design-notes.md#exporting-to-word)
+**File → Export to Word…** writes a volume, or all of them, as one `.docx` file for a reader, an editor or a publisher. It has a title page, each chapter on a new page with its title as a heading, and page numbers. Italics, bold, scene breaks, footnotes, lists, tables and links are kept. Pictures are left out, and Plume says how many. The project does not change, and changes made in the Word file do not come back by themselves. [Word rules](design-notes.md#exporting-to-word)
+
+### Export to EPUB
+
+**File → Export to EPUB…** writes a volume, or all of them, as one `.epub` file for an e-reader, a phone or a tablet. It has a title page, a table of contents, and each chapter on a new page. The reader chooses the font and the size. Footnotes stand after their chapter, and many readers show them in place. Pictures that a chapter links to come along when Plume finds them beside the chapters, up to 4 MB each, and it says how many it left out.
+
+The file has no cover and no author name yet. Export again after you change the book: most readers then put the new version in the place of the old one. [EPUB rules](design-notes.md#exporting-to-epub)
 
 ## Write several volumes
 

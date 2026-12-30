@@ -26,7 +26,7 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 ## What it does
 
 - **Write.** Chapters and scenes in plain Markdown files, with every saved version kept. Spelling, repetitions and typography are checked on your computer.
-- **Bring a book in, take it out.** Import Word, EPUB, PDF and Markdown. Export a volume or a whole saga to Word.
+- **Bring a book in, take it out.** Import Word, EPUB, PDF and Markdown. Export a volume or a whole saga to Word or EPUB.
 - **Know your story.** The Story Bible has a page for each character, place and object, and a timeline. Every fact leads to the sentence it comes from.
 - **Get help, if you want it.** Ask about the book, have a passage rewritten, get a review, or check a chapter against the Story Bible. You see each change as a diff, and nothing enters your text before you accept it.
 - **Choose the model.** A model server on your own computer, your ChatGPT plan, or the OpenAI API. AI is off until you turn it on.

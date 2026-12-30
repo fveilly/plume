@@ -15,16 +15,23 @@ fn count(value: usize) -> [u8; 2] {
     u16::try_from(value).unwrap_or(u16::MAX).to_le_bytes()
 }
 
-pub(super) fn zip(files: &[(&str, String)]) -> Vec<u8> {
+/// Files that compression makes no smaller, such as pictures, stay as they are.
+pub(super) fn zip(files: &[(impl AsRef<str>, impl AsRef<[u8]>)]) -> Vec<u8> {
     let (mut archive, mut list) = (Vec::new(), Vec::new());
-    for (name, text) in files {
-        let packed = compress_to_vec(text.as_bytes(), LEVEL);
-        // Version 2.0, no flags, deflated.
-        let mut common = vec![20, 0, 0, 0, 8, 0];
+    for (name, bytes) in files {
+        let (name, bytes) = (name.as_ref(), bytes.as_ref());
+        let deflated = compress_to_vec(bytes, LEVEL);
+        let (method, packed) = if deflated.len() < bytes.len() {
+            (8, &*deflated)
+        } else {
+            (0, bytes)
+        };
+        // Version 2.0, no flags.
+        let mut common = vec![20, 0, 0, 0, method, 0];
         common.extend(DAY);
-        common.extend(crc32fast::hash(text.as_bytes()).to_le_bytes());
+        common.extend(crc32fast::hash(bytes).to_le_bytes());
         common.extend(length(packed.len()));
-        common.extend(length(text.len()));
+        common.extend(length(bytes.len()));
         common.extend(count(name.len()));
         common.extend([0; 2]);
         list.extend(b"PK\x01\x02\x14\0");

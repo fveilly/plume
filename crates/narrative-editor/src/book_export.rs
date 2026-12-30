@@ -1,6 +1,10 @@
 //! Writes the manuscript as one file that the author can send.
 
+#[cfg(feature = "export-docx")]
 mod docx;
+#[cfg(feature = "export-epub")]
+mod epub;
+mod markdown;
 mod zip;
 
 use crate::{
@@ -16,8 +20,14 @@ pub struct ExportedBook {
     pub file_name: String,
     pub bytes: Vec<u8>,
     pub chapters: usize,
-    /// Pictures stay out of the file.
+    /// The pictures that stay out of the file.
     pub images: usize,
+}
+
+struct Manuscript {
+    title: String,
+    language: String,
+    volumes: Vec<Volume>,
 }
 
 struct Volume {
@@ -30,11 +40,53 @@ struct Chapter {
     /// What the chapter list shows, for a text that opens with no title.
     name: String,
     text: String,
+    #[cfg(feature = "export-epub")]
+    id: Uuid,
+    #[cfg(feature = "export-epub")]
+    saved_at_unix_ms: u64,
+}
+
+impl Manuscript {
+    fn exported(self, extension: &str, bytes: Vec<u8>, images: usize) -> ExportedBook {
+        let name = match clean_name(&self.title) {
+            name if name.is_empty() => "Plume".to_owned(),
+            name => name,
+        };
+        ExportedBook {
+            title: self.title,
+            file_name: format!("{name}.{extension}"),
+            bytes,
+            chapters: self.volumes.iter().map(|it| it.chapters.len()).sum(),
+            images,
+        }
+    }
 }
 
 impl Editor {
     /// Writes one book as a Word document, or the whole project without a choice.
+    #[cfg(feature = "export-docx")]
     pub fn export_docx(&self, book: Option<Uuid>) -> Result<ExportedBook> {
+        let own = self.manuscript(book)?;
+        let (bytes, images) = docx::write(&own.title, &own.language, &own.volumes);
+        Ok(own.exported("docx", bytes, images))
+    }
+
+    /// Writes one book as an EPUB, or the whole project without a choice.
+    #[cfg(feature = "export-epub")]
+    pub fn export_epub(&self, book: Option<Uuid>) -> Result<ExportedBook> {
+        let own = self.manuscript(book)?;
+        let project = self.project().reopen()?;
+        // Readers know a book by this, so that a new version takes the place of the old one.
+        let id = book.unwrap_or(self.project_id());
+        let (bytes, images) = epub::write(&own, id, |chapter, link| {
+            let beside = project.book_of(chapter).ok()?;
+            crate::markdown_preview::linked_bitmap(&beside, link, u64::MAX)
+        });
+        Ok(own.exported("epub", bytes, images))
+    }
+
+    /// The current text of one book, or of the whole project without a choice.
+    fn manuscript(&self, book: Option<Uuid>) -> Result<Manuscript> {
         let project = self.view(book)?;
         let settings = project.manuscript_settings();
         let title = book
@@ -66,23 +118,19 @@ impl Editor {
             volume.chapters.push(Chapter {
                 name: chapter_name(&chapter.file_name),
                 text: project.load_snapshot(revision)?,
+                #[cfg(feature = "export-epub")]
+                id: chapter.document_id,
+                #[cfg(feature = "export-epub")]
+                saved_at_unix_ms: revision.recorded_at_unix_ms,
             });
         }
         if volumes.is_empty() {
             return Err(Error::NothingToExport);
         }
-        let volumes: Vec<_> = volumes.into_iter().map(|(_, volume)| volume).collect();
-        let (bytes, images) = docx::write(&title, settings.source_locale.as_str(), &volumes);
-        let name = match clean_name(&title) {
-            name if name.is_empty() => "Plume".to_owned(),
-            name => name,
-        };
-        Ok(ExportedBook {
+        Ok(Manuscript {
             title,
-            file_name: format!("{name}.docx"),
-            bytes,
-            chapters: volumes.iter().map(|it| it.chapters.len()).sum(),
-            images,
+            language: settings.source_locale.as_str().to_owned(),
+            volumes: volumes.into_iter().map(|(_, volume)| volume).collect(),
         })
     }
 }
