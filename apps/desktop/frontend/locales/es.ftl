@@ -663,6 +663,10 @@ diagnostic-rule-long-paragraph = Párrafo largo
 ## Editorial review
 
 editorial-review = Revisión editorial
+editorial-review-selection = Revisión del pasaje
+editorial-review-scene = Revisión de la escena
+editorial-review-chapter = Revisión del capítulo
+editorial-other-chapter = Abre %chapter% para trabajar este pasaje.
 editorial-history = Historial
 editorial-legacy = Revisiones anteriores de especialistas
 editorial-advanced = Opciones
@@ -750,6 +754,7 @@ editorial-editing-busy = Termina o descarta la propuesta de edición activa y vu
 
 assisted = Asistido
 assistant-title = Asistente
+assistant-way-back = Volver a donde estabas
 assistant-resize = Redimensionar el manuscrito y el asistente
 assistant-history = Historial de conversaciones y revisiones
 assistant-conversations = Conversaciones

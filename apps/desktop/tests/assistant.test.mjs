@@ -105,6 +105,7 @@ class NodeStub {
   classList = { add() {} };
   constructor(text, tag) { this.textContent = text; this.tag = tag; }
   setAttribute(name, value) { this.attributes[name] = value; }
+  getBoundingClientRect() { return { top: 0, bottom: 0 }; }
   focus() {}
   closest() { return this; }
   querySelector() { return null; }
@@ -526,10 +527,13 @@ test("a review that weighs a council reads as its synthesis, the grade kept in t
   const texts = council => nodesWithin(inlineEditorialReport(review(council), stub)).map(node => node.textContent);
   const heading = council => inlineEditorialReport(review(council), stub).children[0].children.map(node => node.textContent);
   assert.deepEqual(heading(true), ["assistant-council-synthesis"]);
-  assert.ok(texts(true).includes("assistant-council-actions"));
+  assert.ok(texts(true).includes("assistant-council-actions · 1"));
   assert.ok(texts(true).some(text => text?.endsWith("/ 10")));
   assert.equal(heading(false)[0], "editorial-review");
   assert.ok(heading(false)[1].endsWith("/ 10"));
+  // A plain review keeps its details under the grade, a synthesis after its actions.
+  const order = council => texts(council).filter(text => ["assistant-assessment", "action"].includes(text));
+  assert.deepEqual([order(false), order(true)], [["assistant-assessment", "action"], ["action", "assistant-assessment"]]);
 });
 
 test("/council without an open scene or a selection reviews the whole chapter", async () => {

@@ -11,7 +11,10 @@
 - Quieter tools around the page, and a selection in a color of its own. Text is easier to read in every theme and with your own accent color
 - Lines of about 70 characters at every text size, a little closer to each other, in the page and in the preview
 - What is marked in the text differs by shape and not only by color: a frame around a search match, a full line under the passage kept for the assistant, dots under a spelling, dashes under a remark
-- Marks and line numbers stay on their words in every width and text size, also at the end of a long chapter. Line numbers have the font and the size of the text
+- Marks and line numbers stay on their words in every width and text size, also at the end of a long chapter. Line numbers are small, grow a little with the text and stand on its lines
+- Reviews that are easier to scan in the chat: what was read, the grade, a short judgment, then the details and each recommendation to open
+- The chat stays where you read when an answer arrives. If you were at the end, a long answer shows from its first line
+- A link of the assistant into the text has a way back, and one that no longer works says why
 - With the high contrast of Windows, the marks for spelling, search and the kept passage stand under their words
 - Looking for a new version no longer blames the internet connection when GitHub has none to offer
 - Messages at the bottom of the window always leave by themselves, also after a click in the menu bar

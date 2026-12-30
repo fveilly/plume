@@ -50,40 +50,35 @@ function comparisonContent({ previous, compatible }, assessment, element) {
 export function inlineEditorialReport({ review, comparison }, { element, disclosure, recommendation, metadata }) {
   const { assessment, configuration, scope } = review;
   const card = element("article", undefined, "assistant-report");
-  const score = assessment.global_score == null ? t("editorial-grade-unscored") : `${describeScore(assessment.global_score)} / 10`;
+  const scored = assessment.global_score != null;
+  const score = element("p", scored ? `${describeScore(assessment.global_score)} / 10` : t("editorial-grade-unscored"), "assistant-score");
+  score.dataset.scored = String(scored);
   const header = element("div", undefined, "assistant-report-heading");
   // A review that weighs a council is its synthesis: a list of actions
   // first, with the grade left to the details.
   const synthesis = Boolean(configuration.council);
-  header.append(element("h3", t(synthesis ? "assistant-council-synthesis" : "editorial-review")));
-  if (!synthesis) header.append(element("span", score, "assistant-score"));
+  const reviewed = ["selection", "scene", "chapter"].includes(scope.target?.kind) ? `editorial-review-${scope.target.kind}` : "editorial-review";
+  header.append(element("h3", t(synthesis ? "assistant-council-synthesis" : reviewed)));
+  if (!synthesis) header.append(score);
   card.append(header, metadata, element("p", assessment.overall, "assistant-report-summary"));
   if (!assessment.complete) card.append(element("p", t("editorial-partial"), "muted"));
-  if (assessment.recommendations.length) {
-    const list = element("ol", undefined, "assistant-recommendations");
-    for (const item of assessment.recommendations) {
-      const row = element("li");
-      row.append(recommendation(item));
-      list.append(row);
-    }
-    card.append(element("h4", t(synthesis ? "assistant-council-actions" : "editorial-recommendations")), list);
-  } else card.append(element("p", t("editorial-no-recommendation"), "muted"));
-
   const detail = disclosure("assessment", t("assistant-assessment"));
-  if (synthesis) detail.append(element("p", score, "assistant-score"));
+  if (synthesis) detail.append(score);
+  if (assessment.categories.length) {
+    detail.append(element("h4", t("editorial-scores")));
+    for (const item of assessment.categories) {
+      const label = element("span", undefined, "assistant-category");
+      label.append(element("span", translated("category", item.category)),
+        element("span", item.score == null ? translated("coverage", item.status) : describeScore(item.score), "assistant-category-score"));
+      const category = disclosure(`category-${item.category}`, label);
+      category.append(element("p", item.reason || t("editorial-missing-category")));
+      detail.append(category);
+    }
+  }
   if (assessment.strengths.length) {
     const list = element("ul");
     for (const strength of assessment.strengths) list.append(element("li", strength));
     detail.append(element("h4", t("editorial-strengths")), list);
-  }
-  if (assessment.categories.length) {
-    detail.append(element("h4", t("editorial-scores")));
-    for (const item of assessment.categories) {
-      const category = disclosure(`category-${item.category}`, `${translated("category", item.category)} · ${item.score == null
-        ? translated("coverage", item.status) : describeScore(item.score)}`);
-      category.append(element("p", item.reason || t("editorial-missing-category")));
-      detail.append(category);
-    }
   }
   const provenance = disclosure("analysis", t("editorial-analysis"));
   provenance.append(element("p", `${t("editorial-revision")} ${scope.source.revision_id}`),
@@ -95,7 +90,18 @@ export function inlineEditorialReport({ review, comparison }, { element, disclos
   const consulted = researchSummary(review.execution?.receipt?.research);
   if (consulted) provenance.append(element("p", consulted));
   detail.append(provenance);
-  card.append(detail);
+  // The details of a grade stand under it. A synthesis keeps them for the end.
+  if (!synthesis) card.append(detail);
+  if (assessment.recommendations.length) {
+    const list = element("ol", undefined, "assistant-recommendations");
+    for (const item of assessment.recommendations) {
+      const row = element("li");
+      row.append(recommendation(item));
+      list.append(row);
+    }
+    card.append(element("h4", `${t(synthesis ? "assistant-council-actions" : "editorial-recommendations")} · ${formatNumber(assessment.recommendations.length)}`), list);
+  } else card.append(element("p", t("editorial-no-recommendation"), "muted"));
+  if (synthesis) card.append(detail);
   if (comparison) {
     const differences = disclosure("comparison", t("editorial-comparison"), true);
     differences.append(...comparisonContent(comparison, assessment, element));

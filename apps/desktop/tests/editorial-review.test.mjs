@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEditorialReview, editorialTarget, initialEditorialScope, scoreGrade } from "../frontend/editorial-review.mjs";
+import { createEditorialReview, editorialTarget, initialEditorialScope, inlineEditorialReport, scoreGrade } from "../frontend/editorial-review.mjs";
 
 test("the launch scope defaults to the chapter and uses exact offsets when text is selected", () => {
   const context = { sceneId: "scene", editScene: "scene", selection: null };
@@ -100,4 +100,34 @@ test("a provider failure allows retry and stop targets the explicit run", async 
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(running.disabled(), false);
   assert.equal(running.error(), "");
+});
+
+test("a review in the chat names what it read and never makes up a grade", () => {
+  const all = node => [node, ...node.children.flatMap(all)];
+  const report = (kind, assessment) => {
+    const stub = {
+      element: (tag, text, className) => Object.assign(new NodeStub(text), { tag, className }), metadata: new NodeStub(""),
+      disclosure: (key, label) => { const panel = new NodeStub(typeof label === "string" ? label : ""); if (typeof label !== "string") panel.append(label); return panel; },
+      recommendation: item => new NodeStub(item.title),
+    };
+    return all(inlineEditorialReport({ review: { rubric_version: 1, scope: { target: { kind }, source: { revision_id: "r" } }, configuration: { model: "m" },
+      assessment: { global_score: null, overall: "", complete: true, strengths: [], categories: [], recommendations: [], ...assessment } } }, stub));
+  };
+  const score = nodes => nodes.find(node => node.className === "assistant-score");
+  const texts = nodes => nodes.map(node => node.textContent);
+
+  const partial = report("scene", { complete: false, global_score: 69, recommendations: [{ title: "one" }, { title: "two" }],
+    categories: [{ category: "style", score: 72, status: "evaluated" }, { category: "dialogue", score: null, status: "not_applicable" }] });
+  assert.ok(texts(partial).includes("editorial-review-scene") && texts(partial).includes("editorial-partial"));
+  assert.match(score(partial).textContent, /^6.9 \/ 10$/);
+  assert.equal(score(partial).dataset.scored, "true");
+  const categories = partial.filter(node => node.className === "assistant-category-score").map(node => node.textContent);
+  assert.match(categories[0], /^7.2$/);
+  assert.equal(categories[1], "editorial-coverage-not_applicable");
+  assert.ok(["editorial-recommendations · 2", "one", "two"].every(text => texts(partial).includes(text)));
+
+  const unscored = report("selection", {});
+  assert.equal(score(unscored).textContent, "editorial-grade-unscored");
+  assert.equal(score(unscored).dataset.scored, "false");
+  assert.ok(texts(unscored).includes("editorial-no-recommendation"));
 });

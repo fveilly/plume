@@ -86,8 +86,6 @@ test("the tools of the editor keep their icon when their name changes", () => {
 
 test("a line of the editor is a whole number of pixels high, like its number", () => {
   assert.match(css, /--writing-leading: round\([^;]+, 1px\);/);
-  const font = rule => /font: ([^;]+);/.exec(rule.exec(css)[0])[1];
-  const text = font(/#manuscript, \.markdown-preview \{[^}]*\}/);
-  assert.match(text, /^var\(--writing-size\)\/var\(--writing-leading\)/);
-  assert.equal(font(/\.line-numbers \{[^}]*\}/), text);
+  assert.match(/#manuscript, \.markdown-preview \{[^}]*\}/.exec(css)[0], /font: var\(--writing-size\)\/var\(--writing-leading\)/);
+  assert.match(/\.line-numbers span::before \{[^}]*\}/.exec(css)[0], /font-size: var\(--writing-size\); line-height: var\(--writing-leading\)/);
 });

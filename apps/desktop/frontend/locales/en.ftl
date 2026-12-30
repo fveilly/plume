@@ -663,6 +663,10 @@ diagnostic-rule-long-paragraph = Long paragraph
 ## Editorial review
 
 editorial-review = Editorial review
+editorial-review-selection = Review of the passage
+editorial-review-scene = Review of the scene
+editorial-review-chapter = Review of the chapter
+editorial-other-chapter = Open %chapter% to work on this passage.
 editorial-history = History
 editorial-legacy = Earlier specialist reviews
 editorial-advanced = Options
@@ -750,6 +754,7 @@ editorial-editing-busy = Finish or dismiss the active editing proposal, then try
 
 assisted = Assisted
 assistant-title = Assistant
+assistant-way-back = Back to where you were
 assistant-resize = Resize manuscript and assistant
 assistant-history = Conversation and review history
 assistant-conversations = Conversations

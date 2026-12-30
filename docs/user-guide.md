@@ -191,6 +191,8 @@ These commands choose an action directly. **/help** lists them in the app.
 | `/check` | Compares a scene, a chapter or the book with the Story Bible |
 | `/summarize` | Summarizes the chapters, for later questions |
 
+A review in the chat opens with its grade and a short judgment. Open **Detailed assessment** for the grade of each category, and a recommendation to read it, correct its passage or go there. The arrow at the top of the assistant then brings you back to where you were. After you change a chapter, evaluate it again to get new links.
+
 Open **Tools → Revision Sessions** for saved alternatives, constraints and drafts you provide yourself. Enter optional references one per line, such as `@style` or `@decision:<uuid>`. [Reference rules and session behavior](design-notes.md#saved-selection-and-continuation-sessions)
 
 Open **Usage** from the assistance settings or from the header of the assistant to see the requests and tokens that Plume used on this computer. Open saved reviews from the chapter's dropdown to see their connection, billing mode, findings, proposed changes and recorded usage. A paused subscription workflow offers **Preview metered recovery**, which preserves the checkpoint and prepares a fresh request for separate approval. Accepting a patch writes a new exact revision. [Desktop persistence and authoring rules](design-notes.md#desktop-authoring)

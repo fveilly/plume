@@ -9,6 +9,7 @@ import { evidenceMatches } from "./stylist.mjs";
 import { opinionCard } from "./opinion-card.mjs";
 import { proposalCard, shownWhole } from "./proposal-card.mjs";
 import { editorialDate, inlineEditorialReport } from "./editorial-review.mjs";
+import { readingPosition, restoreReading } from "./reading-position.mjs";
 import { MAX_CONFIGURATIONS, MIN_CONFIGURATIONS, nextComparisonConfiguration } from "./model-trial.mjs";
 
 const fold = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -285,7 +286,7 @@ export function createAssistant({
   const messages = $("assistant-messages");
   const scroll = messages.closest(".assistant-scroll");
   let project, conversation, activeRun, pending, attached, followup;
-  let historyTab, historyRows, historyReport, historyError, historyVersion = 0, conversationScroll = 0;
+  let historyTab, historyRows, historyReport, historyError, historyVersion = 0, conversationScroll = 0, historyScroll = 0;
   let lastError, failed, version = 0;
   // The rewrite being generated, and the action being carried out from a message.
   let edit, following;
@@ -461,7 +462,7 @@ export function createAssistant({
         await councilOptions(projectId).catch(() => null);
         await Promise.allSettled(plans.map(plan => loadCouncil(plan, projectId)));
       }
-      if (project === projectId && stamp === version) render(!historyTab);
+      if (project === projectId && stamp === version) render("follow");
     } catch (error) { notify(error); }
   }
 
@@ -517,7 +518,7 @@ export function createAssistant({
     const { ticket } = draft;
     pending = ticket;
     draft.error = null;
-    render(true);
+    render("end");
     try {
       const trial = draft.trial ??= await comparison.freeze(draft);
       if (pending !== ticket || context().projectId !== ticket.project) return;
@@ -528,7 +529,7 @@ export function createAssistant({
       await append(ticket, { kind: "comparison", trial: trial.id });
       if (pending !== ticket || context().projectId !== ticket.project) return;
       draftComparison = undefined;
-      const redraw = () => { if (project === ticket.project && conversation?.id === ticket.id) render(true); };
+      const redraw = () => { if (project === ticket.project && conversation?.id === ticket.id) render("follow"); };
       void comparison.start(trial, draft, ticket.project, redraw).then(outcome => {
         if (project === ticket.project && outcome?.errors?.length) comparisonErrors.set(trial.id, outcome.errors[0]);
       }).catch(error => {
@@ -540,7 +541,7 @@ export function createAssistant({
     } catch (error) {
       if (draftComparison === draft) draft.error = error?.message ?? String(error);
     } finally {
-      if (pending === ticket) { pending = undefined; render(true); }
+      if (pending === ticket) { pending = undefined; render("follow"); }
     }
   }
 
@@ -553,7 +554,7 @@ export function createAssistant({
     if (project === ticket.project && conversation?.id === row.id) {
       conversation = row;
       if (edit?.text === ticket.text) edit.recorded = true;
-      render(true);
+      render("answer");
     }
   }
 
@@ -729,7 +730,7 @@ export function createAssistant({
     if (!context().assisted) return false;
     checkPlace = { conversation: conversation?.id, after: turns().length + (pending && !pending.quiet ? 1 : 0) };
     if (historyTab) closeHistory(true);
-    else render(true);
+    else render("end");
     return true;
   }
 
@@ -794,7 +795,7 @@ export function createAssistant({
     pending = ticket;
     lastError = failed = undefined;
     if (historyTab) closeHistory(true);
-    else render(true);
+    else render("end");
     try {
       if (text.length > 4000) throw new Error(t("assistant-length"));
       ticket.id = await ensureConversation(projectId);
@@ -939,7 +940,7 @@ export function createAssistant({
       if (pending === ticket) {
         pending = undefined;
         following = followThrough ?? (suggested ? following : undefined);
-        render(true);
+        render("follow");
       }
     }
     if (following && following === followThrough) {
@@ -949,7 +950,7 @@ export function createAssistant({
         await interpretedAction(followThrough).run();
       }
       finally {
-        if (following === followThrough) { following = undefined; render(true); }
+        if (following === followThrough) { following = undefined; render("follow"); }
       }
     }
   }
@@ -1035,7 +1036,7 @@ export function createAssistant({
     if (done) used = tokensOf(used, generation.live);
     edit = done ? undefined : generation;
     if (started) lastError = failed = undefined;
-    if (started || done) render(true);
+    if (started || done) render(started && !following ? "end" : "follow");
     else update();
   }
 
@@ -1077,6 +1078,15 @@ export function createAssistant({
     return control;
   }
 
+  /** Why the passage of a recommendation cannot be reached or worked on from here, or an empty text. */
+  function outOfReach(active, source, work) {
+    if (active.chapter?.binding.document_id === source.document_id) {
+      return evidenceMatches(active.chapter, source) ? "" : t("editorial-stale-reference");
+    }
+    const chapter = work && chapterName?.(source.document_id);
+    return chapter ? t("editorial-other-chapter", { chapter }) : "";
+  }
+
   /** The way into a passage, as an icon. */
   function passageLink(source, checks) {
     return asIcon(safeLink(source, t("editorial-go"), checks, undefined, "assistant-icon"), ICONS.passage, t("editorial-go"));
@@ -1106,7 +1116,8 @@ export function createAssistant({
     checks.push(active => {
       const currentChapter = active.chapter?.binding.document_id === source.document_id;
       metadata.textContent = [
-        t(`editorial-scope-${review.scope.target.kind}`),
+        review.configuration.council ? t(`editorial-scope-${review.scope.target.kind}`) : null,
+        chapterName?.(source.document_id),
         !view.current || (currentChapter && (active.dirty || !evidenceMatches(active.chapter, source))) ? t("editorial-stale") : null,
         review.configuration.route.provider === "mock" ? t("editorial-simulation") : null,
         view.cached ? t("editorial-cached") : null,
@@ -1158,6 +1169,14 @@ export function createAssistant({
       actions.append(discuss);
       if (first) actions.append(passageLink(first.source, checks));
       panel.append(actions);
+      if (first) {
+        const reason = element("p", undefined, "muted assistant-out-of-reach");
+        checks.push(active => {
+          reason.textContent = outOfReach(active, first.source, Boolean(item.direction));
+          reason.hidden = !reason.textContent;
+        });
+        panel.append(reason);
+      }
       return panel;
     };
     return inlineEditorialReport(view, { element, disclosure, recommendation, metadata });
@@ -1617,7 +1636,7 @@ export function createAssistant({
       if (next) {
         const add = button(`+ ${t("model-trial-add")}`, () => {
           const choice = nextComparisonConfiguration(draft.connections, draft.rows);
-          if (choice) { draft.rows.push(choice); render(true); }
+          if (choice) { draft.rows.push(choice); render("follow"); }
         }, "text-button");
         add.disabled = locked;
         card.append(add);
@@ -1746,7 +1765,7 @@ export function createAssistant({
         if (project !== projectId || !view?.groups?.length) return;
         proposalChanges.set(key, view);
         // The card is taller than the line it replaces.
-        render(scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 40);
+        render("follow");
       }).catch(() => { /* The plain line stays. */ });
     }
     return proposalChanges.get(key);
@@ -2051,7 +2070,9 @@ export function createAssistant({
     return message;
   }
 
-  function render(toEnd = false) {
+  /** Draws the conversation again. `place` says what to show of it, see `restoreReading`. */
+  function render(place) {
+    const before = historyTab ? null : readingPosition(scroll, messages);
     transcriptChecks.length = 0;
     messages.hidden = Boolean(historyTab);
     messages.replaceChildren();
@@ -2082,13 +2103,13 @@ export function createAssistant({
     update();
     // The card may be back after a while.
     if (checkShown()) sceneChecks.follow();
-    if (toEnd && !historyTab) scroll.scrollTop = scroll.scrollHeight;
+    if (before) restoreReading(scroll, messages, before, place);
   }
 
   function closeHistory(toEnd = false) {
     historyTab = historyReport = undefined;
     historyVersion += 1;
-    render(toEnd);
+    render(toEnd ? "end" : undefined);
     if (!toEnd) scroll.scrollTop = conversationScroll;
   }
 
@@ -2119,6 +2140,7 @@ export function createAssistant({
     try {
       const view = await getReview(id, project);
       if (stamp !== historyVersion) return;
+      historyScroll = scroll.scrollTop;
       historyReport = view;
       historyError = undefined;
       drawHistory();
@@ -2147,6 +2169,7 @@ export function createAssistant({
         historyReport = undefined;
         drawHistory();
         update();
+        scroll.scrollTop = historyScroll;
         list.querySelector('[aria-pressed="true"]')?.focus();
       }, "text-button");
       const attach = button(t("assistant-use-report"), () => attachReview(view), "text-button");

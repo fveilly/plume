@@ -205,6 +205,10 @@ The page of the editor reaches its neighbors, and only a line parts them. The si
 
 A copy of the text outside the window tells where each word is drawn. It has to break its lines like the editor, so it takes the exact width of the editor and not `clientWidth`, which is rounded. The height of a line is a whole number of pixels, since the browser rounds the two texts apart otherwise: a line of 27.2 pixels put the marks 25 pixels too low after 1,600 lines.
 
+The numbers of the lines are smaller than the text and grow with a quarter of its size. Each one holds a sign without width in the size of the text, so that both stand on the same line in every font.
+
+The chat is drawn again at each change. [`reading-position.mjs`](../apps/desktop/frontend/reading-position.mjs) notes the message at the top of the view before, and puts it back after. Only a request of the author, or an author within 80 pixels of the end, moves the view. A link into the text keeps the place the author left, also through several links in a row, until they write elsewhere and follow another link, open a chapter themselves or go back.
+
 The numbers in the column of chapters are places counted by the styles, and never part of a title or a file name. They follow a chapter while it is dragged. The width of the column and whether it is hidden belong to this computer, apart from the width of the assistant. A smaller window holds the column within 40% without changing the width that is kept, and Focus mode hides it without changing what the author chose.
 
 The desktop pins a local patch of Muda 0.19.3 so Slate can color the existing Windows native menu bar. A property on the window selects the palette. Changing themes removes that property, and the renderer retains its existing system high-contrast behavior.

@@ -598,6 +598,7 @@ const rememberChapter = () => { if (chapterId()) lastChapters.set(currentBook(),
 
 async function showChapter(id, editScene = null) {
   const chapter = await request("chapter", { document_id: id });
+  forgetPlace();
   rememberChapter();
   state.sceneId = null;
   state.workflow = null;
@@ -618,6 +619,7 @@ async function readWorkflows() {
   renderSavedRuns();
 }
 async function openWorkspace(project) {
+  forgetPlace();
   let chapter = null;
   let chapterError;
   const firstChapter = project?.chapters[0];
@@ -2249,7 +2251,7 @@ const bookCheck = createBookCheck({
       : await request("chapter", { document_id: source.document_id }, state.project.project_id);
     const now = movedPassage(chapter, source, quote);
     if (!now) throw new Error(t("check-scene-gone"));
-    await jumpToEditorialSource(now, true);
+    await keepingPlace(() => jumpToEditorialSource(now, true));
   },
 });
 const assistant = createAssistant({
@@ -2311,7 +2313,7 @@ const assistant = createAssistant({
     const chapter = state.project?.chapters.find(item => item.document_id === id);
     return chapter ? place(chapter.file_name) : null;
   },
-  copy: text => navigator.clipboard.writeText(text), jump: source => jumpToEditorialSource(source, true),
+  copy: text => navigator.clipboard.writeText(text), jump: source => keepingPlace(() => jumpToEditorialSource(source, true)),
   openImpact: (candidate) => switchWorkspace("change-impact", candidate),
   openDecision: async (id, revision) => { await switchWorkspace("worldbuilding"); if (state.view === "worldbuilding") await worldbuilding.showDecision(id, revision); },
   prepareEdit: (source, instruction, options) => prepareEditorialEdit(source, instruction, undefined, Boolean(options?.remark)),
@@ -2554,6 +2556,42 @@ async function openCharacterState() {
   else showEditorHint(t("timeline-choose-scope"));
 }
 
+/** Where the author was before a link of the assistant took them elsewhere. */
+let leftPlace = null;
+let wroteSince = false;
+manuscript.addEventListener("input", () => { wroteSince = true; });
+
+function forgetPlace() {
+  leftPlace = null;
+  $("assistant-way-back").hidden = true;
+}
+
+/** Follows a link and keeps the way back. From link to link, it leads to where the author was working. */
+async function keepingPlace(jump) {
+  const here = state.chapter && {
+    id: chapterId(), scene: state.editScene, top: manuscript.scrollTop, start: manuscript.selectionStart, end: manuscript.selectionEnd,
+  };
+  const known = !wroteSince && leftPlace;
+  await jump();
+  if (known || !here) return;
+  const near = here.id === chapterId() && here.scene === state.editScene && Math.abs(manuscript.scrollTop - here.top) < manuscript.clientHeight / 2;
+  if (near) return;
+  leftPlace = here;
+  wroteSince = false;
+  $("assistant-way-back").hidden = false;
+}
+
+$("assistant-way-back").addEventListener("click", () => action(async () => {
+  const place = leftPlace;
+  if (!place || !await saveDraft()) return;
+  if (chapterId() !== place.id || state.editScene !== place.scene) await showChapter(place.id, place.scene);
+  forgetPlace();
+  if (state.editorMode === "preview") showEditorMode("write", false);
+  manuscript.focus({ preventScroll: true });
+  manuscript.setSelectionRange(place.start, place.end);
+  manuscript.scrollTop = place.top;
+}));
+
 async function jumpToEditorialSource(source, acrossChapters = false) {
   if (!await saveDraft()) throw new Error(t("editorial-stale-reference"));
   if (acrossChapters && chapterId() !== source.document_id) {
@@ -2613,11 +2651,15 @@ $("toggle-library").addEventListener("click", chapterColumn.toggle);
 
 const divider = $("assistant-divider");
 const frame = $("editor-frame");
-let assistantWidth = Number(localStorage.getItem("plume.assistant-width")) || 40;
+let assistantWidth = Number(localStorage.getItem("plume.assistant-width")) || 35;
 function resizeAssistant(value) {
   assistantWidth = Math.round(Math.max(25, Math.min(55, value)));
   frame.style.setProperty("--assistant-width", `${assistantWidth}%`);
   divider.setAttribute("aria-valuenow", String(assistantWidth));
+}
+/** Only a width the author chose is kept. */
+function chooseAssistantWidth(value) {
+  resizeAssistant(value);
   localStorage.setItem("plume.assistant-width", String(assistantWidth));
 }
 resizeAssistant(assistantWidth);
@@ -2629,12 +2671,12 @@ divider.addEventListener("pointerdown", event => {
 divider.addEventListener("pointermove", event => {
   if (!divider.hasPointerCapture(event.pointerId)) return;
   const bounds = frame.getBoundingClientRect();
-  resizeAssistant((bounds.right - event.clientX) * 100 / bounds.width);
+  chooseAssistantWidth((bounds.right - event.clientX) * 100 / bounds.width);
 });
 divider.addEventListener("keydown", event => {
   if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   event.preventDefault();
-  resizeAssistant(event.key === "Home" ? 25 : event.key === "End" ? 55
+  chooseAssistantWidth(event.key === "Home" ? 25 : event.key === "End" ? 55
     : assistantWidth + (event.key === "ArrowLeft" ? 2 : -2));
 });
 const diagnosticRequest = (operation, values = {}) => request("diagnostics", { command: { operation, ...values } });
