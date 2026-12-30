@@ -1534,6 +1534,7 @@ const rewrite = createRewrite({
     revealMatch(manuscript, { start, end });
   },
   leave: () => manuscript.focus({ preventScroll: true }),
+  selectedPassage,
   assistant: {
     gitAvailable: gitComparison.available,
     route: (text, passage) => assistant.route(text, passage),

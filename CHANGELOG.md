@@ -18,6 +18,8 @@
 - The assistant holds its own prompt, and the page keeps its full height whatever you write there. The assistant no longer grows with a wide screen: drag its edge for another width, double-click for the automatic one. In windows under 1,500 pixels, the chapters make room for it
 - An empty conversation offers where to begin: review the chapter, check the consistency or discuss the manuscript. Nothing is sent before you say so
 - A dot on **Assisted** tells that an answer came while the assistant was out of sight
+- The button of the prompt takes the selected passage, as Ctrl+Space does
+- The same request can be sent again after you refuse or undo its change, and is about the passage selected now
 - The prompt opens in Focus too, from its button or with Ctrl+Space, and no longer ends Focus. In Write and Split it stands under the text and its line numbers instead of across the page, keeps the selected passage in sight, and Escape goes back to the text
 - A short message shares one line with its buttons. A longer one takes the full width above them, under the selection or the review it is about, and the end of the conversation stays in sight
 - The prompt of the assistant shows when your message is about the text selected in the manuscript. The × leaves the selection out, and Tab moves out of the prompt

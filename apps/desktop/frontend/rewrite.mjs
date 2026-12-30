@@ -482,7 +482,7 @@ function commandPicker(prompt, list, element, available, gitAvailable, complete)
 }
 
 export function createRewrite({ $, element, request, context, showAssistant, snapshot, approveMetered, write,
-  revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, revealPassage, leave, shortcut, reportError, assistant }) {
+  revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, revealPassage, leave, selectedPassage, shortcut, reportError, assistant }) {
   const toggle = $("toggle-rewrite");
   const panel = $("rewrite-panel");
   const prompt = $("rewrite-instruction");
@@ -874,7 +874,9 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     active.target = { binding: target.binding, scene_id: target.scene_id };
     const ticket = assistant.begin(transcriptText, target.binding).catch(error => { reportError(error); return null; });
     const attachment = active.passage;
-    active.passage = null;
+    // Sent once, a prepared edit is spent: the same words later are a request of their own.
+    const seeded = { editorialInstruction: active.editorialInstruction, editorialBinding: active.editorialBinding };
+    active.passage = active.editorialInstruction = active.editorialBinding = null;
     active.prompt = "";
     if (isOpen()) prompt.value = "";
     active.generation = { runId: plan.run_id, stopping: false, text: transcriptText, insert: Boolean(attachment?.insert), document: target.binding.document_id };
@@ -940,7 +942,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
       if (!completed) {
         assistant.followEdit(generation, true);
         active.passage = viewVersion === version ? attachment : null;
-        active.prompt = originalPrompt;
+        Object.assign(active, seeded, { prompt: originalPrompt });
         if (session === active) prompt.value = originalPrompt;
       }
     }
@@ -1039,7 +1041,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
       }
       active.accepted = null;
       markProposal(active, "undone");
-      active.target = null;
+      active.target = active.scene = null;
       active.proposal = null;
       active.passageSession = null;
     });
@@ -1126,7 +1128,9 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     commandHints.sync(true);
   }
 
-  toggle.addEventListener("click", () => togglePanel());
+  // Opened from its button, the prompt takes the selected passage as it does from the keyboard,
+  // unless a proposal still waits there for its answer.
+  toggle.addEventListener("click", () => togglePanel(open || (session.proposal && !session.accepted && !session.version) ? null : selectedPassage()));
   // The text stays selected in the manuscript, where the next message would find it again.
   passageChip.addEventListener("click", () => {
     if (!target()?.insert) assistant.dropSelection();
@@ -1201,6 +1205,8 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     if (isStale(context())) { reportError(t("rewrite-stale")); return; }
     if (prepared && session.editorialBinding && (context().dirty || !sameBinding(context().binding, session.editorialBinding))) {
       reportError(t("rewrite-stale"));
+      // Sent again, the author's words are read against the text as it is now.
+      if (!remark) session.editorialInstruction = session.editorialBinding = null;
       return;
     }
     const target = refining || (prepared && session.editorialBinding) ? null
@@ -1245,7 +1251,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     } else await request("dismiss_rewrite", { proposal: active.proposal.proposal });
     markProposal(active, "rejected", identity);
     active.proposal = null;
-    active.target = null;
+    active.target = active.scene = null;
     active.showDiff = false;
   });
   $("rewrite-reject").addEventListener("click", () => void reject());
