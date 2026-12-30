@@ -482,7 +482,7 @@ function commandPicker(prompt, list, element, available, gitAvailable, complete)
 }
 
 export function createRewrite({ $, element, request, context, showAssistant, snapshot, approveMetered, write,
-  revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, shortcut, reportError, assistant }) {
+  revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, revealPassage, leave, shortcut, reportError, assistant }) {
   const toggle = $("toggle-rewrite");
   const panel = $("rewrite-panel");
   const prompt = $("rewrite-instruction");
@@ -585,6 +585,14 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     return selected;
   }
 
+  /** Outside Assisted the prompt takes its room from the page, more of it for a longer message. */
+  let promptHeight = 0;
+  function keepPassageInSight() {
+    const height = context().workspace ? 0 : form.offsetHeight;
+    if (height > promptHeight && session.passage?.source === context().source) revealPassage(session.passage);
+    promptHeight = height;
+  }
+
   function hidePassagePreview() {
     insertionTip.hidden = true;
     previewPassage();
@@ -617,7 +625,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
 
   function render() {
     const current = context();
-    const accessible = current.available && !current.hiddenByFocus;
+    const accessible = current.available;
     const workspace = current.workspace;
     const background = assistant.status();
     toggle.hidden = !accessible || workspace;
@@ -712,6 +720,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
       Boolean(session.pending && !session.error));
     if (reviewing) for (const input of inline.querySelectorAll("input")) input.disabled = session.pending;
     shapePrompt();
+    keepPassageInSight();
     syncPassagePreview();
     commandHints.sync();
   }
@@ -1075,7 +1084,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
   }
 
   function attachPassage(passage) {
-    if (!context().available || context().hiddenByFocus || session.pending) return;
+    if (!context().available || session.pending) return;
     if (context().away) showAssistant();
     assistant.clearReview();
     open = true;
@@ -1089,7 +1098,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
   }
 
   function togglePanel(passage) {
-    if (!context().available || context().hiddenByFocus) return;
+    if (!context().available) return;
     if (context().workspace) {
       if (passage) attachPassage(passage);
       else {
@@ -1106,7 +1115,8 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     actions.open = false;
     render();
     if (open && !prompt.disabled) prompt.focus();
-    if (!open) toggle.focus();
+    // Back to the text, where the selection still is.
+    if (!open) leave();
   }
 
   function localize() {
@@ -1169,6 +1179,11 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
   });
   prompt.addEventListener("keydown", event => {
     if (commandHints.handleKey(event)) return;
+    if (event.key === "Escape" && !event.isComposing && open && !context().workspace && !inProgress()) {
+      event.preventDefault();
+      togglePanel();
+      return;
+    }
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !event.altKey) {
       event.preventDefault();
       if (!event.repeat) form.requestSubmit();
@@ -1356,7 +1371,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     /** How many changes of the proposal under review are selected. */
     selection: reference => holds(reference) ? { count: session.selected.size, total: session.proposal.changes.length, reviewed: Boolean(session.reviewOpened) } : null,
     seedEditorialEdit(passage, instruction, expectedPrompt, binding, { asRemark = false, scene = null } = {}) {
-      if (!context().available || context().hiddenByFocus || !(passage || binding) || session.pending || undecided()
+      if (!context().available || !(passage || binding) || session.pending || undecided()
           || session.prompt !== expectedPrompt) return false;
       open = true;
       actions.open = false;

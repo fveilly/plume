@@ -1240,6 +1240,11 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 #authoring-session [role=status], dialog [role=alert] { color: var(--negative-ink); }
 .rewrite-icon-button, .rewrite-send-button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; }
 .rewrite-panel { flex: none; padding: 0 14px 12px; }
+/* A quick edit stands under the text it changes, not across the page. */
+.editor-frame:not(.assisted-layout) > .rewrite-panel { align-self: center; box-sizing: border-box; width: min(100%, 776px, calc(var(--writing-size) * var(--page-measure, 44) + 28px)); padding-block-start: 8px; }
+@container (min-width: 741px) {
+  .editor-frame:not(.assisted-layout, [data-review]):has(> .writing-surface > .editor-panes[data-mode="split"]) > .rewrite-panel { align-self: start; width: min(50%, 776px); margin-inline-start: max(0px, calc(25% - 388px)); }
+}
 .rewrite-compose { display: flex; align-items: end; gap: 7px; flex: none; }
 /* The menu opens above the whole prompt and not over its text. */
 .rewrite-prompt-actions { grid-area: actions; }

@@ -797,7 +797,6 @@ function renderEditor() {
 
 const focusLayoutActive = () => state.view === "manuscript" && Boolean(state.chapter) && state.focusMode;
 const assistedEditorActive = () => state.view === "manuscript" && Boolean(state.chapter) && state.editorMode === "assisted" && assisted();
-const focusHidesChat = () => focusLayoutActive() && !assistedEditorActive();
 
 function renderWorkspaceChrome() {
   const focus = focusLayoutActive();
@@ -1433,7 +1432,6 @@ function reviseSelectedPassage() {
     return;
   }
   clearEditorHint();
-  if (focusHidesChat()) toggleFocus();
   rewrite.attachPassage(passage);
 }
 
@@ -1449,7 +1447,6 @@ function insertHere() {
   }
   clearEditorHint();
   const { selectionStart: offset, value } = manuscript;
-  if (focusHidesChat()) toggleFocus();
   rewrite.attachPassage({
     source: state.raw, range: { start: offset, end: offset }, excerpt: insertionExcerpt(value, offset), insert: true,
   });
@@ -1531,6 +1528,12 @@ const rewrite = createRewrite({
   revisePassage: reviseSelectedPassage,
   canRevisePassage: () => !state.busy && !state.composing && !rewrite.reviewing() && state.editorMode !== "preview" && Boolean(selectedPassage()),
   insertHere, canInsertHere, previewPassage,
+  /** The prompt under the page can hide the passage it is about: its end, then its start, stay in sight. */
+  revealPassage({ range: { start, end } }) {
+    revealMatch(manuscript, { start: Math.max(start, end - 1), end });
+    revealMatch(manuscript, { start, end });
+  },
+  leave: () => manuscript.focus({ preventScroll: true }),
   assistant: {
     gitAvailable: gitComparison.available,
     route: (text, passage) => assistant.route(text, passage),
@@ -1594,7 +1597,7 @@ const rewrite = createRewrite({
       projectKey: state.project?.project_id,
       key: chapterId() ? `${chapterId()}/${state.editScene ?? ""}` : undefined,
       available: canToggleRewrite(),
-      assisted: assisted(), hiddenByFocus: focusHidesChat(), binding: state.chapter?.binding,
+      assisted: assisted(), binding: state.chapter?.binding,
       workspace: assistedEditorActive(), away: state.assistantAway,
       scene_id: state.editScene, source: state.raw, chapterText: state.chapter?.text, sceneRange,
       sourceStart: sceneRange?.start ?? 0,
@@ -3980,7 +3983,6 @@ const menuActions = {
   "rewrite-chat": () => {
     if (!canToggleRewrite()) return;
     const passage = document.activeElement === manuscript ? selectedPassage() : null;
-    if (focusHidesChat()) toggleFocus();
     rewrite.toggle(passage);
   },
   "edit-range": () => {

@@ -16,6 +16,7 @@
 - The chat stays where you read when an answer arrives. If you were at the end, a long answer shows from its first line
 - A link of the assistant into the text has a way back, and one that no longer works says why
 - The assistant holds its own prompt, and the page keeps its full height whatever you write there. The assistant no longer grows with a wide screen: drag its edge for another width, double-click for the automatic one. In windows under 1,500 pixels, the chapters make room for it
+- The prompt opens in Focus too, from its button or with Ctrl+Space, and no longer ends Focus. In Write and Split it stands under the text instead of across the page, keeps the selected passage in sight, and Escape goes back to the text
 - A short message shares one line with its buttons. A longer one takes the full width above them, under the selection or the review it is about, and the end of the conversation stays in sight
 - The prompt of the assistant shows when your message is about the text selected in the manuscript. The × leaves the selection out, and Tab moves out of the prompt
 - A question about a recommendation goes to its review, also while a proposed change waits for your answer

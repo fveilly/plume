@@ -209,6 +209,8 @@ The numbers of the lines are smaller than the text and grow with a quarter of it
 
 `prompt-shape.mjs` gives the prompt one of two shapes. A message that fits beside the buttons shares their line. A longer one, or one with something attached, stands above them in the full width. The text is measured against the width of the single line in both shapes, so that the prompt never goes back and forth between them.
 
+Outside Assisted, the prompt is a quick edit: the same form, under the column of text and never over it. It takes its room from the page, so the passage is brought back in sight each time the prompt grows. Focus hides what surrounds the text and not the prompt, which the author opens on purpose.
+
 The prompt shows the target that its message is routed with. A passage the author attached comes before the text selected in the manuscript, and both show as the same chip. `aimsAtSelection` reads the message like the routes do, so the chip leaves when a command names the chapter or a scene, or takes no passage. Removing the chip also clears the selection in the manuscript, which would otherwise join the next message again.
 
 The chat is drawn again at each change. [`reading-position.mjs`](../apps/desktop/frontend/reading-position.mjs) notes the message at the top of the view before, and puts it back after. Only a request of the author, or an author within 80 pixels of the end, moves the view. A link into the text keeps the place the author left, also through several links in a row, until they write elsewhere and follow another link, open a chapter themselves or go back.

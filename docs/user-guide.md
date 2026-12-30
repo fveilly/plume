@@ -178,7 +178,7 @@ Choose **Assisted** or press **Ctrl+4** (**⌘4** on macOS). The assistant stand
 
 You can also select a passage, write your own version of it in the chat and ask whether it is good. The reply gives an opinion and your version, corrected if it has a mistake. **Preview my draft** and **Preview correction** show what would change in the manuscript: accept or reject it there, or close the preview with **×** and decide later. If you change the chapter in the meantime, select the passage to replace and compare again.
 
-In assisted mode, select text and press **Ctrl+Space** or right-click and choose **Revise passage**. To add text at the cursor, right-click and choose **Insert here** or press **Ctrl+Alt+I**. Enter an instruction in the rewrite chat and send it. Metered requests ask for separate approval. Compare the proposal with the original, refine it with a follow-up, or apply it to the manuscript.
+With AI on, select text in any mode except Preview and press **Ctrl+Space**, or right-click and choose **Revise passage**. In Write and Split, the prompt opens under the text, in Focus too, and **Escape** closes it and keeps what you typed. To add text at the cursor, right-click and choose **Insert here** or press **Ctrl+Alt+I**. Enter an instruction in the rewrite chat and send it. Metered requests ask for separate approval. Compare the proposal with the original, refine it with a follow-up, or apply it to the manuscript.
 
 These commands choose an action directly. **/help** lists them in the app.
 
