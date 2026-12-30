@@ -82,7 +82,7 @@ test("the status bar tells what the connection answers", async () => {
   screen.ai = local;
   await screen.check();
   assert.equal(screen.root.hidden, false);
-  assert.deepEqual(screen.read(), ["connected", "writer"]);
+  assert.deepEqual(screen.read(), ["connected", "Local server · writer"]);
   // Drawing the window again asks nothing. A later check finds what changed.
   await screen.check();
   assert.equal(screen.calls.length, 1);
@@ -95,7 +95,7 @@ test("the status bar tells what the connection answers", async () => {
 
   screen.ai = { ...local, provider: "chatgpt", model: "plan-model" };
   await screen.check();
-  assert.deepEqual(screen.read(), ["connected", "plan-model"]);
+  assert.deepEqual(screen.read(), ["connected", "ChatGPT plan · plan-model"]);
   assert.deepEqual(screen.calls.slice(-2), [["plan_status", { provider: "openai" }], ["plan_models", { provider: "openai" }]]);
   // The list is kept: a later check only reads the sign-in.
   await screen.check(true);
@@ -103,7 +103,7 @@ test("the status bar tells what the connection answers", async () => {
   // A model the plan does not offer shows before a request fails.
   screen.ai = { ...screen.ai, models: { question: "writer" } };
   await screen.check();
-  assert.deepEqual(screen.read(), ["attention", "plan-model, writer"]);
+  assert.deepEqual(screen.read(), ["attention", "ChatGPT plan · plan-model, writer"]);
 
   // The metered API is never contacted to know its state.
   const asked = screen.calls.length;
@@ -112,7 +112,7 @@ test("the status bar tells what the connection answers", async () => {
   assert.deepEqual(screen.read(), ["error", "AI not available"]);
   screen.key = true;
   await screen.check(true);
-  assert.deepEqual(screen.read(), ["ready", "paid-model"]);
+  assert.deepEqual(screen.read(), ["ready", "OpenAI API · paid-model"]);
   screen.ai = { ...local, provider: null };
   await screen.check();
   assert.deepEqual(screen.read(), ["attention", "AI not ready"]);
@@ -131,11 +131,11 @@ test("each connection in use answers for its own tasks", async () => {
     plan_models: () => [{ slug: "plan-model" }],
   });
   await screen.check();
-  assert.deepEqual(screen.read(), ["connected", "writer, plan-model"]);
+  assert.deepEqual(screen.read(), ["connected", "Local server, ChatGPT plan"]);
   // One connection that does not answer shows, and the other one still works.
   isRunning = false;
   await screen.check(true);
-  assert.deepEqual(screen.read(), ["error", "plan-model"]);
+  assert.deepEqual(screen.read(), ["error", "ChatGPT plan · plan-model"]);
 });
 
 test("a late answer about the former connection is ignored", async () => {
@@ -149,5 +149,5 @@ test("a late answer about the former connection is ignored", async () => {
   await screen.check();
   answer([{ id: "old" }]);
   await first;
-  assert.deepEqual(screen.read(), ["connected", "new"]);
+  assert.deepEqual(screen.read(), ["connected", "Local server · new"]);
 });

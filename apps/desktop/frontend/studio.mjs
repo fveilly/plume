@@ -261,8 +261,14 @@ function showEditorHint(message) {
   editorHintTimer = setTimeout(clearEditorHint, 5000);
 }
 
+/** What happened to the file on the disk takes the place of "saved", which no longer holds. */
+function hideSuperseded() {
+  $("save-state").hidden = Boolean(state.disk) && $("save-state").dataset.state === "saved";
+}
+
 function saveStatus(status, label) {
   $("save-state").dataset.state = status;
+  hideSuperseded();
   state.saveLabel = label;
   $("save-label").textContent = t(label);
 }
@@ -340,6 +346,7 @@ function renderStatus() {
     ? state.chapter ? "disk-unavailable" : "disk-file-unavailable"
     : removed ? "disk-file-removed-draft" : "disk-conflict");
   $("disk-change").hidden = !diskMessage || state.view !== "manuscript";
+  hideSuperseded();
   if ($("disk-change-message").textContent !== (diskMessage || "")) $("disk-change-message").textContent = diskMessage || "";
   $("compare-disk").hidden = !state.disk || Boolean(state.disk.unavailable);
   $("compare-disk").textContent = t(removed ? "disk-review-draft" : "disk-compare");
@@ -1505,6 +1512,9 @@ const rewrite = createRewrite({
     route: (text, passage) => assistant.route(text, passage),
     instruction: assistantInstruction,
     clearReview: () => assistant.clearReview(),
+    hasReview: () => assistant.hasReview(),
+    liveSelection: text => state.editorMode !== "preview" && assistant.aimsAtSelection(text) ? selectedPassage() : null,
+    dropSelection: () => manuscript.setSelectionRange(manuscript.selectionEnd, manuscript.selectionEnd),
     status: () => assistant.status(),
     followEdit: (generation, done) => assistant.followEdit(generation, done),
     refresh: () => assistant.update(),
@@ -3682,6 +3692,12 @@ manuscript.addEventListener("select", () => {
   if (state.diagnosticsOpen && $("diagnostics-scope").value === "scene") diagnostics.render();
 });
 
+let selectionFrame;
+document.addEventListener("selectionchange", () => {
+  if (state.editorMode !== "assisted") return;
+  selectionFrame ??= requestAnimationFrame(() => { selectionFrame = undefined; rewrite.followSelection(); });
+});
+
 const saveActive = () => state.view === "translation" ? action(translation.save)
   : state.view === "worldbuilding" && worldbuilding.isEditing() ? worldbuilding.save() : saveDraft();
 /** Whether another project can take the place of this one. */
@@ -4015,7 +4031,8 @@ document.addEventListener("keydown", (event) => {
     diagnostics.navigate(event.shiftKey ? -1 : 1);
     return;
   }
-  if (editor instanceof HTMLTextAreaElement && !editor.readOnly && !editor.disabled) {
+  // A message to the assistant has no indents: Tab goes on to the next control.
+  if (editor instanceof HTMLTextAreaElement && editor.id !== "rewrite-instruction" && !editor.readOnly && !editor.disabled) {
     if (key === "tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
       const leave = tabExit === editor;
       tabExit = null;

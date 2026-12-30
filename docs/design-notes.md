@@ -207,6 +207,8 @@ A copy of the text outside the window tells where each word is drawn. It has to 
 
 The numbers of the lines are smaller than the text and grow with a quarter of its size. Each one holds a sign without width in the size of the text, so that both stand on the same line in every font.
 
+The prompt shows the target that its message is routed with. A passage the author attached comes before the text selected in the manuscript, and both show as the same chip. `aimsAtSelection` reads the message like the routes do, so the chip leaves when a command names the chapter or a scene, or takes no passage. Removing the chip also clears the selection in the manuscript, which would otherwise join the next message again.
+
 The chat is drawn again at each change. [`reading-position.mjs`](../apps/desktop/frontend/reading-position.mjs) notes the message at the top of the view before, and puts it back after. Only a request of the author, or an author within 80 pixels of the end, moves the view. A link into the text keeps the place the author left, also through several links in a row, until they write elsewhere and follow another link, open a chapter themselves or go back.
 
 The numbers in the column of chapters are places counted by the styles, and never part of a title or a file name. They follow a chapter while it is dragged. The width of the column and whether it is hidden belong to this computer, apart from the width of the assistant. A smaller window holds the column within 40% without changing the width that is kept, and Focus mode hides it without changing what the author chose.

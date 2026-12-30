@@ -140,7 +140,12 @@ export function createAiStatus({ root, label, contents, element, invoke, setting
 
   const short = () => {
     const { state, used } = shown;
-    if (used.length) return used.length > 2 ? `${formatNumber(used.length)} ${t("ai-status-models")}` : used.map(({ id }) => id).join(", ");
+    if (used.length) {
+      // Where the text goes comes first, then the model. Several providers leave their models to the details.
+      const providers = shown.connections.filter(({ used }) => used.length).map(({ name }) => name);
+      const models = used.length > 2 ? `${formatNumber(used.length)} ${t("ai-status-models")}` : used.map(({ id }) => id).join(", ");
+      return providers.length > 1 ? providers.join(", ") : [...providers, models].join(" · ");
+    }
     return t(settings().provider === "mock" ? "ai-provider-mock"
       : state === "checking" ? "ai-status-checking"
       : state === "error" ? "ai-status-offline" : "ai-status-incomplete");

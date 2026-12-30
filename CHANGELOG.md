@@ -15,6 +15,9 @@
 - Reviews that are easier to scan in the chat: what was read, the grade, a short judgment, then the details and each recommendation to open
 - The chat stays where you read when an answer arrives. If you were at the end, a long answer shows from its first line
 - A link of the assistant into the text has a way back, and one that no longer works says why
+- The prompt of the assistant shows when your message is about the text selected in the manuscript. The × leaves the selection out, and Tab moves out of the prompt
+- A question about a recommendation goes to its review, also while a proposed change waits for your answer
+- A lower status bar that names the AI provider beside its model, and no longer says "saved" while the file has changed on the disk
 - With the high contrast of Windows, the marks for spelling, search and the kept passage stand under their words
 - Looking for a new version no longer blames the internet connection when GitHub has none to offer
 - Messages at the bottom of the window always leave by themselves, also after a click in the menu bar

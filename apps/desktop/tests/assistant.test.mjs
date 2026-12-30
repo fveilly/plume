@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { replyTime } from "../frontend/history-days.mjs";
 import { readFileSync } from "node:fs";
-import { assistantCommand, assistantCommandHints, assistantIntent, assistantSummary, assistantScope, councilChoice, councilCoverage, councilDecisions, councilProblem, councilReviewScope, councilRoleName, createAssistant, creationTarget, creationTitle, designatesScene, recommendationIndex } from "../frontend/assistant.mjs";
+import { aimsAtSelection, assistantCommand, assistantCommandHints, assistantIntent, assistantSummary, assistantScope, councilChoice, councilCoverage, councilDecisions, councilProblem, councilReviewScope, councilRoleName, createAssistant, creationTarget, creationTitle, designatesScene, recommendationIndex } from "../frontend/assistant.mjs";
 import { elapsedTime } from "../frontend/localization.mjs";
 
 test("the commit hint requires Git and accepts an optional literal message", () => {
@@ -173,6 +173,31 @@ test("a submitted slash command enters Assisted and uses its direct route", asyn
   assert.equal(assistant.route("/ask Why does this dialogue feel unnatural?"), true);
   await settle();
   assert.deepEqual(calls, ["new", "ask", "dispatch", "append", "clear"]);
+});
+
+test("the passage shown beside the prompt is the one the message is sent with", async () => {
+  const selection = { start: 2, end: 9 };
+  for (const [text, isAbout] of [["Raccourcis un peu.", true], ["/ask Pourquoi ce ton ?", true], ["/ask Que dit ce chapitre ?", false],
+    ["/review", true], ["/review ce chapitre", false], ["/review scene 2", false], ["/create scene Une suite", false]]) {
+    const sent = [];
+    const { assistant, active } = assistantFixture({ run: async turn => { sent.push(turn.scope); throw new Error("stop"); } });
+    Object.assign(active, { assisted: true, selection, scenes: [{ id: "s1" }, { id: "s2" }] });
+    assert.equal(assistant.aimsAtSelection(text), isAbout, text);
+    assistant.route(text);
+    await settle();
+    assert.equal(sent.length, 1, text);
+    assert.deepEqual(sent[0]?.kind === "selection" ? sent[0].selection_utf16 : null, isAbout ? selection : null, text);
+  }
+});
+
+test("a selection is not shown where the message leaves it out", () => {
+  const active = { chapterNumber: 1, scenes: [{ id: "s1" }], selection: { start: 2, end: 9 } };
+  // Nothing written yet, or a command not finished.
+  assert.ok(["", "/", "/rev"].every(text => aimsAtSelection(text, active)));
+  assert.ok(["/summarize", "/check", "/compare-reviews", "résume ce chapitre"].every(text => !aimsAtSelection(text, active)));
+  // A review joined to the request takes its place.
+  assert.equal(aimsAtSelection("Pourquoi ?", active, true), false);
+  assert.equal(aimsAtSelection("Pourquoi ?", { ...active, selection: null }), false);
 });
 
 function summaryFixture(billing, plan = {}) {

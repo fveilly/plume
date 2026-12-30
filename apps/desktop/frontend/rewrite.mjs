@@ -568,22 +568,38 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     } else session.passage = passage;
   }
 
+  /** Whether a message goes on with the open proposal. A review the author joined to it comes first. */
+  const refines = text => !assistant.hasReview() && refinesProposal(text, session);
+
+  /** The passage a message would be about: the pinned one, else the text selected in the manuscript.
+   * The same object comes back while the selection stays, so its marks are not measured again. */
+  let selected = null;
+  let drawnTarget = null;
+  function target() {
+    if (session.passage) return session.passage;
+    const live = context().workspace && !session.pending && !refines(session.prompt.trim() || " ")
+      ? assistant.liveSelection(session.prompt) : null;
+    if (!live || !selected || selected.source !== live.source || !samePassage(selected, live)) selected = live;
+    return selected;
+  }
+
   function hidePassagePreview() {
     insertionTip.hidden = true;
     previewPassage();
   }
 
-  function canPreviewPassage() {
-    return session.passage && !session.pending && !panel.hidden && !panes.hidden
-      && panes.dataset.mode !== "preview" && session.passage.source === context().source;
+  function canPreviewPassage(passage) {
+    return passage && !session.pending && !panel.hidden && !panes.hidden
+      && panes.dataset.mode !== "preview" && passage.source === context().source;
   }
 
   function syncPassagePreview(focused = document.activeElement) {
     const chipActive = passageChip.matches(":hover")
       || (focused === passageChip && passageChip.matches(":focus-visible"));
-    if (canPreviewPassage() && (chipActive || form.contains(focused))) {
-      insertionTip.hidden = !session.passage.insert || !chipActive;
-      previewPassage(session.passage);
+    const passage = target();
+    if (canPreviewPassage(passage) && (chipActive || form.contains(focused))) {
+      insertionTip.hidden = !passage.insert || !chipActive;
+      previewPassage(passage);
     } else hidePassagePreview();
   }
 
@@ -625,19 +641,20 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
       $("rewrite-document-kind").textContent = [t("rewrite-manuscript-changes"), session.version].filter(Boolean).join(" · ");
     }
     prompt.disabled = Boolean(running || current.busy || background.pending || (!workspace && (stale || session.accepted)));
-    const { passage } = session;
+    const passage = target();
     const generation = running?.generation;
     const instruction = passage && (passage.insert ? "rewrite-insert-instruction" : "rewrite-passage-instruction");
     let hint = workspace ? null : "rewrite-instruction";
     if (prompt.disabled && stale) hint = "rewrite-stale";
     else if (running) hint = "rewrite-working";
     else if (prompt.disabled && session.accepted) hint = "rewrite-new";
-    else if (passage && session.editorialRemark) hint = "rewrite-remark-instruction";
+    else if (session.passage && session.editorialRemark) hint = "rewrite-remark-instruction";
     else if (instruction) hint = instruction;
-    else if (session.proposal && !session.version && !stale && !session.accepted) hint = "rewrite-follow-up";
+    else if (session.proposal && !session.version && !stale && !session.accepted && !assistant.hasReview()) hint = "rewrite-follow-up";
     prompt.placeholder = hint ? t(hint) : "";
     if (hint === "rewrite-remark-instruction") prompt.placeholder += ` « ${session.editorialRemark.length > 120 ? `${session.editorialRemark.slice(0, 120)}…` : session.editorialRemark} »`;
     $("rewrite-instruction-label").textContent = t(instruction || (workspace ? "assistant-input" : "rewrite-instruction"));
+    drawnTarget = passage;
     attachment.hidden = !passage;
     passageChip.disabled = session.pending;
     if (passage) {
@@ -1092,7 +1109,12 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
   }
 
   toggle.addEventListener("click", () => togglePanel());
-  passageChip.addEventListener("click", () => setSession(newDraft(session.prompt)));
+  // The text stays selected in the manuscript, where the next message would find it again.
+  passageChip.addEventListener("click", () => {
+    if (!target()?.insert) assistant.dropSelection();
+    if (session.passage) setSession(newDraft(session.prompt));
+    else { render(); prompt.focus(); }
+  });
   passageChip.addEventListener("pointerenter", () => syncPassagePreview());
   passageChip.addEventListener("pointerleave", () => syncPassagePreview());
   form.addEventListener("focusin", event => syncPassagePreview(event.target));
@@ -1151,7 +1173,7 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
     if (panel.hidden || prompt.disabled || (!text && !remark)) return;
     if (session.version && !session.accepted) setSession(newDraft(session.prompt));
     const prepared = Boolean(remark) || text === session.editorialInstruction?.trim();
-    const refining = !prepared && refinesProposal(text, session) && !isStale(context());
+    const refining = !prepared && refines(text) && !isStale(context());
     if (!prepared && !refining && assistant.route(text, session.passage)) return;
     if (isStale(context())) { reportError(t("rewrite-stale")); return; }
     if (prepared && session.editorialBinding && (context().dirty || !sameBinding(context().binding, session.editorialBinding))) {
@@ -1267,6 +1289,8 @@ export function createRewrite({ $, element, request, context, snapshot, approveM
 
   return {
     refresh, toggle: togglePanel, attachPassage, localize, openHistory,
+    /** Shows what the next message is about after the author selects other text. */
+    followSelection() { if (context().workspace && !session.passage && target() !== drawnTarget) render(); },
     refreshCommandHints: () => commandHints.sync(true),
     resetThread() {
       setSession(newDraft(session.prompt, isStale(context()) ? null : session.passage));

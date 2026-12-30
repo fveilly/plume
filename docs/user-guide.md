@@ -63,7 +63,7 @@ Use **Format → Add footnote** or the manuscript’s right-click menu to insert
 
 The status bar shows the manuscript save state and live word counts for the book and the open chapter or scene. Click the book count to compare chapter lengths. Select a chapter to compare its scenes, filter by title or by a range in the histogram, sort by length, and open a scene from the results. The **View** menu also opens these statistics.
 
-With assisted writing on, the status bar also shows whether the AI connection is ready and which models it uses. Click it to see which model does which task, the other models the local server has loaded, and a button to the AI settings. Plume asks the local server for its model list, when a project opens and then about every 20 seconds, and reads the saved ChatGPT sign-in. This check never runs a model, and never contacts the metered API.
+With assisted writing on, the status bar also shows whether the AI connection is ready, with its provider and models. Click it to see which model does which task, the other models the local server has loaded, and a button to the AI settings. Plume asks the local server for its model list, when a project opens and then about every 20 seconds, and reads the saved ChatGPT sign-in. This check never runs a model, and never contacts the metered API.
 
 When Git is installed and the manuscript belongs to a repository, the status bar shows its branch and the number of changed Markdown chapters. Click the Git status to browse those chapters in the Manuscript workspace. Added and deleted chapters use one column. Escape returns to the previous writing position.
 
@@ -190,6 +190,8 @@ These commands choose an action directly. **/help** lists them in the app.
 | `/council` | Has several roles review it and discuss what matters |
 | `/check` | Compares a scene, a chapter or the book with the Story Bible |
 | `/summarize` | Summarizes the chapters, for later questions |
+
+When text is selected in the manuscript, **Selection** appears beside the prompt: your message is about that passage. Click its × to leave the passage out. The passage stays marked in the manuscript while you write.
 
 A review in the chat opens with its grade and a short judgment. Open **Detailed assessment** for the grade of each category, and a recommendation to read it, correct its passage or go there. The arrow at the top of the assistant then brings you back to where you were. After you change a chapter, evaluate it again to get new links.
 

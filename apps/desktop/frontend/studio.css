@@ -189,13 +189,14 @@ h1, h2, h3, p { margin: 0; }
 .topbar-button svg, .library-add svg, .assistant-icon svg, .tool-icon, .rewrite-icon-button svg, .rewrite-send-button svg { flex: none; display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3px; stroke-linecap: round; stroke-linejoin: round; }
 :is(.topbar-button, .library-add, .assistant-icon, .rewrite-icon-button, .rewrite-send-button) svg > *, .tool-icon > * { vector-effect: non-scaling-stroke; }
 #save-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.save-state { display: flex; align-items: center; color: var(--muted); min-width: 0; gap: 7px; }
+.save-state { display: flex; flex: none; align-items: center; color: var(--muted); gap: 7px; }
+.save-state[hidden] { display: none; }
 .save-state > span:first-child { width: 7px; height: 7px; flex: none; background: #909384; border-radius: 50%; }
 .save-state[data-state="saved"] > span:first-child { background: #52775d; }
 .save-state[data-state="pending"] > span:first-child { background: #b46745; }
 .save-state[data-state="error"] { color: var(--negative-ink); }
 .save-state[data-state="error"] > span:first-child { background: #a3312f; }
-.status-bar { display: flex; flex: none; align-items: center; min-height: 34px; padding: 3px 20px; gap: 16px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.status-bar { display: flex; flex: none; align-items: center; min-height: 30px; padding: 1px 20px; gap: 16px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .status-bar.focus-hide-status:not(:has(.save-state[data-state="error"], #scene-warning:not([hidden]), #disk-change:not([hidden]), #editor-hint:not(:empty))),
 .status-bar.focus-hide-status :is(.status-counts, #ai-status, #status-file-name, #git-status) { display: none; }
 #status-file-name { max-inline-size: min(28vw, 22rem); min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: default; }
@@ -255,6 +256,15 @@ h1, h2, h3, p { margin: 0; }
 #editor-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--negative-ink); }
 .disk-change { color: var(--negative-ink); }
 .disk-change button { padding: 2px 4px; color: inherit; text-decoration: underline; }
+/* A warning takes the room it needs. What can be read elsewhere leaves first. */
+.status-bar:has(> :is(#disk-change, #scene-warning):not([hidden]), > .save-state[data-state="error"]) { flex-wrap: wrap; row-gap: 2px; }
+@media (max-width: 1100px) {
+  .status-bar:has(> :is(#disk-change, #scene-warning, #background-activity):not([hidden]), > .save-state[data-state="error"]) #status-manuscript-language { display: none; }
+  .status-bar:has(> :is(#disk-change, #scene-warning):not([hidden])) .status-counts { display: none; }
+}
+@media (max-width: 900px) {
+  #status-manuscript-language { display: none; }
+}
 #disk-comparison { width: min(94vw, 1040px); max-width: none; }
 #disk-comparison-diff { max-height: 55vh; overflow: auto; scrollbar-gutter: stable; border: 1px solid var(--line); }
 #disk-comparison .dialog-actions { flex-wrap: wrap; }
@@ -438,6 +448,8 @@ h1, h2, h3, p { margin: 0; }
 .assisted-layout > .editor-bar { grid-row: 1; }
 .assisted-layout > .writing-surface { grid-area: 2 / 1; }
 .assisted-layout > .rewrite-panel { grid-row: 3; }
+/* The assistant and its line go on behind the prompt, down to the status bar. */
+.assisted-layout::before { content: ""; grid-area: 3 / 2 / auto / -1; border-inline-start: 1px solid var(--line); background: var(--panel); }
 #assistant-divider {
   grid-area: 2 / 2;
   position: relative;
@@ -717,12 +729,12 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .assistant-history-entry[aria-current="true"], .assistant-history-entry:hover { background: var(--selected); }
 #assistant-history-list > .assistant-report { margin-block: 10px; }
 #assistant-attached-review { flex: 0 1 auto; max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.assisted-layout #rewrite-instruction { max-height: min(132px, 24vh); overflow-y: auto; }
 @container (max-width: 575px) {
   .editor-frame.assisted-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 32%) auto; }
   .assisted-layout > #assistant-pane { grid-area: 3 / 1; border-block-start: 1px solid var(--line); }
   .assisted-layout > #assistant-divider { display: none; }
   .assisted-layout > .rewrite-panel { grid-row: 4; }
+  .assisted-layout::before { grid-area: 4 / 1; border: 0; }
 }
 .editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; }
 .editor-bar { flex: none; min-height: 43px; flex-wrap: wrap; padding: 5px 14px; border-bottom: 1px solid var(--line); }
@@ -1257,7 +1269,7 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 .rewrite-insertion-tip strong { font-size: 12px; }
 .rewrite-insertion-tip p { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 var(--display); }
 .rewrite-insertion-tip p span { padding-inline: 1px; color: var(--marker); font-weight: 750; }
-#rewrite-instruction { flex: 1; min-width: 0; max-height: 110px; field-sizing: content; padding: 7px 9px; border: 0; background: transparent; resize: none; }
+#rewrite-instruction { flex: 1; min-width: 0; max-height: min(calc(6lh + 14px), 30vh); field-sizing: content; padding: 7px 9px; overflow-y: auto; border: 0; background: transparent; resize: none; }
 #rewrite-instruction:focus { outline: none; }
 #rewrite-generating { flex: 1; align-self: center; min-width: 0; min-height: calc(1.5rem + 14px); padding: 7px 9px; color: var(--muted); font-size: 13px; line-height: 1.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (forced-colors: active) {

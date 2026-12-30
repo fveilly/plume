@@ -97,6 +97,19 @@ function actionProgress(kind) {
   return t(commandProgress[{ revise: "edit", question: "ask" }[kind] ?? kind] ?? "rewrite-working");
 }
 
+/** Whether a message is about the text selected in the manuscript, as the routes below read it. */
+export function aimsAtSelection(text, active, reviewAttached = false) {
+  if (!active.selection) return false;
+  const command = assistantCommand(text);
+  // A command still being typed says nothing yet.
+  if (!text.trim() || (text.trimStart().startsWith("/") && !command)) return !reviewAttached;
+  const intent = assistantIntent(text);
+  if (intent === "interpret") return !reviewAttached;
+  if (["opinion", "council", "compare"].includes(intent)) return true;
+  return ["review", "ask", "edit", "insert", "knowledge", "diagnostics"].includes(intent)
+    && assistantScope(command.instruction, active)?.kind === "selection";
+}
+
 export function assistantInstruction(text) {
   return slashCommand.exec(text)?.[2]?.trim() || text;
 }
@@ -2325,7 +2338,7 @@ export function createAssistant({
     editFailed: (error, text) => { lastError = error; failed = text; render(); },
     followEdit,
     status: () => ({ pending: Boolean(pending), active: activeRun, stopping: Boolean(activeRun?.stopping) }),
-    attachReview, clearReview,
+    attachReview, clearReview, hasReview: () => Boolean(attached), aimsAtSelection: text => aimsAtSelection(text, context(), Boolean(attached)),
     showCheck, checkShown,
     recordReview: async (text, result) => {
       const ticket = await startEdit(text, context().chapter?.binding);
