@@ -37,13 +37,13 @@ Use **Edit → Find in Manuscript** to search the open chapter or scene. **View 
 
 ### Chapters and scenes
 
-The sidebar shows the chapters in their order, and the number of words of the volume. The **+** above them adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters, and **Enter** to open one.
+The sidebar shows the chapters in their order, and the number of words of the volume. The **+** beside the title of the volume adds a chapter, a scene in the open chapter, or files. Press **↑** and **↓** to go through the chapters, and **Enter** to open one.
 
-To the left of the text, a short line stands for each scene of the chapter. The lines are longer near the place you are reading, and the darkest is the scene you are in. Point at a line to see the name of the scene, how it begins and its number of words, and click it to go there. The eye shows only that scene, and brings the whole chapter back. The trash can deletes the scene after a confirmation. With the keyboard, **↑** and **↓** go from line to line and **Tab** reaches the eye and the trash can. A chapter with a single scene has no lines. **Settings → Writing → Show the scenes beside the text** hides them for every chapter.
+To the left of the text, a short line stands for each scene of the chapter. The lines are longer near the place you are reading, and the darkest is the scene you are in. Point at a line to see the name of the scene, how it begins and its number of words, and click it to go there. Press on the lines and drag up or down to move fast through the chapter. The eye shows only that scene, and brings the whole chapter back. The trash can deletes the scene after a confirmation. With the keyboard, **↑** and **↓** go from line to line and **Tab** reaches the eye and the trash can. A chapter with a single scene has no lines. **Settings → Writing → Show the scenes beside the text** hides them for every chapter.
 
 Drag the edge of the sidebar to change its width, or select the edge and press **←** and **→**. A double-click brings the first width back. The button beside the logo hides the sidebar and shows it again. In Assisted, the sidebar makes room for the assistant in windows narrower than 1,500 pixels. The same button brings it back there, and Plume remembers that choice apart.
 
-Right-click a chapter and choose **Add scene…** to add a scene at its end. The **+** above the chapters and **File → Add scene…** insert after the scene you are editing, or at the end of the open chapter. Give the scene a heading, enter opening prose, or start with a numbered heading and edit it immediately.
+Right-click a chapter and choose **Add scene…** to add a scene at its end. The **+** in the sidebar and **File → Add scene…** insert after the scene you are editing, or at the end of the open chapter. Give the scene a heading, enter opening prose, or start with a numbered heading and edit it immediately.
 
 Drag a chapter in the sidebar to change its place in the volume, or press **Alt+↑** and **Alt+↓** while it is selected there. Its file keeps its name.
 

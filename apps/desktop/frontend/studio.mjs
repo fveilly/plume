@@ -51,7 +51,7 @@ import { replyTime } from "./history-days.mjs";
 import { createBookFileImport } from "./book-file-import.mjs";
 import { createChapterColumn } from "./chapter-column.mjs";
 import { chapterAfter, createChapterDrag, rowAfter } from "./chapter-order.mjs";
-import { createSceneRail, sceneAt, sceneProgress, sceneStarts } from "./scene-rail.mjs";
+import { createSceneRail, placeAt, sceneAt, sceneProgress, sceneStarts } from "./scene-rail.mjs";
 import { bookOf, chaptersOf, isSaga, openBook, placeTitle, shortName, storyBooks } from "./books.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -734,18 +734,21 @@ function showScene(id) {
 
 const readingPane = () => state.editorMode === "preview" ? preview : manuscript;
 let startsShown;
-/** The scene that the author just went to, while the page stays there. A short one may not reach the top. */
+/** Where the author just went on the lines, while the page stays there: a short scene may not reach the top. */
 let wentTo;
+const measuredStarts = () => startsShown ??= sceneStarts(state.chapter).map(start => onPage({ start, end: start }).start);
 function markScene() {
   const { scenes } = state.chapter;
-  const chosen = state.editScene ?? (wentTo?.top === readingPane().scrollTop ? wentTo?.id : null);
-  if (chosen) {
-    sceneRail.mark(scenes.findIndex(entry => entry.id === chosen));
+  if (state.editScene) {
+    sceneRail.mark(scenes.findIndex(entry => entry.id === state.editScene));
     return;
   }
-  startsShown ??= sceneStarts(state.chapter).map(start => onPage({ start, end: start }).start);
-  const offset = previewScroll.reading() ?? manuscript.selectionStart;
-  sceneRail.mark(sceneAt(startsShown, offset), sceneProgress(startsShown, offset, manuscript.value.length));
+  if (wentTo && wentTo.top === readingPane().scrollTop) {
+    sceneRail.mark(wentTo.index, wentTo.progress);
+    return;
+  }
+  const starts = measuredStarts(), offset = previewScroll.reading() ?? manuscript.selectionStart;
+  sceneRail.mark(sceneAt(starts, offset), sceneProgress(starts, offset, manuscript.value.length));
 }
 /** Shows a scene in its chapter, with the caret at its start or its end. */
 function goToScene(id, atEnd = false) {
@@ -760,9 +763,17 @@ function goToScene(id, atEnd = false) {
   manuscript.setSelectionRange(caret, caret);
   state.cursorPlaced = true;
   previewScroll.show(index ? start : 0);
-  wentTo = previewScroll.reading() === undefined && state.editorMode !== "preview" ? null : { id, top: readingPane().scrollTop };
+  wentTo = previewScroll.reading() === undefined && state.editorMode !== "preview" ? null : { index, progress: index, top: readingPane().scrollTop };
   markScene();
   scenePeople.follow();
+}
+/** Follows the pointer along the lines. The caret stays where it was, as when the page scrolls. */
+function dragThrough(at) {
+  if (previewScroll.reading() === undefined) return;
+  const starts = measuredStarts(), { index, offset } = placeAt(starts, at, manuscript.value.length);
+  previewScroll.read(offset);
+  wentTo = { index, progress: Math.min(starts.length - 1, Math.max(0, at - .5)), top: readingPane().scrollTop };
+  markScene();
 }
 const openScene = (id, isAlone) => action(async () => {
   if (!await saveDraft() || !state.chapter.scenes.some(entry => entry.id === id)) return;
@@ -785,6 +796,7 @@ const sceneRail = createSceneRail({
   pick: id => openScene(id, Boolean(state.editScene)),
   isolate: id => openScene(id, state.editScene !== id),
   remove: id => deleteManuscriptItem(chapterId(), id),
+  drag: dragThrough,
 });
 function renderSceneRail() {
   startsShown = undefined;

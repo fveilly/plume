@@ -343,12 +343,14 @@ h1, h2, h3, p { margin: 0; }
 .workspace.inspector-open:has(> .library[hidden]) { grid-template-columns: minmax(0, 1fr) var(--inspector-column); }
 .library, .inspector { min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
 .library { position: relative; border-right: 1px solid var(--line); }
-.library-project { padding: 26px 20px 18px; }
+.library-project { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 26px 16px 14px 20px; }
+.library-project > p { grid-column: 1 / -1; }
 .library-project h1 { margin: 0 0 6px; font: 600 26px/1.15 var(--display); overflow-wrap: anywhere; }
 .library-project .muted { font-size: 12.5px; }
+/* What can be added goes in the volume shown, so the button stands beside its name. */
+.library-project:has(> .book-menu:not([hidden])) h1 { grid-column: 1 / -1; }
+.library-project:has(> .book-menu:not([hidden])) .library-add { grid-area: 2 / 2; align-self: end; margin-bottom: 3px; }
 .book-menu:not([hidden]) + p { margin-top: 10px; }
-.library-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 4px 20px; }
-.library-heading h2 { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .library-add { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .library-add:is(:hover, [aria-expanded="true"]):not(:disabled) { background: var(--hover); color: var(--ink); }
 #chapter-divider { position: absolute; z-index: 3; inset: 0 -4px 0 auto; width: 8px; cursor: ew-resize; touch-action: none; }
@@ -359,7 +361,7 @@ h1, h2, h3, p { margin: 0; }
 .chapter-group + .chapter-group { margin-top: 3px; }
 .chapter-group.is-dragged { position: relative; border-radius: 6px; background: var(--paper); box-shadow: 0 3px 14px rgb(0 0 0 / 22%); }
 #chapter-tree.is-ordering, #chapter-tree.is-ordering button { cursor: grabbing; }
-.book-menu { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; margin-top: 12px; padding: 7px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-weight: 600; font-size: 13px; text-align: left; }
+.book-menu { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-area: 2 / 1; min-width: 0; margin-top: 12px; padding: 7px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-weight: 600; font-size: 13px; text-align: left; }
 .book-menu:hover:not(:disabled) { background: var(--hover); }
 .book-menu > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-menu > svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -777,11 +779,11 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .editor-panes:has(#source-page:not([hidden]) .line-numbers:not([hidden])) > :is(.scene-rail, .scene-card) { --beside: calc(var(--gutter) + 62px); }
 .editor-panes[data-mode="split"] > :is(.scene-rail, .scene-card) { --pane: 50cqi; --measure: var(--split-measure, 52); }
 .scene-rail { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: var(--rail-start); width: 26px; padding-block: 12px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
-.scene-rail button { flex: 0 1 15px; min-height: 3px; width: 100%; padding: 0 0 0 7px; border: 0; border-radius: 4px; background: none; display: flex; align-items: center; pointer-events: auto; }
+.scene-rail button { flex: 0 1 15px; min-height: 3px; width: 100%; padding: 0 0 0 7px; border: 0; border-radius: 4px; background: none; display: flex; align-items: center; pointer-events: auto; touch-action: none; }
 .scene-rail button::before { content: ""; width: calc(6px + 11px * var(--reach, 0)); height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--muted) 60%, var(--paper)); transition: width .15s ease-out, background-color .15s; }
-.scene-rail button:is(:has(+ button:hover), button:hover + button)::before { width: max(12px, 6px + 11px * var(--reach, 0)); }
-.scene-rail button:is([aria-current="location"], :hover, :focus-visible)::before { background: var(--ink); }
-.scene-rail button:is(:hover, :focus-visible)::before { width: 17px; }
+.scene-rail:not(.is-dragged) button:is(:has(+ button:hover), button:hover + button)::before { width: max(12px, 6px + 11px * var(--reach, 0)); }
+.scene-rail button[aria-current="location"]::before, .scene-rail:not(.is-dragged) button:is(:hover, :focus-visible)::before { background: var(--ink); }
+.scene-rail:not(.is-dragged) button:is(:hover, :focus-visible)::before { width: 17px; }
 .scene-rail.is-alone button[aria-current="location"]::before { background: var(--accent); }
 .scene-card { position: absolute; z-index: 4; inset-inline-start: calc(var(--rail-start) + 28px); width: min(300px, calc(100% - 40px)); padding: 6px 6px 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #15181126; cursor: pointer; }
 .scene-card-head { display: flex; align-items: center; min-height: 30px; }

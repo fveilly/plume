@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { interpolate, pairedScrollPoints, scrollPoints, utf16Offsets } from "../frontend/preview-scroll.mjs";
+import { interpolate, pairedScrollPoints, readingHeight, scrollFor, scrollPoints, utf16Offsets } from "../frontend/preview-scroll.mjs";
 
 test("Markdown byte anchors map to textarea positions after accents, a BOM and emoji", () => {
   const text = "\ufeffÉté 🚢\n\nSecond paragraph";
@@ -48,4 +48,14 @@ test("reader and writer use the same end transition despite different final bloc
   assert.equal(interpolate(paired, 990, "source", "preview"), 792);
   assert.equal(interpolate(paired, 792, "preview", "source"), 990);
   assert.equal(interpolate(paired, 1000, "source", "preview"), 800);
+});
+
+test("the place read goes from the start of the page to its very end", () => {
+  assert.equal(readingHeight(0, 400, 1000), 100);
+  assert.equal(readingHeight(1000, 400, 1000), 1000);
+  assert.equal(scrollFor(1000, 400, 1000), 1000);
+  assert.equal(scrollFor(40, 400, 1000), 0);
+  assert.ok(Math.abs(scrollFor(readingHeight(350, 400, 1000), 400, 1000) - 350) < 1e-9);
+  // A page that hardly scrolls.
+  assert.equal(scrollFor(20, 400, 20), 20);
 });

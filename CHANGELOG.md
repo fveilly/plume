@@ -3,7 +3,7 @@
 ## Unreleased
 
 - The title of a chapter no longer stands twice on the screen: the page starts with the text. The title stays in the file, and Rename changes it
-- The scenes of a chapter are short lines to the left of the text, in place of a list in the sidebar. Point at one to see how the scene begins, click it to go there, or show only that scene. Settings → Writing can hide the lines
+- The scenes of a chapter are short lines to the left of the text, in place of a list in the sidebar. Point at one to see how the scene begins, click it to go there, drag along the lines to move fast, or show only that scene. Settings → Writing can hide the lines
 - The page of a scene has no more empty lines at its start and end
 - The export to Word and EPUB can leave out the titles of the chapters and the marks between the scenes
 - Copy a whole chapter: right-click it in the sidebar

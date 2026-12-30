@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lineReach, sceneAt, sceneOpening, sceneProgress, sceneStarts } from "../frontend/scene-rail.mjs";
+import { lineReach, placeAt, sceneAt, sceneOpening, sceneProgress, sceneStarts } from "../frontend/scene-rail.mjs";
 
 const text = "\uFEFF# Été\r\n\r\nIl pleut 🚢.\r\n\r\n***\r\n\r\nNuit.\r\n";
 const bytes = part => Buffer.byteLength(text.slice(0, text.indexOf(part)));
@@ -24,6 +24,13 @@ test("the lines follow the reading without a jump from scene to scene", () => {
   assert.equal(sceneProgress([0, 0], 0, 0), .5 + .5);
   assert.deepEqual([0, 3, -3, 8].map(lineReach), [1, 0, 0, 0]);
   assert.ok(lineReach(0) > lineReach(1) && lineReach(1) > lineReach(2));
+});
+
+test("going along the lines goes through the whole text, scene by scene", () => {
+  const starts = [0, 100, 120];
+  const place = at => { const { index, offset } = placeAt(starts, at, 220); return [index, offset]; };
+  assert.deepEqual([0, .5, 1, 1.5, 2.5, 3, 9, -1].map(place), [[0, 0], [0, 50], [1, 100], [1, 110], [2, 170], [2, 220], [2, 220], [0, 0]]);
+  assert.equal(sceneProgress(starts, placeAt(starts, 1.75, 220).offset, 220), 1.25);
 });
 
 test("the opening of a scene leaves out its headings and the marks of the text", () => {

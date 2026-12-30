@@ -23,6 +23,13 @@ export function sceneProgress(starts, offset, length) {
   return Math.min(starts.length - 1, Math.max(0, index + share - .5));
 }
 
+/** The place in the text for a place on the lines: 2.5 is the middle of the third scene. */
+export function placeAt(starts, at, length) {
+  const index = Math.min(starts.length - 1, Math.max(0, Math.floor(at)));
+  const from = starts[index], to = Math.max(from, starts[index + 1] ?? length);
+  return { index, offset: Math.round(from + (to - from) * Math.min(1, Math.max(0, at - index))) };
+}
+
 /** How much longer a line is than those far from the place read, from 0 to 1. */
 export const lineReach = distance => Math.max(0, 1 - Math.abs(distance) / 3) ** 2;
 
@@ -35,8 +42,8 @@ export function sceneOpening(text, most = 150) {
 
 /** The scenes of the open chapter as short lines beside the text. Pointing at one, or going
     to it with the keyboard, shows how the scene begins and what can be done with it. */
-export function createSceneRail({ rail, card, element, t, name, details, pick, isolate, remove }) {
-  let scenes = [], alone = null, shown = null, timer;
+export function createSceneRail({ rail, card, element, t, name, details, pick, isolate, remove, drag }) {
+  let scenes = [], alone = null, shown = null, drawn, timer;
   const icon = path => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
   const tool = (path, run) => {
     const button = element("button", undefined, "assistant-icon");
@@ -90,13 +97,38 @@ export function createSceneRail({ rail, card, element, t, name, details, pick, i
     card.style.top = `${Math.max(8, Math.min(middle - card.offsetHeight / 2, frame.height - card.offsetHeight - 8))}px`;
   }
 
+  // Pressing a line and moving goes through the chapter. A press that does not move stays a click.
+  let pressed = null, isDragged = false;
+  rail.addEventListener("pointerdown", event => {
+    const tick = event.target.closest("button");
+    isDragged = false;
+    if (!tick || event.button !== 0 || alone) return;
+    pressed = event.clientY;
+    tick.setPointerCapture(event.pointerId);
+  });
+  rail.addEventListener("pointermove", event => {
+    if (pressed === null || (!isDragged && Math.abs(event.clientY - pressed) < 4)) return;
+    if (!isDragged) {
+      isDragged = true;
+      rail.classList.add("is-dragged");
+      close();
+    }
+    const top = rail.firstChild.getBoundingClientRect().top, { bottom } = rail.lastChild.getBoundingClientRect();
+    drag(Math.min(1, Math.max(0, (event.clientY - top) / (bottom - top))) * scenes.length);
+  });
+  rail.addEventListener("lostpointercapture", () => {
+    pressed = null;
+    rail.classList.remove("is-dragged");
+  });
+
   rail.addEventListener("pointerover", event => {
     const tick = event.target.closest("button");
-    if (tick) show(tick);
+    if (tick && !rail.classList.contains("is-dragged")) show(tick);
   });
   rail.addEventListener("click", event => {
     const tick = event.target.closest("button");
-    if (!tick) return;
+    // The keyboard clicks too, without a press before it.
+    if (!tick || (isDragged && event.detail)) return;
     close();
     pick(tick.dataset.sceneId);
   });
@@ -143,9 +175,13 @@ export function createSceneRail({ rail, card, element, t, name, details, pick, i
     mark,
     /** `isolated` is the scene that the page shows without the rest of the chapter. */
     render({ documentId, isVisible, isolated, ...next }) {
+      scenes = next.scenes;
+      // Each save draws the page again. The same lines stay, with the panel or the drag in progress.
+      const lines = JSON.stringify([documentId, isVisible, isolated, scenes.map((scene, index) => [scene.id, name(scene, index)])]);
+      if (lines === drawn) return;
+      drawn = lines;
       const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.sceneId : null;
       close();
-      scenes = next.scenes;
       alone = isolated;
       rail.hidden = !isVisible || scenes.length < 2;
       rail.classList.toggle("is-alone", Boolean(alone));

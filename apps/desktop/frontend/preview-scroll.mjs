@@ -56,6 +56,17 @@ export function pairedScrollPoints(source, preview, sourceTail, previewTail) {
   return pairs;
 }
 
+/** The height at which the page is read: a quarter of a screen from the top at the start of the text,
+    and its very end at the end. `scrollFor` gives the scroll that reads a height. */
+export function readingHeight(top, screen, limit) {
+  const lead = Math.min(screen / 4, limit / 2);
+  return top + lead * (1 - top / limit);
+}
+export function scrollFor(height, screen, limit) {
+  const lead = Math.min(screen / 4, limit / 2);
+  return Math.max(0, (height - lead) / (1 - lead / limit));
+}
+
 function previewBlocks(preview, text) {
   const blocks = new Map();
   const comments = document.createTreeWalker(preview, NodeFilter.SHOW_COMMENT);
@@ -172,12 +183,18 @@ export function createPreviewScroll(source, preview, enabled) {
 
   return {
     bookmark,
-    /** The place in the text that the author reads, a little below the top of the page. Undefined
-        when the page shows all of it. */
+    /** The place in the text that the author reads. Undefined when the page shows all of it. */
     reading() {
       const pane = visible(leader) ? leader : other(leader);
       if (!visible(pane) || !limit(pane)) return undefined;
-      return interpolate(points(pane), Math.min(limit(pane), pane.scrollTop + pane.clientHeight / 4), "top", "offset");
+      return interpolate(points(pane), readingHeight(pane.scrollTop, pane.clientHeight, limit(pane)), "top", "offset");
+    },
+    /** Scrolls until `reading` gives this place. */
+    read(offset) {
+      for (const pane of [source, preview]) {
+        if (!visible(pane) || !limit(pane)) continue;
+        setTop(pane, scrollFor(interpolate(points(pane), offset, "offset", "top"), pane.clientHeight, limit(pane)));
+      }
     },
     show(offset) {
       for (const pane of [source, preview]) move(pane, offset);
