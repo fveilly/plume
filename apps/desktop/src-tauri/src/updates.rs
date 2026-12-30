@@ -55,8 +55,6 @@ pub fn updates_supported(app: AppHandle) -> bool {
 
 #[tauri::command]
 pub async fn check_update(app: AppHandle, updates: State<'_, Updates>) -> UiResult<Option<Found>> {
-    const FAILED: &str =
-        "Could not ask GitHub for a newer version. Check the internet connection and try again.";
     if !supported(&app) {
         return Ok(None);
     }
@@ -66,8 +64,8 @@ pub async fn check_update(app: AppHandle, updates: State<'_, Updates>) -> UiResu
         // The installer closes Plume from outside its own ending.
         .on_before_exit(problems::end)
         .build()
-        .map_err(|_| FAILED)?;
-    let found = updater.check().await.map_err(|_| FAILED)?;
+        .map_err(|error| unanswered(&error))?;
+    let found = updater.check().await.map_err(|error| unanswered(&error))?;
     let shown = found.as_ref().map(|update| Found {
         version: update.version.clone(),
         current: update.current_version.clone(),
@@ -162,6 +160,18 @@ fn resume_file(app: &AppHandle) -> UiResult<PathBuf> {
     let directory = app.path().app_config_dir().map_err(message)?;
     fs::create_dir_all(&directory).map_err(message)?;
     Ok(directory.join(RESUME))
+}
+
+fn unanswered(error: &Error) -> &'static str {
+    match error {
+        // GitHub answered, but without a version: none is published, or its list is out of reach.
+        Error::ReleaseNotFound => {
+            "GitHub has no version of Plume to offer right now. Try again later."
+        }
+        _ => {
+            "Could not ask GitHub for a newer version. Check the internet connection and try again."
+        }
+    }
 }
 
 fn refused(error: &Error) -> &'static str {

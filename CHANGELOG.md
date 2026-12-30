@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Looking for a new version no longer blames the internet connection when GitHub has none to offer
+
 ## 0.2.0 (first public version)
 
 - Export to EPUB, for e-readers, with the pictures of the chapters
