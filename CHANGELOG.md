@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Looking for a new version no longer blames the internet connection when GitHub has none to offer
+- Messages at the bottom of the window always leave by themselves, also after a click in the menu bar
 
 ## 0.2.0 (first public version)
 

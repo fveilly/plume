@@ -2,18 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createNotice, noticeTime } from "../frontend/notice.mjs";
 
-function setup(focused = true) {
+function setup() {
   const target = values => Object.assign(new EventTarget(), values);
   const classes = new Set();
   const root = target({ hidden: true, classList: { toggle: (name, on) => { if (on) classes.add(name); else classes.delete(name); } } }), text = { textContent: "" }, close = target({}), action = { hidden: true };
-  const view = target({ document: { hasFocus: () => focused } });
   let pending = null;
   const clock = {
     setTimeout: (run, delay) => { pending = { run, delay }; return pending; },
     clearTimeout: handle => { if (handle === pending) pending = null; },
   };
-  const notice = createNotice({ root, text, close, action, view, clock });
-  return { notice, classes, root, close, action, view, waiting: () => pending, send: (to, type) => to.dispatchEvent(new Event(type)) };
+  const notice = createNotice({ root, text, close, action, clock });
+  return { notice, classes, root, close, action, waiting: () => pending, send: (to, type) => to.dispatchEvent(new Event(type)) };
 }
 
 test("a message leaves by itself, later when it is longer", () => {
@@ -27,23 +26,13 @@ test("a message leaves by itself, later when it is longer", () => {
   assert.equal(noticeTime("a".repeat(5000)), 20000);
 });
 
-test("it waits for the author who points at it or is in another window", () => {
-  const { notice, root, view, waiting, send } = setup();
+test("it waits only for the author who points at it", () => {
+  const { notice, root, waiting, send } = setup();
   notice.show("Text");
   send(root, "pointerenter");
   assert.equal(waiting(), null);
   send(root, "pointerleave");
   assert.ok(waiting());
-  send(view, "blur");
-  assert.equal(waiting(), null);
-  send(view, "focus");
-  assert.ok(waiting());
-
-  const away = setup(false);
-  away.notice.show("Text");
-  assert.equal(away.waiting(), null);
-  away.send(away.view, "focus");
-  assert.ok(away.waiting());
 });
 
 test("a new message starts its own time, and a closed one leaves nothing behind", () => {

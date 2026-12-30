@@ -1,14 +1,14 @@
 /** How long a message stays: the time to notice it, then to read it. */
 export const noticeTime = text => Math.min(20000, 4000 + 70 * text.length);
 
-/** A message at the bottom of the window. It leaves by itself once the author has had the time to
-    read it: the time only runs while they are in Plume and away from the message. */
-export function createNotice({ root, text, close, action, view = window, clock = globalThis }) {
-  let timer, present = view.document.hasFocus(), over = false;
+/** A message at the bottom of the window. It always leaves by itself, and only waits while the
+    author points at it. Whether the page has the focus says nothing: it loses it to the menu bar. */
+export function createNotice({ root, text, close, action, clock = globalThis }) {
+  let timer, over = false;
 
   function run() {
     clock.clearTimeout(timer);
-    if (!root.hidden && present && !over) timer = clock.setTimeout(hide, noticeTime(text.textContent));
+    if (!root.hidden && !over) timer = clock.setTimeout(hide, noticeTime(text.textContent));
   }
   function hide() {
     clock.clearTimeout(timer);
@@ -20,8 +20,6 @@ export function createNotice({ root, text, close, action, view = window, clock =
   root.addEventListener("pointerleave", near(false));
   root.addEventListener("focusin", near(true));
   root.addEventListener("focusout", near(false));
-  view.addEventListener("focus", () => { present = true; run(); });
-  view.addEventListener("blur", () => { present = false; run(); });
   close.addEventListener("click", hide);
 
   return {
