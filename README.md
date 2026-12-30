@@ -5,7 +5,7 @@
   <img src="apps/desktop/frontend/brand/plume-logo.svg" alt="Plume Narrative Studio" width="520">
 </picture>
 
-**A writing studio for novelists that keeps your book on your computer.**
+**A writing studio for novelists.**
 
 [![Checks](https://github.com/fveilly/plume/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fveilly/plume/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
@@ -31,8 +31,6 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 - **Get help, if you want it.** Ask about the book, have a passage rewritten, get a review, or check a chapter against the Story Bible. You see each change as a diff, and nothing enters your text before you accept it.
 - **Choose the model.** A model server on your own computer, your ChatGPT plan, or the OpenAI API. AI is off until you turn it on.
 - **Translate.** Work on a translation beside the source, with an approved glossary and checks.
-
-The interface is in English, French and Spanish.
 
 ![The timeline of a book, with one row for each character](docs/images/timeline.png)
 
