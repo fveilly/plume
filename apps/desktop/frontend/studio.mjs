@@ -787,8 +787,6 @@ function renderManuscriptLayout() {
   $("assistant-pane").hidden = $("assistant-divider").hidden = !assistantVisible;
   $("diagnostics-panel").hidden = !diagnosticsVisible;
   $("people-panel").hidden = !people;
-  $("toggle-people").hidden = !state.chapter;
-  $("toggle-people").setAttribute("aria-pressed", String(people));
   scenePeople.follow();
   bookCheck.follow();
   $("manuscript-view").classList.toggle("inspector-open", inspector || diagnosticsVisible || people);
@@ -1780,7 +1778,6 @@ function togglePeople() {
   renderManuscriptLayout();
   previewScroll.restore(bookmark);
 }
-$("toggle-people").addEventListener("click", togglePeople);
 $("people-close").addEventListener("click", togglePeople);
 
 const extraction = createExtraction({

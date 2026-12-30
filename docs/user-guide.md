@@ -199,7 +199,7 @@ What Plume cannot settle appears in **To check** at the top of the Story Bible. 
 
 A page of the Story Bible shows, below your own text, where its story ends and every event it takes part in, chapter by chapter. For a character, that is the last known place, what they hold, their condition, role and relationships, and what they know or believe. A place shows who is there, and an object who holds it. Select a line to go to its passage.
 
-While you write, choose **People** above the text, or **View → People in the scene**. The panel follows the scene you are in and shows its people as they are when it opens, what the scene changes for them, and their last appearance. It also works for a new scene that the analysis has not read yet, from the names you wrote. A condition shows the chapter it comes from, because nothing in the text may say when it ends. [Sheet rules](design-notes.md#character-sheets)
+While you write, choose **View → People in the scene**. The panel follows the scene you are in and shows its people as they are when it opens, what the scene changes for them, and their last appearance. It also works for a new scene that the analysis has not read yet, from the names you wrote. A condition shows the chapter it comes from, because nothing in the text may say when it ends. [Sheet rules](design-notes.md#character-sheets)
 
 To remove a mistake, choose **Edit page**, point at the line and select **×**. The value from before shows again, and the analysis does not put the mistake back. **Cancel** restores the line.
 
