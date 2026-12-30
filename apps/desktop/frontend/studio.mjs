@@ -22,7 +22,7 @@ import { createBackgroundActivity } from "./background-activity.mjs";
 import { assistantInstruction, assistantIntent, assistantScope, createAssistant } from "./assistant.mjs";
 import { createDiagnostics, diagnosticMatchesEditor, sameDiagnosticPassage } from "./diagnostics.mjs";
 import { createSpelling } from "./spelling.mjs";
-import { createFindMark, measureEditor, revealMatch, scanMatches, watchSize } from "./find.mjs";
+import { createFindMark, measureEditor, revealMatch, scanMatches, typographyChanged, watchSize } from "./find.mjs";
 import { applyTextEdit, editContextMenu, formattingEdit, indentationEdit, linkEdit } from "./editing.mjs";
 import { connectionsInUse, planProviders, sourceName } from "./ai-settings.mjs";
 import { createPreferences } from "./preferences.mjs";
@@ -273,7 +273,7 @@ const aiStatus = createAiStatus({
 });
 const openPlanUsage = createPlanUsage({ dialog: $("plan-usage"), invoke, element });
 const preferences = createPreferences({ dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
-  refreshTypography() { lineNumbers.refresh(); previewScroll.invalidate(); spelling.draw(); },
+  refreshTypography() { typographyChanged(manuscript); previewScroll.invalidate(); },
   onApply(settings, previous) {
   const bookmark = previewScroll.bookmark();
   const modeChanged = settings.ai?.enabled !== previous?.ai?.enabled;

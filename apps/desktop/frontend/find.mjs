@@ -22,15 +22,24 @@ export function scanMatches(text, query, start, end) {
 const fontOf = styles => Object.fromEntries(["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch", "lineHeight"]
   .map(name => [name, styles[name]]));
 
+/** The width inside the scroll bar. `clientWidth` rounds it, and a part of a pixel can change
+    where a line breaks. */
+const innerWidth = editor => editor.getBoundingClientRect().width - (editor.offsetWidth - editor.clientWidth);
+
 /** What decides where each word of the editor is drawn. */
 export function layoutOf(editor) {
   const styles = getComputedStyle(editor);
-  return [editor.clientWidth, ...Object.values(fontOf(styles)), styles.padding, styles.letterSpacing].join("/");
+  return [innerWidth(editor), ...Object.values(fontOf(styles)), styles.padding, styles.letterSpacing].join("/");
 }
+
+/** Tells what is drawn over the text that its font or its size changed, which can leave the editor
+    at the same size. */
+export const typographyChanged = editor => editor.dispatchEvent(new Event("typographychange"));
 
 /** Calls `changed` when what is drawn over the text may have to move. The lines change with the
     width of the text, and their place with the width of the page, which can grow alone. */
 export function watchSize(editor, changed) {
+  editor.addEventListener("typographychange", changed);
   const observer = new ResizeObserver(changed);
   observer.observe(editor);
   observer.observe(editor.parentElement);
@@ -41,7 +50,7 @@ export function measureEditor(editor, measure) {
   const mirror = document.createElement("div");
   mirror.className = "find-measure";
   Object.assign(mirror.style, {
-    width: `${editor.clientWidth}px`,
+    width: `${innerWidth(editor)}px`,
     padding: styles.padding,
     ...fontOf(styles),
     letterSpacing: styles.letterSpacing,

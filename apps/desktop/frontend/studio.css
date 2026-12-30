@@ -740,22 +740,25 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .find-bar { display: flex; align-items: center; gap: 7px; padding: 6px 14px; border-bottom: 1px solid var(--line); }
 .find-bar input { flex: 1; min-width: 0; }
 .find-mark { position: absolute; z-index: 1; overflow: clip; pointer-events: none; }
-.find-mark span { position: absolute; background: color-mix(in srgb, var(--focus) 31%, transparent); }
+/* What is drawn over the text differs by its shape too: a frame around a match, a full line under
+   the passage kept for the assistant, dots under a spelling, and dashes under a remark. */
+.find-mark span { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--focus) 24%, transparent); outline: 1.5px solid var(--focus); }
 #find-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .find-measure { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .paper { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); container-type: inline-size; }
-/* The lines keep a length that is easy to read, in the middle of the page. */
-.paper { --side: max(var(--side-least, clamp(20px, 7cqi, 68px)), calc((100cqi - 844px) / 2)); }
+/* A line holds about 70 characters, whatever their size, in the middle of the page. Its height is a
+   whole number of pixels: the parts of a pixel add up over a long chapter, and move the marks. */
+.paper { --side: max(var(--side-least, clamp(20px, 7cqi, 64px)), calc((100cqi - var(--writing-size) * 32) / 2)); --writing-leading: round(calc(var(--writing-size) * 1.6), 1px); }
 .paper + .paper { border-inline-start: 1px solid var(--line); }
 .editor-empty h1 { font: 500 clamp(31px, 4vw, 56px)/1.07 var(--display); margin-top: 8px; overflow-wrap: anywhere; letter-spacing: -.025em; }
 .editor-panes { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .editor-panes[data-mode="split"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#manuscript, .markdown-preview { display: block; flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; padding: 25px var(--side) 45px; font: var(--writing-size)/1.75 var(--text-font, var(--display)), var(--display); }
+#manuscript, .markdown-preview { display: block; flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; padding: 25px var(--side) 45px; font: var(--writing-size)/var(--writing-leading) var(--text-font, var(--display)), var(--display); }
 .source-body { position: relative; display: flex; flex: 1; min-height: 0; overflow: clip; }
 .rewrite-passage-preview { position: absolute; z-index: 1; overflow: clip; pointer-events: none; }
 .rewrite-insertion-marker { position: absolute; inset-inline: 0; background: color-mix(in srgb, var(--marker) 7%, transparent); }
 .rewrite-selection-highlight { position: absolute; inset: 0; }
-.rewrite-selection-highlight span { position: absolute; background: color-mix(in srgb, var(--selection-marker) var(--selection-tint), transparent); }
+.rewrite-selection-highlight span { position: absolute; background: color-mix(in srgb, var(--selection-marker) var(--selection-tint), transparent); box-shadow: 0 2px color-mix(in srgb, var(--selection-marker) 60%, var(--ink)); }
 .rewrite-insertion-marker > span { position: absolute; left: var(--insertion-x); inset-block: 3px; border-left: 2px solid var(--marker); }
 @media (prefers-reduced-motion: no-preference) {
   .rewrite-insertion-marker > span { animation: insertion-blink 1.2s step-end infinite; }
@@ -764,8 +767,9 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
   65% { opacity: 0; }
 }
 #manuscript { resize: none; min-width: 0; tab-size: var(--indent-width); }
-.line-numbers { position: relative; overflow: hidden; flex: none; margin-inline-start: max(0px, calc(var(--side) - 68px)); inline-size: calc(max(2, var(--line-digits, 2)) * .7em + 18px); border-inline-end: 1px solid var(--line); color: var(--muted); font: 11px/1 var(--sans); font-variant-numeric: tabular-nums; user-select: none; }
-.line-numbers span { position: absolute; inset-inline-end: 8px; line-height: calc(var(--writing-size) * 1.75); }
+/* The numbers have the font and the size of the text, so that both stand on the same line. */
+.line-numbers { --gutter: calc(max(2, var(--line-digits, 2)) * .64em + 18px); position: relative; overflow: hidden; flex: none; margin-inline-start: max(0px, calc(var(--side) - var(--gutter) - 32px)); inline-size: var(--gutter); border-inline-end: 1px solid var(--line); color: var(--muted); font: var(--writing-size)/var(--writing-leading) var(--text-font, var(--display)), var(--display); font-variant-numeric: lining-nums tabular-nums; user-select: none; }
+.line-numbers span { position: absolute; inset-inline-end: 9px; }
 .source-body:has(.line-numbers:not([hidden])) #manuscript { padding-inline-start: clamp(14px, 3cqi, 32px); }
 .markdown-preview { overflow: auto; overflow-wrap: anywhere; }
 #manuscript:focus-visible { outline: none; }
@@ -987,13 +991,14 @@ code, kbd, samp { font-family: var(--mono); }
 .stylist-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .stylist-heading h2 { margin-bottom: 4px; }
 .diagnostics-marks { position: absolute; z-index: 1; overflow: clip; pointer-events: none; }
-.diagnostics-marks span { position: absolute; border-bottom: 2px dotted var(--diagnostic-color, var(--marker)); }
+.diagnostics-marks span { position: absolute; border-bottom: 2px dashed var(--diagnostic-color, var(--marker)); }
 .spelling-marks span { height: 3px; border: 0; border-top: 2px dotted var(--danger, #c44a42); }
 [data-severity="error"] { --diagnostic-color: var(--negative-ink); }
 [data-severity="warning"] { --diagnostic-color: var(--accent-strong); }
 [data-severity="suggestion"] { --diagnostic-color: var(--muted); }
 .diagnostics-marks [data-severity="warning"] { border-bottom-color: color-mix(in srgb, var(--diagnostic-color) 75%, transparent); }
-.diagnostics-marks [data-severity="suggestion"] { border-bottom-width: 1px; border-bottom-style: dashed; }
+.diagnostics-marks [data-severity="error"] { border-bottom-style: solid; }
+.diagnostics-marks [data-severity="suggestion"] { border-bottom-width: 1px; }
 .diagnostics-body, .diagnostics-rules { display: grid; align-content: start; gap: 12px; }
 .diagnostics-body p { margin: 0; }
 .diagnostics-body label { display: grid; gap: 4px; min-width: 0; }
