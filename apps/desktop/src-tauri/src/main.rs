@@ -13,6 +13,7 @@ mod spelling;
 mod starting;
 mod subscription;
 mod themes;
+mod updates;
 
 use narrative_core::{ByteRange, ContentHash};
 use narrative_editor::{
@@ -1877,7 +1878,9 @@ fn main() {
     *desktop.starting.lock().expect("desktop state") = starting::turn();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(desktop)
+        .manage(updates::Updates::default())
         .setup(move |app| {
             problems::start(app.handle());
             if let Some(path) = &path
@@ -1929,7 +1932,13 @@ fn main() {
             subscription::plan_models,
             subscription::plan_usage,
             subscription::plan_acknowledge_notice,
-            subscription::plan_manage_usage
+            subscription::plan_manage_usage,
+            updates::updates_supported,
+            updates::check_update,
+            updates::download_update,
+            updates::cancel_update,
+            updates::install_update,
+            updates::updated
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::DragDrop(event) = event {

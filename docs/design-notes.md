@@ -182,6 +182,8 @@ Desktop preferences live in the per-user app configuration directory as `editor-
 
 File → Recent projects uses the same history and project UUID check as the welcome screen. Before switching, the editor saves manuscript drafts and uses the existing translation unsaved-changes flow. `reopen_last_project` defaults to false. When enabled in General settings, a launch without a project path tries the newest entry. If the entry cannot be opened, Plume shows the welcome screen and keeps the entry available for manual recovery.
 
+`check_updates` is absent or null until the author answers the question of the first start, then true or false. A null value never leads to a request.
+
 The `theme` preference accepts `charcoal` and `slate` for additional dark palettes. Both use the native dark window appearance and keep the existing settings version and defaults.
 
 The desktop pins a local patch of Muda 0.19.3 so Slate can color the existing Windows native menu bar. A property on the window selects the palette. Changing themes removes that property, and the renderer retains its existing system high-contrast behavior.
@@ -201,6 +203,14 @@ Footnotes use Markdown references and definitions in the chapter source. Adding 
 The Focus tab stores six optional version 1 preferences. `focus_show_workspaces` and `focus_show_chapters` default to false. `focus_show_modes`, `focus_show_status`, `focus_show_line_numbers`, and `focus_show_format_toolbar` default to true. These preferences apply to an open chapter in Focus Mode. The line-number and toolbar flags preserve those controls when enabled in Writing. The footer still displays warnings and errors when its regular status is hidden.
 
 `ai.enabled` defaults to false in new and existing version 1 settings files. The desktop hides assisted controls and gates assisted requests before execution. Explicit opt-in requires a configured provider. `ai` stores the provider, model identifier, local address, context window and output limit. Credentials remain in the application environment. Desktop editorial previews take their route from these settings. Existing previews retain their pinned route and separate approval requirements. Switching to Manual keeps the saved provider settings and workflow history for a later opt-in. The manual editor, Story Bible, target drafts and structural impact review are available in either mode.
+
+### Updates of the installed app
+
+The Windows app reads `latest.json` of the latest published release, with [Tauri's updater](https://v2.tauri.app/plugin/updater/). The file holds the version, its lines of the changelog, the address of the installer and its signature. The app accepts only a higher version, and only an installer signed with the update key whose public half is in `tauri.conf.json`. The signature also names its version (`requireSignedVersion`). Without that, someone able to change `latest.json` could present an old, genuine installer as a new one.
+
+The app offers updates only when the installer built it, which the bundler marks in the program, and when it has a public key. A build from the source therefore never asks GitHub.
+
+The download is checked before the window saves the work and closes. The Windows installer ends every running copy of the program, so the app refuses to start it while another Plume is open. `after-update.json`, in the app configuration directory, holds the new version and the UUID of the recent project that was open. The next start reads it once and deletes it. The updater stays at version 2.12, because later ones need a Tauri whose menu library is not the one that Plume patches.
 
 ### Reading Git changes in the desktop
 

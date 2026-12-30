@@ -103,6 +103,8 @@ pub struct Preferences {
     theme: ColorTheme,
     language: Language,
     reopen_last_project: bool,
+    /// Look for a new version when Plume starts. Empty until the author has answered.
+    check_updates: Option<bool>,
     font_size: u8,
     appearance: Appearance,
     indent_width: u8,
@@ -849,6 +851,7 @@ impl Default for Preferences {
             theme: ColorTheme::Light,
             language: Language::System,
             reopen_last_project: false,
+            check_updates: None,
             font_size: 17,
             appearance: Appearance::default(),
             indent_width: 4,

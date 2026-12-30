@@ -71,6 +71,38 @@ pub(crate) fn end() {
     }
 }
 
+/// Plume goes on after an ending that did not happen.
+pub(crate) fn resume(app: &tauri::AppHandle) {
+    if let Ok(directory) = app.path().app_log_dir()
+        && let Ok(mut session) = SESSION.lock()
+        && session.is_none()
+    {
+        *session = begin(&directory, std::process::id());
+    }
+}
+
+/// Whether another Plume of this user is open.
+pub(crate) fn another_runs(app: &tauri::AppHandle) -> bool {
+    app.path()
+        .app_log_dir()
+        .is_ok_and(|directory| locked_by_another(&directory, std::process::id()))
+}
+
+fn locked_by_another(directory: &Path, process: u32) -> bool {
+    let own = directory.join(format!("{process}.running"));
+    fs::read_dir(directory).is_ok_and(|entries| {
+        entries
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|kind| kind == "running") && *path != own)
+            .any(|path| {
+                File::open(path).is_ok_and(|file| {
+                    matches!(file.try_lock_shared(), Err(fs::TryLockError::WouldBlock))
+                })
+            })
+    })
+}
+
 fn begin(directory: &Path, process: u32) -> Option<(PathBuf, File)> {
     let path = directory.join(format!("{process}.running"));
     let file = File::create(&path).ok()?;
@@ -122,7 +154,7 @@ fn said(payload: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
-fn record(kind: &str, text: &str) {
+pub(crate) fn record(kind: &str, text: &str) {
     if let Some(path) = JOURNAL.get() {
         let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
         let _ = append(path, &format!("{now} {kind}"), text);
@@ -294,6 +326,7 @@ mod tests {
         let here = fixture.path();
         let running = begin(here, 1).unwrap();
         assert!(ended_without_closing(here).is_empty());
+        assert!(locked_by_another(here, 2) && !locked_by_another(here, 1));
         let (_, mut broken) = begin(here, 2).unwrap();
         broken.write_all(b"!").unwrap();
         drop(broken);
@@ -303,6 +336,7 @@ mod tests {
         assert_eq!(ended, [false, true]);
         assert!(ended_without_closing(here).is_empty());
         drop(running);
+        assert!(!locked_by_another(here, 2));
     }
 
     #[test]

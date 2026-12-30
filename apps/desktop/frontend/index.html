@@ -58,6 +58,11 @@
           </div>
           <ul id="recent-project-list"></ul>
         </section>
+        <div class="update-question" id="update-question" role="group" aria-labelledby="update-question-text" hidden>
+          <span id="update-question-text" data-l10n="update-question">Look for new versions when Plume starts? This asks GitHub, and sends nothing about your books.</span>
+          <button type="button" class="button secondary compact" id="update-yes" data-l10n="update-yes">Yes</button>
+          <button type="button" class="button secondary compact" id="update-no" data-l10n="update-no">No</button>
+        </div>
       </div>
       <div class="editor-frame" id="editor-frame" hidden>
         <div class="editor-bar">
@@ -709,6 +714,7 @@
       <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2 .2 2 3.5-1 1.8v3l1 1.8-2 3.5-2 .2-2 1-1 2h-4l-1-2-2-1-2-.2-2-3.5 1-1.8v-3L3 8.7l2-3.5L7 5Z"/><circle cx="12" cy="12" r="3"/></svg>
       <span data-l10n="settings">Editor settings</span>
     </button>
+    <button type="button" class="text-button update-button" id="welcome-update" hidden></button>
     <button type="button" class="text-button" id="welcome-about">
       <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
       <span data-l10n="about-plume">About Plume</span>
@@ -748,6 +754,7 @@
         <div id="ai-status-details"></div>
       </section>
     </details>
+    <button type="button" class="text-button update-button" id="status-update" hidden></button>
     <div class="status-counts">
       <span id="status-manuscript-language" hidden></span>
       <span id="word-count" hidden></span>
@@ -801,6 +808,7 @@
         <section id="settings-general" role="tabpanel" aria-labelledby="settings-general-tab">
           <label><span data-l10n="language">Interface language</span> <select name="language"><option value="system" data-l10n="follow-system">Follow system</option></select></label>
           <label><input name="reopen_last_project" type="checkbox"> <span data-l10n="reopen-last-project">Reopen the last project at startup</span></label>
+          <label id="update-setting" hidden><input name="check_updates" type="checkbox"> <span data-l10n="update-setting">Look for new versions when Plume starts</span></label>
           <button type="button" class="button secondary compact" id="open-settings-folder" data-l10n="open-settings-folder">Open settings folder</button>
         </section>
         <section id="settings-appearance" role="tabpanel" aria-labelledby="settings-appearance-tab" hidden>
@@ -1246,11 +1254,24 @@
     </h2>
     <p class="muted"><span data-l10n="about-version">Version</span> <span id="about-version-number"></span></p>
     <p data-l10n="about-description">A local writing studio for manuscripts, story bibles, and literary translation.</p>
+    <button type="button" class="text-button" id="about-update" data-l10n="update-menu" hidden>Check for updates…</button>
     <button type="button" class="text-button" id="about-licences" data-l10n="about-licences" hidden>Open-source licences</button>
     <button type="button" class="text-button" id="about-problem" data-l10n="problem-menu">Report a problem…</button>
     <form method="dialog" class="dialog-actions">
       <button class="button primary" data-l10n="close" autofocus>Close</button>
     </form>
+  </dialog>
+  <dialog id="update" aria-labelledby="update-title">
+    <h2 id="update-title" data-part="title"></h2>
+    <p class="muted" data-part="current"></p>
+    <ul data-part="changes" tabindex="0"></ul>
+    <p data-l10n="update-help">Plume saves your work, closes, then opens your project again.</p>
+    <p data-part="status" role="status"></p>
+    <progress data-part="progress" max="100" aria-label="Downloading…" data-l10n-label="update-downloading" hidden></progress>
+    <div class="dialog-actions">
+      <button type="button" class="button secondary" data-part="later" data-l10n="update-later">Later</button>
+      <button type="button" class="button primary" data-part="now" data-l10n="update-now">Update</button>
+    </div>
   </dialog>
   <dialog id="authoring-session" aria-labelledby="authoring-session-title">
     <h2 id="authoring-session-title" data-l10n="revision-sessions">Revision sessions</h2>

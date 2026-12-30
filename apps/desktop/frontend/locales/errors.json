@@ -764,5 +764,11 @@
   "The model declined to answer.": {"fr": "Le modèle a refusé de répondre.", "es": "El modelo se negó a responder."},
   "The provider reported a failure. Try again.": {"fr": "Le fournisseur a signalé un échec. Réessayez.", "es": "El proveedor informó de un fallo. Vuelve a intentarlo."},
   "The connection did not return a complete reply.": {"fr": "La connexion n’a pas renvoyé de réponse complète.", "es": "La conexión no devolvió una respuesta completa."},
-  "Choose a model for each task that uses another connection.": {"fr": "Choisissez un modèle pour chaque tâche qui utilise une autre connexion.", "es": "Elige un modelo para cada tarea que use otra conexión."}
+  "Choose a model for each task that uses another connection.": {"fr": "Choisissez un modèle pour chaque tâche qui utilise une autre connexion.", "es": "Elige un modelo para cada tarea que use otra conexión."},
+  "Look for a new version first.": {"fr": "Cherchez d’abord une nouvelle version.", "es": "Busca primero una versión nueva."},
+  "Could not ask GitHub for a newer version. Check the internet connection and try again.": {"fr": "Impossible de demander à GitHub s’il existe une nouvelle version. Vérifiez la connexion à internet et réessayez.", "es": "No se pudo preguntar a GitHub si hay una versión nueva. Comprueba la conexión a internet y vuelve a intentarlo."},
+  "The update could not be downloaded. Check the internet connection and try again.": {"fr": "La mise à jour n’a pas pu être téléchargée. Vérifiez la connexion à internet et réessayez.", "es": "No se pudo descargar la actualización. Comprueba la conexión a internet y vuelve a intentarlo."},
+  "The downloaded file is not a genuine Plume update, so it was not installed.": {"fr": "Le fichier téléchargé n’est pas une vraie mise à jour de Plume : il n’a pas été installé.", "es": "El archivo descargado no es una actualización auténtica de Plume, así que no se instaló."},
+  "Another Plume is open. Close it, then update.": {"fr": "Un autre Plume est ouvert. Fermez-le, puis lancez la mise à jour.", "es": "Hay otro Plume abierto. Ciérralo y luego actualiza."},
+  "Windows did not start the installer. Plume stays as it is; try again later.": {"fr": "Windows n’a pas lancé l’installateur. Plume reste tel quel ; réessayez plus tard.", "es": "Windows no inició el instalador. Plume se queda como está; vuelve a intentarlo más tarde."}
 }

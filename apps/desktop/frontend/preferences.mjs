@@ -4,7 +4,7 @@ import { aiTasks, createAiSettings, defaultAi, fallbackEfforts, isLocal, localEf
   taskConfiguration, taskConnection, withTaskConfiguration } from "./ai-settings.mjs";
 
 const defaults = {
-  version: 1, theme: "light", language: "system", reopen_last_project: false,
+  version: 1, theme: "light", language: "system", reopen_last_project: false, check_updates: null,
   font_size: 17, indent_width: 4, spellcheck: true, autosave_ms: 750,
   diagnostics_enabled: true, diagnostics_delay_ms: 750,
   sync_preview_scroll: true, show_line_numbers: false, show_format_toolbar: false,
@@ -131,6 +131,8 @@ export function createPreferences({ dialog, invoke, onApply, reportError, openPl
       next[input.name] = input.type === "checkbox" ? input.checked
         : ["number", "range"].includes(input.type) ? input.valueAsNumber : input.value;
     }
+    // An empty box is not yet an answer to the question of the first start.
+    if (settings.check_updates === null && !next.check_updates) next.check_updates = null;
     next.appearance = appearance.draft();
     next.theme = appearance.themePreference();
     next.ai = aiSettings.read();
@@ -227,6 +229,7 @@ export function createPreferences({ dialog, invoke, onApply, reportError, openPl
     async setTaskConfiguration(task, configuration) {
       await save(withTaskConfiguration(settings, task, configuration));
     },
+    setCheckUpdates: agreed => save({ ...settings, check_updates: agreed }),
     async updateTranslationLanguage(language, choice) {
       const languages = await invoke("update_translation_language", { language, choice });
       settings = { ...settings, translation_languages: languages };

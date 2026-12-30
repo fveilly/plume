@@ -36,8 +36,9 @@ serde_json = "1"
 sys-locale = "0.3"
 tauri = { version = "2", features = ["custom-protocol"] }
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = { version = "~2.12", default-features = false, features = ["rustls-tls"] }
 tempfile = "3.27"
-tokio = { version = "1", features = ["macros", "time"] }
+tokio = { version = "1", features = ["macros", "sync", "time"] }
 uuid = { version = "1", features = ["serde"] }
 
 [target.'cfg(windows)'.dependencies]

@@ -67,6 +67,14 @@ Open **File → Settings → General** to choose English, French, Spanish, or th
 
 The welcome screen lists the projects you've opened most recently. Select a project to reopen it, or use **Show all** to see up to 12 entries. If a folder moves, use **Open Project** to select its new location.
 
+### Update Plume
+
+On its first start, the installed app for Windows asks whether it may look for new versions. Say yes, and it looks each time it starts, then once a day while it stays open. **File → Settings → General** changes your answer, and **Help → Check for updates…** looks at once.
+
+When there is a new version, a button at the bottom of the window says so. Click it to see what changed, then click **Update**. Plume downloads the new version, checks that it is genuine, saves your work, closes, and opens your project again. Nothing is installed before you click, and you can cancel the download.
+
+A Plume that you built from the source does not update itself.
+
 ### Create a theme
 
 Open **Settings → Appearance → Open themes folder**. Save a UTF-8 CSS file such as `Ink.css` directly in that folder, then select **Ink** under **Theme**. The dropdown updates while Appearance is open. Custom themes use system colors for any settings they leave unspecified. The folder contains a `README.md` with these instructions.

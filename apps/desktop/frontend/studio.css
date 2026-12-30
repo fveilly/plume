@@ -999,6 +999,15 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 #chapter-create-error { color: var(--accent-strong); }
 #shortcut-list { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; }
 #shortcut-list dd { margin: 0; color: var(--muted); }
+#update { width: min(480px, 92vw); max-width: none; }
+#update ul { max-height: 40vh; margin: 12px 0; padding-inline-start: 20px; overflow: auto; }
+#update li + li { margin-block-start: 5px; }
+#update [data-part="status"]:empty { display: none; }
+#update progress { display: block; width: 100%; height: 6px; accent-color: var(--accent); }
+.welcome-actions .update-button, .status-bar .update-button { color: var(--accent-strong); font-weight: 500; }
+.update-question { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-block-start: 24px; color: var(--muted); font-size: 13px; }
+.update-question > span { flex: 1 1 320px; text-align: start; }
+#about-plume .text-button { display: block; margin: 4px auto; }
 #about-plume { width: min(92vw, 390px); text-align: center; }
 #about-plume .brand-lockup { width: min(240px, 100%); margin: 8px auto 0; }
 #about-plume .dialog-actions { justify-content: center; }

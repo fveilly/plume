@@ -16,7 +16,7 @@ const FILE: &str = "recent-projects.json";
 #[derive(Serialize, Deserialize)]
 pub struct RecentProject {
     pub id: Uuid,
-    project_id: Uuid,
+    pub project_id: Uuid,
     pub name: String,
     path: PathBuf,
     opened_at_ms: i64,

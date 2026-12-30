@@ -1,4 +1,4 @@
-use crate::{localization::Labels, recent};
+use crate::{localization::Labels, recent, updates};
 use tauri::{
     AppHandle, Emitter, Manager, Wry,
     menu::{Menu, MenuEvent, MenuItem, SubmenuBuilder},
@@ -135,12 +135,14 @@ pub fn localized(
         .text("ai-change-history", l("rewrite-change-history"))
         .text("open-change-impact-view", l("review-changes"))
         .build()?;
-    let help = SubmenuBuilder::new(app, l("help-menu"))
+    let mut help = SubmenuBuilder::new(app, l("help-menu"))
         .item(&item("shortcuts", "shortcuts", Some("F1"))?)
         .text("report-problem", l("problem-menu"))
-        .separator()
-        .text("about-plume", l("about-plume"))
-        .build()?;
+        .separator();
+    if updates::supported(app) {
+        help = help.text("check-updates", l("update-menu"));
+    }
+    let help = help.text("about-plume", l("about-plume")).build()?;
     Menu::with_items(app, &[&file, &edit, &format, &view, &tools, &help])
 }
 

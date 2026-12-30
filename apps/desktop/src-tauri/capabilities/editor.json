@@ -14,6 +14,7 @@
     "allow-problem-facts", "allow-broke-before", "allow-record-problem", "allow-save-problem-report",
     "allow-read-clipboard", "allow-export-book", "allow-export-wiki", "allow-export-model-trial",
     "allow-local-key-status", "allow-local-key-save", "allow-local-key-remove", "allow-local-models",
-    "allow-plan-status", "allow-plan-sign-in", "allow-plan-cancel-sign-in", "allow-plan-sign-out", "allow-plan-models", "allow-plan-usage", "allow-plan-acknowledge-notice", "allow-plan-manage-usage"
+    "allow-plan-status", "allow-plan-sign-in", "allow-plan-cancel-sign-in", "allow-plan-sign-out", "allow-plan-models", "allow-plan-usage", "allow-plan-acknowledge-notice", "allow-plan-manage-usage",
+    "allow-updates-supported", "allow-check-update", "allow-download-update", "allow-cancel-update", "allow-install-update", "allow-updated"
   ]
 }

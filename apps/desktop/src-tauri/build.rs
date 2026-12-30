@@ -40,6 +40,12 @@ fn main() {
             "plan_usage",
             "plan_acknowledge_notice",
             "plan_manage_usage",
+            "updates_supported",
+            "check_update",
+            "download_update",
+            "cancel_update",
+            "install_update",
+            "updated",
         ]),
     ))
     .expect("build Plume desktop resources");

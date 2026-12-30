@@ -39,6 +39,7 @@ import { createGitComparison } from "./git-comparison.mjs";
 import { createBooksImport } from "./books-import.mjs";
 import { createClosing } from "./closing.mjs";
 import { createNotice } from "./notice.mjs";
+import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
 import { createBooksWindow } from "./books-window.mjs";
 import { createBookFileImport } from "./book-file-import.mjs";
@@ -225,6 +226,25 @@ const problemReport = createProblemReport({ dialog: $("problem-report"), invoke,
       book: project && { books: storyBooks(project).length || 1, chapters: project.chapters.length, view: `${state.view} ${state.editorMode}` },
     };
   } });
+
+const updates = createUpdates({ dialog: $("update"), buttons: [$("welcome-update"), $("status-update")], element, invoke,
+  // A computer that is often offline must not fill the journal.
+  look: () => tauri.core.invoke("check_update"),
+  channel: receive => { const channel = new tauri.core.Channel(); channel.onmessage = receive; return channel; },
+  say: message => { if (message) notice.show(message, null, true); else notice.hide(); },
+  leave: install => createWindowClosing(install)().catch(notify),
+});
+/** Whether this Plume can replace itself. A build from the sources cannot. */
+let updatable = false;
+function applyUpdates() {
+  const agreed = preferences.current().check_updates;
+  for (const id of ["about-update", "update-setting"]) $(id).hidden = !updatable;
+  $("update-question").hidden = !updatable || agreed !== null || state.starting || Boolean(state.project);
+  updates.watch(updatable && agreed === true);
+}
+for (const [id, agreed] of [["update-yes", true], ["update-no", false]]) {
+  $(id).addEventListener("click", () => action(() => preferences.setCheckUpdates(agreed)));
+}
 
 let editorHintTimer;
 function clearEditorHint() {
@@ -716,6 +736,7 @@ function renderEditor() {
   $("editor-frame").hidden = !chapter;
   $("welcome-logo").hidden = !welcome;
   $("welcome-actions").hidden = !welcome;
+  applyUpdates();
   recentProjects.render();
   $("empty-title").hidden = !state.project;
   $("empty-title").textContent = isSaga(state.project) ? bookTitle(currentBook()) : t("start-manuscript");
@@ -3339,6 +3360,7 @@ $("empty-alternative").addEventListener("click", () => state.project ? importFil
 $("welcome-settings").addEventListener("click", () => dispatchMenu("settings"));
 $("welcome-about").addEventListener("click", () => dispatchMenu("about-plume"));
 $("about-licences").addEventListener("click", () => action(() => invoke("open_licences")));
+$("about-update").addEventListener("click", () => { $("about-plume").close(); dispatchMenu("check-updates"); });
 $("about-problem").addEventListener("click", () => { $("about-plume").close(); void problemReport.open(); });
 
 const sameBinding = (left, right) => left?.document_id === right?.document_id
@@ -3589,14 +3611,15 @@ const saveActive = () => state.view === "translation" ? action(translation.save)
   : state.view === "worldbuilding" && worldbuilding.isEditing() ? worldbuilding.save() : saveDraft();
 /** Whether another project can take the place of this one. */
 const canCloseProject = async () => await saveDraft() && await translation.canLeave() && await worldbuilding.canLeave();
-const closeWindow = createClosing({
+const createWindowClosing = close => createClosing({
   dialogs: () => [...document.querySelectorAll("dialog:modal")],
   busy: () => state.busy,
   confirmStop: () => confirmAction(t("close-busy-title"), t("close-busy-help"), t("close-busy")),
   canLeave: async () => await translation.canLeave() && await worldbuilding.canLeave()
     && (await saveDraft() || await confirmAction(t("close-unsaved-title"), t("close-unsaved-help"), t("close-unsaved"))),
-  close: () => invoke("close_editor"),
+  close,
 });
+const closeWindow = createWindowClosing(() => invoke("close_editor"));
 const closeActive = () => {
   // Leaving the field ends a character that is still being composed.
   if (state.composing) document.activeElement?.blur();
@@ -3830,6 +3853,7 @@ const menuActions = {
   "revision-diagnostics": () => openDiagnostics(!state.diagnosticsRevision),
   "open-change-impact-view": () => switchWorkspace("change-impact"),
   "open-people": togglePeople, inspector: toggleInspector, "focus-mode": toggleFocus, shortcuts,
+  "check-updates": () => void updates.check().catch(notify),
   "about-plume": () => action(async () => {
     $("about-version-number").textContent = await tauri.app.getVersion();
     $("about-licences").hidden = !await invoke("licences_installed");
@@ -3850,7 +3874,7 @@ const menuActions = {
   },
 };
 
-const welcomeCommands = new Set(["new-project", "open-project", "close", "settings", "shortcuts", "about-plume"]);
+const welcomeCommands = new Set(["new-project", "open-project", "close", "settings", "shortcuts", "check-updates", "about-plume"]);
 const commandAvailable = id => state.project || welcomeCommands.has(id);
 
 function dispatchMenu(id) {
@@ -3958,18 +3982,24 @@ async function start() {
   await tauri.event.listen("files-dropped", () => { if (canDrop()) void importAny({ operation: "dropped" }); });
   await invoke("editor_ready");
   await preferences.load();
+  updatable = await invoke("updates_supported");
+  const updated = await invoke("updated");
   const project = await request("workspace");
   if (project) await openWorkspace(project);
   else {
     const lastProject = await recentProjects.load();
-    if (preferences.current().reopen_last_project && lastProject) {
-      try { await activateRecentProject(lastProject); }
+    const previous = updated?.project ?? (preferences.current().reopen_last_project && lastProject);
+    if (previous) {
+      try { await activateRecentProject(previous); }
       catch (error) { notify(error); }
     }
   }
   state.starting = false;
   render();
   watchDisk();
+  if (updated && updated.version === await tauri.app.getVersion()) {
+    notice.show(t("update-done", { version: updated.version }), null, true);
+  }
   if (await invoke("broke_before")) notice.show(t("problem-before"), () => problemReport.open());
 }
 
