@@ -14,6 +14,8 @@ cargo run --locked --offline --manifest-path apps/desktop/src-tauri/Cargo.toml
 
 To open a project at once, add `-- <folder>`. To try the app, import the chapters of [fixtures/manuscript](fixtures/manuscript).
 
+On Windows, `powershell -ExecutionPolicy Bypass -File tools/try.ps1 -Shortcut` puts **Plume (dev)** on the desktop. It builds the latest changes and opens the app, without an installer.
+
 ## Where things are
 
 | Folder | Content |
