@@ -771,15 +771,19 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .paper { --measure: var(--page-measure, 44); --side: max(var(--side-least, clamp(20px, 5cqi, 36px)), calc((100cqi - var(--writing-size) * var(--measure)) / 2)); --writing-leading: round(calc(var(--writing-size) * 1.6), 1px); }
 .paper + .paper { border-inline-start: 1px solid var(--line); }
 .editor-empty h1 { font: 500 clamp(31px, 4vw, 56px)/1.07 var(--display); margin-top: 8px; overflow-wrap: anywhere; letter-spacing: -.025em; }
-/* The scenes of the chapter: a line for each one, at the edge of the page. */
-.scene-rail { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: 0; width: 26px; padding-block: 12px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+/* The scenes of the chapter: a line for each one, beside the text or its line numbers however wide
+   the window is. */
+:is(.scene-rail, .scene-card) { --pane: 100cqi; --measure: var(--page-measure, 44); --beside: 44px; --rail-start: max(0px, calc((var(--pane) - var(--writing-size) * var(--measure)) / 2 - var(--beside))); }
+.editor-panes:has(#source-page:not([hidden]) .line-numbers:not([hidden])) > :is(.scene-rail, .scene-card) { --beside: calc(var(--gutter) + 62px); }
+.editor-panes[data-mode="split"] > :is(.scene-rail, .scene-card) { --pane: 50cqi; --measure: var(--split-measure, 52); }
+.scene-rail { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: var(--rail-start); width: 26px; padding-block: 12px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
 .scene-rail button { flex: 0 1 15px; min-height: 3px; width: 100%; padding: 0 0 0 7px; border: 0; border-radius: 4px; background: none; display: flex; align-items: center; pointer-events: auto; }
 .scene-rail button::before { content: ""; width: calc(6px + 11px * var(--reach, 0)); height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--muted) 60%, var(--paper)); transition: width .15s ease-out, background-color .15s; }
 .scene-rail button:is(:has(+ button:hover), button:hover + button)::before { width: max(12px, 6px + 11px * var(--reach, 0)); }
 .scene-rail button:is([aria-current="location"], :hover, :focus-visible)::before { background: var(--ink); }
 .scene-rail button:is(:hover, :focus-visible)::before { width: 17px; }
 .scene-rail.is-alone button[aria-current="location"]::before { background: var(--accent); }
-.scene-card { position: absolute; z-index: 4; inset-inline-start: 28px; width: min(300px, calc(100% - 40px)); padding: 6px 6px 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #15181126; cursor: pointer; }
+.scene-card { position: absolute; z-index: 4; inset-inline-start: calc(var(--rail-start) + 28px); width: min(300px, calc(100% - 40px)); padding: 6px 6px 10px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #15181126; cursor: pointer; }
 .scene-card-head { display: flex; align-items: center; min-height: 30px; }
 .scene-card strong { flex: 1; min-width: 0; margin-inline-end: 6px; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .scene-card p { display: -webkit-box; margin: 2px 7px 6px 0; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -787,7 +791,7 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .scene-card small { color: var(--muted); font-size: 11.5px; }
 .scene-card [aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
 .editor-panes:has(> .scene-rail:not([hidden])) > .paper { --rail: 28px; --side-least: 36px; }
-.editor-panes { position: relative; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.editor-panes { position: relative; container-type: inline-size; display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .editor-panes[data-mode="split"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .editor-panes[data-mode="split"] > .paper { --measure: var(--split-measure, 52); }
 #editor-frame[data-review] #page-width { display: none; }
@@ -818,6 +822,7 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .markdown-preview:focus-visible { outline-offset: -1px; }
 @container (max-width: 740px) {
   .editor-panes[data-mode="split"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .editor-panes[data-mode="split"] > :is(.scene-rail, .scene-card) { --pane: 100cqi; }
   .paper + .paper { border-inline-start: 0; border-block-start: 1px solid var(--line); }
 }
 .readable-markdown > * + * { margin-top: .8em; }

@@ -33,7 +33,7 @@ export function sceneOpening(text, most = 150) {
   return excerptOf(told.slice(0, most * 4), most);
 }
 
-/** The scenes of the open chapter as short lines at the edge of the page. Pointing at one, or going
+/** The scenes of the open chapter as short lines beside the text. Pointing at one, or going
     to it with the keyboard, shows how the scene begins and what can be done with it. */
 export function createSceneRail({ rail, card, element, t, name, details, pick, isolate, remove }) {
   let scenes = [], alone = null, shown = null, timer;
