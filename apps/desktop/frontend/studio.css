@@ -1148,8 +1148,6 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 #authoring-session [role=status], dialog [role=alert] { color: var(--negative-ink); }
 .rewrite-icon-button, .rewrite-send-button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; }
 .rewrite-icon-button svg, .rewrite-send-button svg { display: block; width: 16px; height: 16px; }
-.rewrite-chat-icon { position: relative; display: block; width: 14px; height: 11px; border: 1.4px solid currentColor; border-radius: 4px; }
-.rewrite-chat-icon::after { position: absolute; content: ""; left: 2px; bottom: -3px; width: 4px; height: 4px; border-left: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor; background: inherit; transform: skewY(-32deg); }
 .rewrite-panel { flex: none; padding: 9px 0 0; }
 .rewrite-compose { display: flex; align-items: end; gap: 7px; flex: none; }
 .rewrite-prompt-actions { position: relative; flex: none; }
