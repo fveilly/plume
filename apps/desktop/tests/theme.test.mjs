@@ -75,7 +75,7 @@ test("the tools of the editor keep their icon when their name changes", () => {
   const html = readFileSync(new URL("../frontend/index.html", import.meta.url), "utf8");
   const bar = html.slice(html.indexOf('<div class="editor-bar">'), html.indexOf('id="format-toolbar"'));
   const buttons = bar.match(/<button[\s\S]*?<\/button>/g);
-  assert.equal(buttons.length, 8);
+  assert.equal(buttons.length, 9);
   for (const button of buttons) {
     assert.match(button, /<svg[^>]*aria-hidden="true"/);
     // Translating a label replaces all that its element holds.

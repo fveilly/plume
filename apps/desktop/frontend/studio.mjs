@@ -39,6 +39,7 @@ import { createGitComparison } from "./git-comparison.mjs";
 import { createBooksImport } from "./books-import.mjs";
 import { createClosing } from "./closing.mjs";
 import { createAssistantWidth } from "./assistant-width.mjs";
+import { createPageWidth, pageWidths } from "./page-width.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
@@ -279,7 +280,25 @@ const aiStatus = createAiStatus({
   openSettings: () => preferences.openAssistance(),
 });
 const openPlanUsage = createPlanUsage({ dialog: $("plan-usage"), invoke, element });
-const preferences = createPreferences({ dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
+const pageWidth = createPageWidth({ root: document.documentElement, storage: localStorage, changing(change) {
+  const bookmark = previewScroll.bookmark();
+  const panes = [manuscript, preview].map(pane => [pane, pane.scrollTop / pane.scrollHeight]);
+  change();
+  typographyChanged(manuscript);
+  lineNumbers.refresh();
+  // Without the synchronized scroll, a share of the text is the best guess.
+  if (bookmark === undefined) for (const [pane, share] of panes) if (pane.scrollHeight) pane.scrollTop = share * pane.scrollHeight;
+  previewScroll.restore(bookmark);
+  rewrite.refresh();
+  assistant.update();
+  labelPageWidth();
+} });
+/** The page beside its preview has a width of its own. */
+const pageKind = () => state.editorMode === "split" ? "split" : "page";
+function labelPageWidth() {
+  $("page-width").title = `${t("page-width")} · ${t(`page-width-${pageWidth.current(pageKind())}`)}`;
+}
+const preferences = createPreferences({ pageWidth, dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
   refreshTypography() { typographyChanged(manuscript); previewScroll.invalidate(); },
   onApply(settings, previous) {
   const bookmark = previewScroll.bookmark();
@@ -813,6 +832,7 @@ function renderManuscriptLayout() {
   $("manuscript-view").classList.toggle("inspector-open", inspector || diagnosticsVisible || people);
   $("toggle-focus").setAttribute("aria-pressed", String(state.focusMode));
   $("toggle-focus").title = `${t(state.focusMode ? "focus-leave" : "focus-mode")} (F11)`;
+  labelPageWidth();
   $("editor-modes").hidden = focus && !settings.focus_show_modes;
   lineNumbers.setEnabled(settings.show_line_numbers && (!focus || settings.focus_show_line_numbers));
   spelling.sync();
@@ -3414,7 +3434,7 @@ const openStatistics = (documentId = chapterId(), sceneId = state.editScene, boo
   manuscriptStatistics.open(state.project, counts, documentId, sceneId, book);
 });
 
-for (const id of ["book-menu", "chapter-add"]) $(id).addEventListener("click", event => contextMenu.openFrom(event.currentTarget));
+for (const id of ["book-menu", "chapter-add", "page-width"]) $(id).addEventListener("click", event => contextMenu.openFrom(event.currentTarget));
 $("open-statistics").addEventListener("click", () => openStatistics(null, null));
 $("empty-action").addEventListener("click", () => state.project ? newChapter() : newProject());
 $("empty-alternative").addEventListener("click", () => state.project ? importFiles() : openProject());
@@ -3812,6 +3832,10 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
       {},
       command("manage-books", manageBooks),
     ];
+  }
+  if (target.closest("#page-width")) {
+    return Object.keys(pageWidths).map(width => ({ label: t(`page-width-${width}`), checked: pageWidth.current(pageKind()) === width,
+      run: () => pageWidth.choose(pageKind(), width) }));
   }
   if (target.closest("#chapter-add")) {
     const open = state.chapter;

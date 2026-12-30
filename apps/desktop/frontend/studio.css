@@ -762,11 +762,14 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 .paper { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); container-type: inline-size; }
 /* A line holds about 70 characters, whatever their size, in the middle of the page. Its height is a
    whole number of pixels: the parts of a pixel add up over a long chapter, and move the marks. */
-.paper { --side: max(var(--side-least, clamp(20px, 7cqi, 64px)), calc((100cqi - var(--writing-size) * 32) / 2)); --writing-leading: round(calc(var(--writing-size) * 1.6), 1px); }
+/* The author chooses how many sizes of the text a line can take: page-width.mjs. */
+.paper { --measure: var(--page-measure, 44); --side: max(var(--side-least, clamp(20px, 5cqi, 36px)), calc((100cqi - var(--writing-size) * var(--measure)) / 2)); --writing-leading: round(calc(var(--writing-size) * 1.6), 1px); }
 .paper + .paper { border-inline-start: 1px solid var(--line); }
 .editor-empty h1 { font: 500 clamp(31px, 4vw, 56px)/1.07 var(--display); margin-top: 8px; overflow-wrap: anywhere; letter-spacing: -.025em; }
 .editor-panes { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .editor-panes[data-mode="split"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.editor-panes[data-mode="split"] > .paper { --measure: var(--split-measure, 52); }
+#editor-frame[data-review] #page-width { display: none; }
 #manuscript, .markdown-preview { display: block; flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; padding: 25px var(--side) 45px; font: var(--writing-size)/var(--writing-leading) var(--text-font, var(--display)), var(--display); }
 .source-body { position: relative; display: flex; flex: 1; min-height: 0; overflow: clip; }
 .rewrite-passage-preview { position: absolute; z-index: 1; overflow: clip; pointer-events: none; }

@@ -9,7 +9,7 @@
 - More room for the text: a lower header with the settings at hand, tools with icons, and no more frames around the page and the assistant
 - A column of chapters for long books: each chapter shows its place, and the book its chapters and words. One + adds a chapter, a scene or files. Drag the edge of the column to size it, or hide it with the button beside the logo
 - Quieter tools around the page, and a selection in a color of its own. Text is easier to read in every theme and with your own accent color
-- Lines of about 70 characters at every text size, a little closer to each other, in the page and in the preview
+- Choose how wide the text runs, from compact to the full page, with the button beside Focus or in the settings. The page beside its preview has a width of its own. Lines are wider than before at first and a little closer to each other, and the width follows the size of the text
 - What is marked in the text differs by shape and not only by color: a frame around a search match, a full line under the passage kept for the assistant, dots under a spelling, dashes under a remark
 - Marks and line numbers stay on their words in every width and text size, also at the end of a long chapter. Line numbers are small, grow a little with the text and stand on its lines
 - Reviews that are easier to scan in the chat: what was read, the grade, a short judgment, then the details and each recommendation to open

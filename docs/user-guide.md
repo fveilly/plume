@@ -55,6 +55,8 @@ Select a version to compare it with the text now. **Bring this version back** ma
 
 ### Formatting and footnotes
 
+The button with two arrows beside Focus sets how wide the text runs: **Compact**, **Standard**, **Comfortable**, **Wide** or **Full width**. The width follows the size of the text and never changes the manuscript. Split keeps a width of its own. Both are also under **File → Settings → Writing**.
+
 Use **Format** for headings, lists, links, images, quotes, code, dividers, and tables. The right-click menu also offers bold and italic. **Ctrl+B** toggles bold, **Ctrl+I** toggles italic, **Ctrl+E** adds inline code, and **Ctrl+K** inserts a link. The **Edit** menu lists Undo and Redo with their keyboard shortcuts. **Tab** inserts spaces and **Shift+Tab** outdents. Press **Escape**, then **Tab**, to move focus out of a text area.
 
 Use **Format → Add footnote** or the manuscript’s right-click menu to insert a reference at the cursor or after the selected text. Plume adds a Markdown definition to the end of the chapter or scene you’re editing. In Write and Assisted, **Footnotes** opens a collapsible list that jumps to the note body. **Revise with AI** attaches that body to the chat as a normal selection. In Preview, use a numbered reference to open the notes at the bottom, or toggle the **Footnotes** section directly.
