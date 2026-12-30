@@ -47,4 +47,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create $env:TAG $env:INSTALLER "$env:INSTALLER.sha256" latest.json --draft --repo $env:GITHUB_REPOSITORY --title "Plume Narrative Studio $env:TAG" --notes "See CHANGELOG.md. The installer is not signed for Windows yet, compare its SHA-256 before you run it."
+        run: |
+          gh release create $env:TAG $env:INSTALLER "$env:INSTALLER.sha256" latest.json --draft --repo $env:GITHUB_REPOSITORY --title "Plume Narrative Studio $env:TAG" --notes "See CHANGELOG.md. The installer is not signed for Windows yet, compare its SHA-256 before you run it. Code signing policy: https://github.com/fveilly/plume/blob/main/docs/code-signing.md"

@@ -35,6 +35,20 @@ The installer is in `target/plume-release/release/bundle/nsis`. It installs for 
 
 ## Code signing
 
-Installers are not signed yet. Windows therefore warns before it runs them, and the SHA-256 in the release is the only way to check a download.
+Installers are not signed yet. Windows therefore warns before it runs them, and the SHA-256 in the release is the only way to check a download. Even a signed installer can show the warning until enough people have downloaded it.
 
-The plan is to ask the [SignPath Foundation](https://signpath.org), which signs open-source projects for free. It asks for a public repository under an open-source licence, builds made by a public workflow, and a published signing policy. Its certificate would name the foundation as the publisher. Even a signed installer can show the warning until enough people have downloaded it.
+The plan is to ask the [SignPath Foundation](https://signpath.org), which signs open-source projects for free, in its own name. Its [conditions](https://signpath.org/terms) and Plume:
+
+| Condition | State |
+|---|---|
+| Open-source licence, public repository, a release in the form to sign | Done |
+| Built from the source by a public workflow on GitHub's computers | Done |
+| A [code signing policy](code-signing.md), named on the home page and the download page | Done |
+| Privacy statement, and a way to uninstall | Done |
+| Product name and version in the app and the installer | Done |
+| Multi-factor authentication for each member | To confirm before asking |
+| Public signs that people use and trust the project | **Missing**: articles, discussions, downloads |
+
+Ask with the [form](https://signpath.org/apply) once the last line has something to show.
+
+After a yes, the release workflow changes. SignPath does not list NSIS among the installers it can open, so the app and the installer need one request each: sign the app, build the installer around it, sign the installer. A person approves both. The update key signs last, because a Windows signature changes the file.

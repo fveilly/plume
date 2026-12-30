@@ -53,7 +53,7 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 
 ## Install
 
-**Windows 10 and 11.** Download the installer from the [releases](https://github.com/fveilly/plume/releases). It is not signed yet, so Windows shows "Windows protected your PC": click **More info**, then **Run anyway**. Each release gives the SHA-256 of its installer. Plume can then tell you about new versions, and installs one when you click. If the page has no installer yet, build Plume from the source.
+**Windows 10 and 11.** Download the installer from the [releases](https://github.com/fveilly/plume/releases). It is not signed yet, so Windows shows "Windows protected your PC": click **More info**, then **Run anyway**. Each release gives the SHA-256 of its installer. Plume can then tell you about new versions, and installs one when you click.
 
 **macOS and Linux.** The code builds and its tests run on both, but nobody has used the app there for real work yet. There is no package.
 
@@ -84,6 +84,10 @@ To make the installer, see [Releases](docs/releasing.md).
 Report a problem or suggest something in the [issues](https://github.com/fveilly/plume/issues). To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) first. For a security problem, see [SECURITY.md](SECURITY.md).
 
 Do not post your unpublished text in an issue. **Help → Report a problem…** makes a report without it.
+
+## Code signing policy
+
+The [code signing policy](docs/code-signing.md) says who builds and approves the releases, and what a signature on them means. They are not signed for Windows yet.
 
 ## License
 

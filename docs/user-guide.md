@@ -75,6 +75,10 @@ When there is a new version, a button at the bottom of the window says so. Click
 
 A Plume that you built from the source does not update itself.
 
+### Uninstall Plume
+
+In Windows, open **Settings → Apps → Installed apps**, find **Plume Narrative Studio** and choose **Uninstall**. Your books stay where they are. Your settings and sign-ins stay too, unless you tick the box that deletes the data of the app.
+
 ### Create a theme
 
 Open **Settings → Appearance → Open themes folder**. Save a UTF-8 CSS file such as `Ink.css` directly in that folder, then select **Ink** under **Theme**. The dropdown updates while Appearance is open. Custom themes use system colors for any settings they leave unspecified. The folder contains a `README.md` with these instructions.
