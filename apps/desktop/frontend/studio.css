@@ -183,6 +183,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .topbar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .topbar-button:last-child { justify-self: end; }
+#main-menu + .topbar-button { margin-left: -8px; }
 .topbar-button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
 .topbar-button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 /* The drawings of the tools: one size, and one thickness whatever the grid they are drawn on. */

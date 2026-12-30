@@ -46,6 +46,8 @@ struct Desktop {
     pending_books: Mutex<Option<books_import::PendingBooks>>,
     dropped: Mutex<Vec<PathBuf>>,
     close_ready: AtomicBool,
+    /// Whether the author wants the menu bar, and not only its icon.
+    menu_bar: AtomicBool,
     /// Held until the window is ready, so that another Plume waits for it.
     starting: Mutex<Option<std::fs::File>>,
     preferences: Mutex<()>,
@@ -1962,7 +1964,9 @@ fn main() {
             updates::download_update,
             updates::cancel_update,
             updates::install_update,
-            updates::updated
+            updates::updated,
+            menu::show_menu_bar,
+            menu::open_menu
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::DragDrop(event) = event {

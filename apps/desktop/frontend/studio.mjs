@@ -39,6 +39,7 @@ import { createGitComparison } from "./git-comparison.mjs";
 import { createBooksImport } from "./books-import.mjs";
 import { createClosing } from "./closing.mjs";
 import { createAssistantWidth } from "./assistant-width.mjs";
+import { createMainMenu } from "./main-menu.mjs";
 import { createPageWidth, pageWidths } from "./page-width.mjs";
 import { keepEnd } from "./reading-position.mjs";
 import { createNotice } from "./notice.mjs";
@@ -299,7 +300,9 @@ const pageKind = () => state.editorMode === "split" ? "split" : "page";
 function labelPageWidth() {
   $("page-width").title = `${t("page-width")} · ${t(`page-width-${pageWidth.current(pageKind())}`)}`;
 }
-const preferences = createPreferences({ pageWidth, dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
+const mainMenu = createMainMenu({ button: $("main-menu"), storage: localStorage, invoke, mac, reportError: notify });
+$("menu-bar-setting").hidden = mac;
+const preferences = createPreferences({ pageWidth, mainMenu, dialog: $("editor-settings"), invoke, reportError: notify, openPlanUsage,
   refreshTypography() { typographyChanged(manuscript); previewScroll.invalidate(); },
   onApply(settings, previous) {
   const bookmark = previewScroll.bookmark();
@@ -802,6 +805,7 @@ function renderWorkspaceChrome() {
   const focus = focusLayoutActive();
   const settings = preferences.current();
   $("workspace-header").hidden = !state.project || (focus && (assistedEditorActive() || !settings.focus_show_workspaces));
+  $("main-menu").title = `${t("main-menu")} (F10)`;
   $("toggle-library").hidden = state.view !== "manuscript";
   $("toggle-library").setAttribute("aria-expanded", String(!chapterColumn.isHidden()));
   $("toggle-library").title = t(chapterColumn.isHidden() ? "chapters-show" : "chapters-hide");
@@ -3733,7 +3737,7 @@ const shortcuts = () => {
     [`${t("bold")} / ${t("italic")}`, `${editorShortcuts.bold.label} / ${editorShortcuts.italic.label}`],
     [t("code"), `${modifier}E`], [t("link"), `${modifier}K`],
     [t("indent-outdent"), "Tab / Shift+Tab"], [t("leave-text"), "Esc, Tab"],
-    [t("next-previous"), "F3 / Shift+F3"], [t("focus-mode"), "F11"],
+    [t("next-previous"), "F3 / Shift+F3"], [t("focus-mode"), "F11"], ...(mac ? [] : [[t("main-menu"), "F10"]]),
     [t("move-chapter"), `${moveShortcuts.up.label} / ${moveShortcuts.down.label}`],
   );
   if (state.project && assisted()) {
@@ -4073,6 +4077,11 @@ document.addEventListener("keydown", (event) => {
   } else if (!event.altKey && !event.shiftKey) {
     command = { f1: "shortcuts", f2: "rename", f11: "focus-mode" }[key];
   }
+  if (!dialog && state.project && !mainMenu.barShown() && key === "f10" && !event.altKey && !event.ctrlKey && !event.shiftKey) {
+    event.preventDefault();
+    void mainMenu.show();
+    return;
+  }
   if (dialog && !formats.has(command)) return;
   if (!dialog && command && !commandAvailable(command)) return;
   if (command) {
@@ -4099,6 +4108,7 @@ async function start() {
   await tauri.event.listen("editor-close-requested", closeActive);
   await tauri.event.listen("files-over", ({ payload }) => showDropHint(payload));
   await tauri.event.listen("files-dropped", () => { if (canDrop()) void importAny({ operation: "dropped" }); });
+  await mainMenu.apply();
   await invoke("editor_ready");
   await preferences.load();
   updatable = await invoke("updates_supported");

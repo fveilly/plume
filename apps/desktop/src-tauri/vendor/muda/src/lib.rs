@@ -206,7 +206,7 @@ pub use items::*;
 pub use menu::*;
 pub use menu_id::MenuId;
 #[cfg(target_os = "windows")]
-pub use platform_impl::platform::dark_menu_bar::set_plume_slate_menu;
+pub use platform_impl::platform::dark_menu_bar::{set_plume_menu_theme, set_plume_slate_menu};
 
 /// An enumeration of all available menu types, useful to match against
 /// the items returned from [`Menu::items`] or [`Submenu::items`]

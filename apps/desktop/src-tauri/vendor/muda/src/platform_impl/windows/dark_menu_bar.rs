@@ -45,6 +45,47 @@ pub unsafe fn set_plume_slate_menu(hwnd: isize, enabled: bool) {
     unsafe { DrawMenuBar(hwnd) };
 }
 
+/// Draw the menus that open in dark or light, whatever Windows uses. `None` follows Windows.
+///
+/// Windows has no documented way to do this. These are the entries of uxtheme that Tao uses
+/// to allow dark menus, and they exist since Windows 10 1903.
+pub fn set_plume_menu_theme(dark: Option<bool>) {
+    const REFRESH_COLOR_POLICY: usize = 104;
+    const SET_PREFERRED_APP_MODE: usize = 135;
+    const FLUSH_MENU_THEMES: usize = 136;
+    type Version = unsafe extern "system" fn(*mut u32, *mut u32, *mut u32);
+    static BUILD: Lazy<u32> = Lazy::new(|| unsafe {
+        let (mut major, mut minor, mut build) = (0, 0, 0);
+        let version = GetProcAddress(
+            LoadLibraryA(s!("ntdll.dll")),
+            s!("RtlGetNtVersionNumbers"),
+        );
+        if let Some(version) = version {
+            std::mem::transmute::<_, Version>(version)(&mut major, &mut minor, &mut build);
+        }
+        if major == 10 { build & 0xffff } else { 0 }
+    });
+    if *BUILD < 18362 || *HUXTHEME == 0 {
+        return;
+    }
+    let mode = match dark {
+        None => 1,
+        Some(true) => 2,
+        Some(false) => 3,
+    };
+    unsafe {
+        let entry = |ordinal: usize| GetProcAddress((*HUXTHEME) as *mut _, ordinal as *const u8);
+        if let Some(set) = entry(SET_PREFERRED_APP_MODE) {
+            std::mem::transmute::<_, unsafe extern "system" fn(i32) -> i32>(set)(mode);
+        }
+        for ordinal in [REFRESH_COLOR_POLICY, FLUSH_MENU_THEMES] {
+            if let Some(run) = entry(ordinal) {
+                std::mem::transmute::<_, unsafe extern "system" fn()>(run)();
+            }
+        }
+    }
+}
+
 #[repr(C)]
 struct UAHMENUITEMMETRICS0 {
     cx: u32,

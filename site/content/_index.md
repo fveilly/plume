@@ -70,7 +70,7 @@ title = "Install Plume"
 steps = [
   "Download the installer and open it.",
   "Windows shows **Windows protected your PC**, because the installer is not signed yet. Click **More info**, then **Run anyway**.",
-  "Choose **File → New project**, then **Import** to bring your book in, or **New chapter** to start one.",
+  "Choose **New project**, then **Import** to bring your book in, or **New chapter** to start one.",
 ]
 warning = "This is a young version. Keep a copy of your book elsewhere."
 other = "There is no package for macOS and Linux yet. You can [build Plume from the source](https://github.com/fveilly/plume#build-from-the-source)."

@@ -46,6 +46,8 @@ fn main() {
             "cancel_update",
             "install_update",
             "updated",
+            "show_menu_bar",
+            "open_menu",
         ]),
     ))
     .expect("build Plume desktop resources");

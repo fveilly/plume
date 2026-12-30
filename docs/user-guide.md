@@ -15,7 +15,7 @@ This guide covers the desktop app. The [command-line reference](cli.md) covers t
 
 ## First steps
 
-1. Choose **File → New project**, the language of the book, then an empty folder. A project is a folder of Markdown files that you can read without Plume.
+1. Choose **New project**, the language of the book, then an empty folder. A project is a folder of Markdown files that you can read without Plume.
 2. Click **New chapter…** and write, or click **Import** to bring in a Word document, an EPUB, a PDF or Markdown files. Plume works on a copy: your original file does not change.
 3. Write. Edits are saved after a short pause, and **Ctrl+S** saves at once. Plume keeps every saved version of a chapter.
 
@@ -26,6 +26,8 @@ Select a chapter to edit it in full, or select a scene to edit that scene. The i
 ## Write
 
 ### Views
+
+The menu is behind the icon with three lines at the top left, and **F10** opens it too. **File → Settings** below means the entry **Settings** of its menu **File**. To see the menu at the top of the window all the time, turn on **Always show the menu bar** in **File → Settings → General**. On macOS it stays at the top of the screen.
 
 Use **Write** or **Preview** to give the current page the full writing area, or choose **Split** to put the writer and live Markdown preview side by side. In a narrow window, the tools show their icon, and their name under the mouse. Scrolling either sheet follows the same passage in the other by default. **File → Settings**, or the gear at the top right, lets you turn off scroll sync.
 

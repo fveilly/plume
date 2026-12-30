@@ -1,6 +1,7 @@
-use crate::{localization::Labels, recent, updates};
+use crate::{Desktop, UiResult, localization::Labels, message, recent, updates};
+use std::sync::atomic::Ordering;
 use tauri::{
-    AppHandle, Emitter, Manager, Wry,
+    AppHandle, Emitter, LogicalPosition, Manager, Wry,
     menu::{Menu, MenuEvent, MenuItem, SubmenuBuilder},
 };
 
@@ -145,6 +146,50 @@ pub fn localized(
     }
     let help = help.text("about-plume", l("about-plume")).build()?;
     Menu::with_items(app, &[&file, &edit, &format, &view, &tools, &help])
+}
+
+/// Gives the window its menu. Without the bar, the menu stays for its shortcuts and its icon.
+pub fn install(app: &AppHandle<Wry>, menu: Menu<Wry>) -> tauri::Result<()> {
+    let handle = app.clone();
+    // One turn of the main thread for both, so that the bar does not flash.
+    app.run_on_main_thread(move || {
+        if let Err(error) = handle.set_menu(menu).and_then(|_| arrange(&handle)) {
+            eprintln!("Could not update the menu: {error}");
+        }
+    })
+}
+
+fn arrange(app: &AppHandle<Wry>) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    if app.state::<Desktop>().menu_bar.load(Ordering::Acquire) {
+        window.show_menu()
+    } else {
+        window.hide_menu()
+    }
+}
+
+#[tauri::command]
+pub fn show_menu_bar(
+    app: AppHandle<Wry>,
+    desktop: tauri::State<'_, Desktop>,
+    shown: bool,
+) -> UiResult<()> {
+    desktop.menu_bar.store(shown, Ordering::Release);
+    arrange(&app).map_err(message)
+}
+
+/// Opens the whole menu under its icon, and answers when it closes. It is asynchronous because the
+/// page must not wait inside its own message while the menu is open.
+#[tauri::command]
+pub async fn open_menu(window: tauri::WebviewWindow, x: f64, y: f64) -> UiResult<()> {
+    match window.app_handle().menu() {
+        Some(menu) => window
+            .popup_menu_at(&menu, LogicalPosition::new(x, y))
+            .map_err(message),
+        None => Ok(()),
+    }
 }
 
 pub fn dispatch(app: &AppHandle<Wry>, event: MenuEvent) {

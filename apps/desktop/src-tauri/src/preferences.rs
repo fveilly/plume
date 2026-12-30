@@ -922,6 +922,11 @@ impl Preferences {
                 Some(Theme::Dark)
             }
         };
+        // The menus first: a window that follows Windows reads the color from there.
+        #[cfg(windows)]
+        let _ = window.run_on_main_thread(move || {
+            muda::set_plume_menu_theme(theme.map(|theme| theme == Theme::Dark));
+        });
         let _ = window.set_theme(theme);
         #[cfg(windows)]
         {
@@ -959,8 +964,7 @@ pub fn install_project_menu(app: &tauri::AppHandle) -> UiResult<()> {
     let settings = active_preferences(app);
     let menu = menu::localized(app, &settings.language.labels(), settings.ai.enabled())
         .map_err(message)?;
-    app.set_menu(menu).map_err(message)?;
-    Ok(())
+    menu::install(app, menu).map_err(message)
 }
 
 pub fn require_ai(app: &tauri::AppHandle) -> UiResult<AiPreferences> {
@@ -1079,7 +1083,7 @@ pub fn save_preferences(
     write_file(&path, &bytes)?;
     settings.apply_theme(&window);
     if let Some(new_menu) = new_menu {
-        window.app_handle().set_menu(new_menu).map_err(message)?;
+        menu::install(window.app_handle(), new_menu).map_err(message)?;
     }
     Ok(SettingsFile {
         settings,

@@ -12,7 +12,8 @@
 <body>
   <header class="topbar" id="workspace-header" hidden>
     <div class="topbar-start">
-      <button id="toggle-library" class="topbar-button" type="button" aria-expanded="true" aria-controls="chapter-library" data-l10n-label="chapter-navigation"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M9 4.5v15"/></svg></button>
+      <button id="main-menu" class="topbar-button" type="button" title="Menu (F10)" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" data-l10n-label="main-menu" hidden><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2.5 4h13M2.5 9h13M2.5 14H9"/></svg></button>
+      <button id="toggle-library" class="topbar-button" type="button" aria-expanded="true" aria-controls="chapter-library" data-l10n-label="chapter-navigation"><svg aria-hidden="true" viewBox="0 0 18 18"><rect x="2.5" y="4" width="13" height="10" rx="2"/><path d="M5.5 7v4"/></svg></button>
       <span class="topbar-brand" role="img" aria-label="Plume"></span>
     </div>
     <nav class="workspaces" aria-label="Workspaces" data-l10n-label="workspaces">
@@ -846,6 +847,7 @@
         <section id="settings-general" role="tabpanel" aria-labelledby="settings-general-tab">
           <label><span data-l10n="language">Interface language</span> <select name="language"><option value="system" data-l10n="follow-system">Follow system</option></select></label>
           <label><input name="reopen_last_project" type="checkbox"> <span data-l10n="reopen-last-project">Reopen the last project at startup</span></label>
+          <label id="menu-bar-setting"><input id="settings-menu-bar" type="checkbox"> <span data-l10n="menu-bar-setting">Always show the menu bar</span></label>
           <label id="update-setting" hidden><input name="check_updates" type="checkbox"> <span data-l10n="update-setting">Look for new versions when Plume starts</span></label>
           <button type="button" class="button secondary compact" id="open-settings-folder" data-l10n="open-settings-folder">Open settings folder</button>
         </section>

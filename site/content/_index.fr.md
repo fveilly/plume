@@ -70,7 +70,7 @@ title = "Installer Plume"
 steps = [
   "Téléchargez l’installateur et ouvrez-le.",
   "Windows affiche **Windows a protégé votre ordinateur**, car l’installateur n’est pas encore signé. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.",
-  "Choisissez **Fichier → Nouveau projet**, puis **Importer** pour apporter votre livre, ou **Nouveau chapitre** pour en commencer un.",
+  "Choisissez **Nouveau projet**, puis **Importer** pour apporter votre livre, ou **Nouveau chapitre** pour en commencer un.",
 ]
 warning = "C’est une version jeune. Gardez une copie de votre livre ailleurs."
 other = "Il n’y a pas encore d’installateur pour macOS et Linux. Vous pouvez [construire Plume depuis les sources](https://github.com/fveilly/plume#build-from-the-source)."
