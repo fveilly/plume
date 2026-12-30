@@ -746,7 +746,7 @@
   <footer class="status-bar" id="workspace-status" aria-label="Manuscript status" data-l10n-label="manuscript-status" hidden>
     <span class="save-state" id="save-state" role="status" data-state="idle"><span aria-hidden="true"></span><span id="save-label">Local workspace</span></span>
     <span id="status-file-name" tabindex="0" aria-keyshortcuts="Shift+F10" hidden></span>
-    <button id="git-status" type="button" class="text-button" aria-controls="git-comparison" aria-expanded="false" hidden disabled>
+    <button id="git-status" type="button" class="status-button" aria-controls="git-comparison" aria-expanded="false" hidden disabled>
       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
         <circle cx="4" cy="3" r="1.5"/><circle cx="4" cy="13" r="1.5"/><circle cx="12" cy="4" r="1.5"/>
         <path d="M4 4.5v7m8-6c0 3-2.5 4-8 4"/>
@@ -778,8 +778,8 @@
     <button type="button" class="text-button update-button" id="status-update" hidden></button>
     <div class="status-counts">
       <span id="status-manuscript-language" hidden></span>
-      <span id="word-count" hidden></span>
-      <button class="text-button status-total" id="open-statistics" type="button" title="Manuscript statistics" data-l10n-title="statistics" hidden><span data-l10n="book">Book</span><span aria-hidden="true">·</span><span id="book-word-count">…</span><span data-l10n="word-unit">words</span></button>
+      <button class="status-button" id="word-count" type="button" hidden></button>
+      <button class="status-button" id="open-statistics" type="button" title="Manuscript statistics" data-l10n-title="statistics" hidden><span data-l10n="book">Book</span><span aria-hidden="true">·</span><span id="book-word-count">…</span><span data-l10n="word-unit">words</span></button>
     </div>
   </footer>
   <div id="notice" role="alert" hidden><span id="notice-text"></span><button class="text-button" id="notice-action" data-l10n="problem-menu" hidden>Report a problem…</button><button class="text-button" id="dismiss-notice" aria-label="Dismiss message" data-l10n-label="dismiss-message">×</button></div>

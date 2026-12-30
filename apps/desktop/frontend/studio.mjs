@@ -378,6 +378,7 @@ function renderStatus() {
   $("word-count").hidden = !showCurrent;
   if (showCurrent) {
     $("word-count").textContent = `${t(state.editScene ? "scene" : "chapter")} · ${formatNumber(currentWords)} ${t("word-unit")}`;
+    $("word-count").title = t(state.editScene ? "scene-statistics" : "chapter-statistics").replace("…", "");
   }
   $("open-statistics").hidden = !state.project;
   const activeInBook = state.project?.chapters.some(chapter => chapter.document_id === chapterId());
@@ -496,7 +497,7 @@ function updateControls() {
   $("open-manuscript-view").disabled = state.busy;
   $("open-worldbuilding-view").disabled = state.busy || !state.project;
   $("open-translation-view").disabled = state.busy || !state.project;
-  $("open-statistics").disabled = state.busy;
+  $("open-statistics").disabled = $("word-count").disabled = state.busy;
   $("compare-disk").disabled = state.busy || state.composing;
   for (const control of $("format-toolbar").querySelectorAll("button, select")) control.disabled = state.busy || !state.chapter?.layout_resolved;
   translation.updateControls();
@@ -3580,6 +3581,7 @@ const openStatistics = (documentId = chapterId(), sceneId = state.editScene, boo
 
 for (const id of ["book-menu", "chapter-add", "page-width"]) $(id).addEventListener("click", event => contextMenu.openFrom(event.currentTarget));
 $("open-statistics").addEventListener("click", () => openStatistics(null, null));
+$("word-count").addEventListener("click", () => openStatistics());
 $("empty-action").addEventListener("click", () => state.project ? newChapter() : newProject());
 $("empty-alternative").addEventListener("click", () => state.project ? importFiles() : openProject());
 $("welcome-settings").addEventListener("click", () => dispatchMenu("settings"));

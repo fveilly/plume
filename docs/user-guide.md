@@ -71,7 +71,7 @@ Use **Format → Add footnote** or the manuscript’s right-click menu to insert
 
 ### Status bar and statistics
 
-The status bar shows the manuscript save state and live word counts for the book and the open chapter or scene. Click the book count to compare chapter lengths. Select a chapter to compare its scenes, filter by title or by a range in the histogram, sort by length, and open a scene from the results. The **View** menu also opens these statistics.
+The status bar shows the manuscript save state and live word counts for the book and the open chapter or scene. Click the book count to compare chapter lengths, or the chapter count for the statistics of the open chapter. Select a chapter to compare its scenes, filter by title or by a range in the histogram, sort by length, and open a scene from the results. The **View** menu also opens these statistics.
 
 With assisted writing on, the status bar also shows whether the AI connection is ready, with its provider and models. Click it to see which model does which task, the other models the local server has loaded, and a button to the AI settings. Plume asks the local server for its model list, when a project opens and then about every 20 seconds, and reads the saved ChatGPT sign-in. This check never runs a model, and never contacts the metered API.
 

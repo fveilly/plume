@@ -201,16 +201,17 @@ h1, h2, h3, p { margin: 0; }
 .status-bar.focus-hide-status:not(:has(.save-state[data-state="error"], #scene-warning:not([hidden]), #disk-change:not([hidden]), #editor-hint:not(:empty))),
 .status-bar.focus-hide-status :is(.status-counts, #ai-status, #status-file-name, #git-status) { display: none; }
 #status-file-name { max-inline-size: min(28vw, 22rem); min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: default; }
-#git-status { display: inline-flex; align-items: center; gap: 5px; max-inline-size: min(32vw, 20rem); min-inline-size: 0; color: inherit; font-weight: 400; }
+#git-status { max-inline-size: min(32vw, 20rem); min-inline-size: 0; }
 #git-status svg { flex: none; }
 #git-status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status-counts { margin-inline-start: auto; display: flex; align-items: center; gap: 15px; white-space: nowrap; }
-#status-manuscript-language { max-inline-size: min(24vw, 15rem); overflow: hidden; text-overflow: ellipsis; }
-.status-bar .status-total { display: flex; align-items: baseline; gap: 5px; font-weight: 400; }
+.status-counts { margin-inline-start: auto; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+#status-manuscript-language { margin-inline-end: 6px; max-inline-size: min(24vw, 15rem); overflow: hidden; text-overflow: ellipsis; }
 .status-panel { position: relative; margin-inline-start: auto; }
 .status-panel:not([hidden]) ~ :is(.status-panel, .status-counts) { margin-inline-start: 0; }
-.status-panel > summary { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
-.status-panel > summary:hover, .status-panel[open] > summary { background: var(--hover); color: var(--ink); }
+/* What opens from the status bar looks the same, whether it is a list above it or a window. */
+.status-panel > summary, .status-button { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.status-button { gap: 4px; min-height: 0; border: 0; background: none; color: inherit; font: inherit; }
+.status-panel > summary:hover, .status-panel[open] > summary, .status-button:hover:not(:disabled), .status-button[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
 .status-panel > summary::-webkit-details-marker { display: none; }
 .status-panel-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .status-panel > section {
