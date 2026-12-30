@@ -209,6 +209,8 @@ The numbers of the lines are smaller than the text and grow with a quarter of it
 
 `prompt-shape.mjs` gives the prompt one of two shapes. A message that fits beside the buttons shares their line. A longer one, or one with something attached, stands above them in the full width. The text is measured against the width of the single line in both shapes, so that the prompt never goes back and forth between them.
 
+The shortcuts of an empty conversation call no model: two fill the prompt and the third opens the card of the checks, which has its own start. They leave as soon as the prompt holds a draft, a turn exists or the history is open. An answer out of sight only sets a mark on the Assisted button. It never opens the conversation or moves the page.
+
 Outside Assisted, the prompt is a quick edit: the same form, under the column of text and never over it. It takes its room from the page, so the passage is brought back in sight each time the prompt grows. Focus hides what surrounds the text and not the prompt, which the author opens on purpose.
 
 The prompt shows the target that its message is routed with. A passage the author attached comes before the text selected in the manuscript, and both show as the same chip. `aimsAtSelection` reads the message like the routes do, so the chip leaves when a command names the chapter or a scene, or takes no passage. Removing the chip also clears the selection in the manuscript, which would otherwise join the next message again.

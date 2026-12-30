@@ -75,7 +75,7 @@
             <button type="button" class="button secondary compact" data-mode="write" title="Write" data-l10n-title="write" aria-pressed="true"><svg class="tool-icon" viewBox="1 1 14 14" aria-hidden="true"><path d="m3 13 .7-2.9 7-7a1.1 1.1 0 0 1 1.6 0l.6.6a1.1 1.1 0 0 1 0 1.6l-7 7L3 13Zm6.4-8.6 2.2 2.2"/></svg><span data-l10n="write">Write</span></button>
             <button type="button" class="button secondary compact" data-mode="split" title="Split" data-l10n-title="split" aria-pressed="false"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="3" width="11.5" height="10" rx="1.25"/><path d="M8 3v10"/></svg><span data-l10n="split">Split</span></button>
             <button type="button" class="button secondary compact" data-mode="preview" title="Preview" data-l10n-title="preview" aria-pressed="false"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z"/><circle cx="8" cy="8" r="1.9"/></svg><span data-l10n="preview">Preview</span></button>
-            <button type="button" class="button secondary compact" data-mode="assisted" title="Assisted" data-l10n-title="assisted" aria-pressed="false" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.25 9.5 6.5 13.75 8 9.5 9.5 8 13.75 6.5 9.5 2.25 8 6.5 6.5Z"/></svg><span data-l10n="assisted">Assisted</span></button>
+            <button type="button" class="button secondary compact" id="assistant-mode" data-mode="assisted" title="Assisted" data-l10n-title="assisted" aria-pressed="false" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.25 9.5 6.5 13.75 8 9.5 9.5 8 13.75 6.5 9.5 2.25 8 6.5 6.5Z"/></svg><span data-l10n="assisted">Assisted</span></button>
             <button type="button" class="button secondary compact" id="rewrite-show" title="Changes" data-l10n-title="rewrite-changes" aria-pressed="false" aria-controls="rewrite-document" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v5.5M5.25 5.75h5.5M5.25 12.25h5.5"/></svg><span data-l10n="rewrite-changes">Changes</span></button>
           </div>
           <div class="editor-actions">
@@ -187,6 +187,11 @@
           <div class="assistant-scroll" tabindex="0" role="region" aria-labelledby="assistant-title">
             <div id="assistant-history-list" hidden></div>
             <div id="assistant-messages" role="log" aria-live="polite"></div>
+            <div id="assistant-start" role="group" aria-label="To begin" data-l10n-label="assistant-start" hidden>
+              <button id="assistant-start-review" type="button"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.75h6.5L12.5 6v2M3 2.75v10.5h4M5.5 6.5h3M5.5 9h2M9 11.75l1.5 1.5 3-3.25"/></svg><span data-l10n="assistant-start-review">Review the chapter</span></button>
+              <button id="assistant-start-check" type="button"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3 3M5.25 7l1.25 1.25L8.75 6"/></svg><span data-l10n="assistant-start-check">Check the consistency</span></button>
+              <button id="assistant-start-discuss" type="button"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 3.25h10.5v7.5H7.5l-3 2.5v-2.5H2.75z"/></svg><span data-l10n="assistant-start-discuss">Discuss the manuscript</span></button>
+            </div>
             <section id="assistant-git-commit" aria-live="polite" hidden></section>
             <div class="assistant-progress">
               <p id="assistant-status" class="work-text" role="status" hidden></p>

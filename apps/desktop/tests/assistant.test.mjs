@@ -695,6 +695,60 @@ test("the composer menu prepares a review for the open scene without dispatching
   assert.deepEqual(calls, ["/review assistant-evaluate-scene"]);
 });
 
+test("an empty conversation offers three tasks, prepares them and sends nothing", async () => {
+  const opened = [];
+  const { active, assistant, calls, $ } = assistantFixture({ sceneChecks: { card: new NodeStub(), open: target => opened.push(target), follow() {} },
+    savedConversation: { id: "saved", title: "Kept", turns: [{ id: "t", text: "Bonjour", reply: { kind: "text", text: "Oui" } }] } });
+  const start = $("assistant-start");
+  active.assisted = true;
+  $("assistant-git-commit").hidden = true;
+  assistant.update();
+  assert.equal(start.hidden, false);
+  $("assistant-start-review").events.click();
+  $("assistant-start-discuss").events.click();
+  assert.deepEqual(calls, ["/review assistant-evaluate", "assistant-start-discuss-text "]);
+  // A draft takes their place, and they come back without it.
+  for (const text of ["Une idée", ""]) {
+    $("rewrite-instruction").value = text;
+    $("rewrite-instruction").events.input();
+    assert.equal(start.hidden, Boolean(text));
+  }
+  active.available = false;
+  assistant.update();
+  assert.equal(start.hidden, true);
+  active.available = true;
+  // Neither while the history loads, nor in the conversation it opens.
+  $("assistant-history").events.click();
+  assert.equal(start.hidden, true);
+  await settle();
+  assert.equal(start.hidden, true);
+  $("assistant-history").events.click();
+  assert.equal(start.hidden, false);
+  // The checks open with their own choices.
+  $("assistant-start-check").events.click();
+  assert.equal(opened.length, 1);
+  assert.equal(start.hidden, true);
+  assert.ok(!calls.some(call => ["new", "dispatch", "append"].includes(call)));
+});
+
+test("an answer that came out of sight leaves a mark until it is seen", async () => {
+  const { active, assistant, $ } = assistantFixture();
+  const mark = () => $("assistant-mode").dataset.unread;
+  active.assisted = true;
+  assistant.route("/ask Pourquoi ce ton ?");
+  await settle();
+  assert.equal(mark(), "false");
+  assistant.route("/ask Et cette fin ?");
+  active.assisted = false;
+  await settle();
+  assert.equal(mark(), "true");
+  assert.equal($("assistant-mode").attributes["aria-description"], "assistant-unread");
+  assert.equal(active.assisted, false);
+  active.assisted = true;
+  assistant.update();
+  assert.equal(mark(), "false");
+});
+
 test("editing during preparation cannot rebind the question to new text", async () => {
   const saved = Promise.withResolvers();
   const { assistant, calls, active, status } = assistantFixture({ save: () => saved.promise });

@@ -474,6 +474,12 @@ h1, h2, h3, p { margin: 0; }
 .assistant-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 6px 16px 16px; }
 #assistant-messages, #assistant-history-list { max-inline-size: 70ch; margin-inline: auto; }
 #assistant-messages { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-scroll:has(> #assistant-start:not([hidden])) { display: grid; align-content: end; }
+#assistant-start { display: grid; justify-items: start; gap: 2px; }
+#assistant-start button { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: start; }
+#assistant-start button:not(:disabled):hover { background: var(--hover); color: var(--ink); }
+#assistant-mode { position: relative; }
+#assistant-mode[data-unread="true"]::after { content: ""; position: absolute; inset-block-start: 5px; inset-inline-end: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .assistant-author { justify-self: end; max-width: 90%; background: var(--selected); padding: 8px 12px; border-radius: 12px; margin: 0; }
 .assistant-command-message { display: grid; justify-items: start; gap: 7px; padding: 0; background: transparent; }
 .assistant-command-label {
@@ -496,7 +502,7 @@ h1, h2, h3, p { margin: 0; }
   .work-line::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 30%; background: linear-gradient(90deg, transparent, var(--accent) 40%, color-mix(in srgb, var(--accent) 75%, white) 60%, var(--accent) 80%, transparent); animation: work-light 1.9s ease-in-out infinite; }
 }
 @keyframes work-light { from { transform: translateX(-100%); } to { transform: translateX(334%); } }
-@media (forced-colors: active) { .work-line::before { background: Highlight; } .work-line::after { display: none; } }
+@media (forced-colors: active) { #assistant-mode[data-unread="true"]::after, .work-line::before { background: Highlight; } .work-line::after { display: none; } }
 .work-meter[hidden], .work-line[hidden] { display: none; }
 .work-text[data-working="true"]::before {
   content: "";
@@ -787,8 +793,9 @@ dialog .council-role { display: flex; align-items: center; gap: 6px; margin: 2px
 #manuscript { resize: none; min-width: 0; tab-size: var(--indent-width); }
 /* The numbers are small and grow little with the text. A sign without width has the size of the text,
    so that both stand on the same line. */
-.line-numbers { --gutter: calc(max(2, var(--line-digits, 2)) * .64em + 18px); position: relative; overflow: hidden; flex: none; margin-inline-start: max(0px, calc(var(--side) - var(--gutter) - 32px)); inline-size: var(--gutter); border-inline-end: 1px solid var(--line); color: color-mix(in srgb, var(--muted) 80%, var(--paper)); font: calc(7px + var(--writing-size) * .25)/0 var(--text-font, var(--display)), var(--display); font-variant-numeric: lining-nums tabular-nums; user-select: none; }
-.line-numbers span { position: absolute; inset-inline-end: 9px; }
+.editor-frame { --number-gap: 9px; --number-size: calc(7px + var(--writing-size) * .25); --gutter: calc(max(2, var(--line-digits, 2)) * .64 * var(--number-size) + 18px); }
+.line-numbers { position: relative; overflow: hidden; flex: none; margin-inline-start: max(0px, calc(var(--side) - var(--gutter) - 32px)); inline-size: var(--gutter); border-inline-end: 1px solid var(--line); color: color-mix(in srgb, var(--muted) 80%, var(--paper)); font: var(--number-size)/0 var(--text-font, var(--display)), var(--display); font-variant-numeric: lining-nums tabular-nums; user-select: none; }
+.line-numbers span { position: absolute; inset-inline-end: var(--number-gap); }
 .line-numbers span::before { content: "\200b"; font-size: var(--writing-size); line-height: var(--writing-leading); }
 .source-body:has(.line-numbers:not([hidden])) #manuscript { padding-inline-start: clamp(14px, 3cqi, 32px); }
 .markdown-preview { overflow: auto; overflow-wrap: anywhere; }
@@ -1241,9 +1248,21 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 .rewrite-icon-button, .rewrite-send-button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; }
 .rewrite-panel { flex: none; padding: 0 14px 12px; }
 /* A quick edit stands under the text it changes, not across the page. */
-.editor-frame:not(.assisted-layout) > .rewrite-panel { align-self: center; box-sizing: border-box; width: min(100%, 776px, calc(var(--writing-size) * var(--page-measure, 44) + 28px)); padding-block-start: 8px; }
+.editor-frame:not(.assisted-layout) > .rewrite-panel {
+  --pane: 100cqi;
+  --asked: var(--page-measure, 44);
+  --text: calc(var(--writing-size) * min(var(--asked), 52));
+  --start: max(14px, calc((var(--pane) - var(--text)) / 2));
+  align-self: start;
+  box-sizing: border-box;
+  width: min(var(--pane), calc(var(--text) + 28px));
+  margin-inline-start: calc(var(--start) - 14px);
+  padding-block-start: 8px;
+}
+/* It begins under the first digit of the line numbers, except under a page of full width. */
+.editor-frame:not(.assisted-layout):has(#line-numbers:not([hidden])) > .rewrite-panel .rewrite-compose { margin-inline-start: calc((max(-32px, var(--gutter) - var(--start)) - var(--gutter) + var(--number-gap)) * clamp(0, 53 - var(--asked), 1)); }
 @container (min-width: 741px) {
-  .editor-frame:not(.assisted-layout, [data-review]):has(> .writing-surface > .editor-panes[data-mode="split"]) > .rewrite-panel { align-self: start; width: min(50%, 776px); margin-inline-start: max(0px, calc(25% - 388px)); }
+  .editor-frame:not(.assisted-layout, [data-review]):has(> .writing-surface > .editor-panes[data-mode="split"]) > .rewrite-panel { --pane: 50cqi; --asked: var(--split-measure, 52); }
 }
 .rewrite-compose { display: flex; align-items: end; gap: 7px; flex: none; }
 /* The menu opens above the whole prompt and not over its text. */

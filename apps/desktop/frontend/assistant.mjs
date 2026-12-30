@@ -303,6 +303,8 @@ export function createAssistant({
   let lastError, failed, version = 0;
   // The rewrite being generated, and the action being carried out from a message.
   let edit, following;
+  /** An answer came while the conversation was out of sight. */
+  let unread = false;
   // What was open when each request was read, so it is carried out there
   // even if the author opens another chapter meanwhile.
   const origins = new Map();
@@ -389,6 +391,7 @@ export function createAssistant({
     version += 1;
     project = context().projectId;
     conversation = attached = followup = pending = activeRun = edit = following = lastError = failed = undefined;
+    unread = false;
     draftComparison = undefined;
     comparisons.clear();
     comparisonErrors.clear();
@@ -567,6 +570,8 @@ export function createAssistant({
     if (project === ticket.project && conversation?.id === row.id) {
       conversation = row;
       if (edit?.text === ticket.text) edit.recorded = true;
+      // An action that goes on by itself has not answered yet.
+      if (following?.id !== ticket.turnId) unread = !context().assisted;
       render("answer");
     }
   }
@@ -948,6 +953,7 @@ export function createAssistant({
         lastError = error?.message ?? String(error);
         // Retry through the prompt so any new scope is visible before a new dispatch.
         failed = text;
+        unread = !context().assisted;
       }
     } finally {
       if (pending === ticket) {
@@ -1075,7 +1081,19 @@ export function createAssistant({
     $("assistant-retry").hidden = !failed;
     for (const refresh of historyTab ? historyChecks : transcriptChecks) refresh(active);
     refreshCouncils(active);
+    if (active.assisted) unread = false;
+    const mode = $("assistant-mode");
+    mode.dataset.unread = String(unread);
+    mode.setAttribute("aria-description", unread ? t("assistant-unread") : "");
     active.refreshPrompt();
+    drawStart(active);
+  }
+
+  /** Where to begin, in a conversation with nothing in it yet and nothing written in its prompt. */
+  function drawStart(active = context()) {
+    $("assistant-start").hidden = !active.available || Boolean(historyTab || turns().length || pending || edit || failed
+      || draftComparison || checkShown() || attached || $("rewrite-instruction").value || !$("assistant-git-commit").hidden);
+    for (const id of ["assistant-start-review", "assistant-start-check", "assistant-start-discuss"]) $(id).disabled = busy();
   }
 
   function safeLink(source, label, checks = transcriptChecks, work, kind, before, remark = false) {
@@ -2329,7 +2347,13 @@ export function createAssistant({
     if (!active.assisted) enter();
     if (historyTab) closeHistory();
     if (!prompt(text)) $("rewrite-instruction").focus();
+    drawStart();
   }
+  // Each one prepares a task: the author reads it, completes it and sends it.
+  $("assistant-start-review").addEventListener("click", () => prepareCommand(`/review ${t("assistant-evaluate")}`));
+  $("assistant-start-check").addEventListener("click", () => route("/check"));
+  $("assistant-start-discuss").addEventListener("click", () => prepareCommand(`${t("assistant-start-discuss-text")} `));
+  $("rewrite-instruction").addEventListener("input", () => drawStart());
   $("rewrite-review-action").addEventListener("click", () => prepareCommand(evaluationPrompt(context())));
   $("assistant-new-comparison").addEventListener("click", () => prepareCommand("/compare "));
   $("assistant-create-scene").addEventListener("click", () => prepareCommand("/create scene"));

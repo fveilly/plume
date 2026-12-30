@@ -26,7 +26,8 @@ export function createLineNumbers(editor, gutter) {
       const bottom = parseFloat(style.paddingBottom);
       rowCount = measureEditor(editor, (_lineAt, height) =>
         Math.max(1, Math.round((height - padding - bottom) / lineHeight)));
-      gutter.style.setProperty("--line-digits", String(rowCount).length);
+      // The prompt under the page begins at this column too.
+      gutter.closest(".editor-frame").style.setProperty("--line-digits", String(rowCount).length);
       needsMeasure = false;
     }
 
