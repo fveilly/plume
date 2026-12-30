@@ -1068,7 +1068,14 @@ pre { margin: 6px 0; padding: 8px; background: var(--code); border-radius: 4px; 
 .metrics dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .connection-metrics { margin-block: 9px; grid-template-columns: minmax(0, 1fr) minmax(0, auto); overflow-wrap: anywhere; }
 #notice { position: fixed; right: 18px; bottom: 48px; left: max(18px, 22%); z-index: 4; display: flex; align-items: baseline; gap: 14px; max-width: 620px; border: 1px solid var(--line); background: var(--negative-bg); color: var(--negative-ink); padding: 11px 13px; border-radius: 7px; box-shadow: 0 7px 26px #4c241c20; }
+/* A message stands above the prompt and the status bar, however tall they are. */
+#rewrite-form { anchor-name: --prompt; }
+#workspace-status { anchor-name: --status; }
+@supports (bottom: anchor(--prompt top)) {
+  #notice { bottom: calc(max(anchor(--prompt top, 0px), anchor(--status top, 38px)) + 10px); }
+}
 #notice.good { background: var(--positive-bg); color: var(--positive-ink); }
+#notice-text { min-width: 0; overflow-wrap: anywhere; }
 #notice button { flex: none; color: inherit; }
 #dismiss-notice { margin-left: auto; }
 dialog { padding: 20px; max-width: 430px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }

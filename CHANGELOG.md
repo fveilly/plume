@@ -20,7 +20,7 @@
 - A lower status bar that names the AI provider beside its model, and no longer says "saved" while the file has changed on the disk
 - With the high contrast of Windows, the marks for spelling, search and the kept passage stand under their words
 - Looking for a new version no longer blames the internet connection when GitHub has none to offer
-- Messages at the bottom of the window always leave by themselves, also after a click in the menu bar
+- Messages at the bottom of the window always leave by themselves, also after a click in the menu bar, and no longer cover the prompt of the assistant
 
 ## 0.2.0 (first public version)
 
