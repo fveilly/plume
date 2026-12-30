@@ -34,9 +34,13 @@ test("the documents of Plume make a site, without changes that are not published
   assert.equal(anchorOf("Bring a book in, take it out"), "bring-a-book-in-take-it-out");
 });
 
-test("the download button only leads to a release of Plume", () => {
+test("the download buttons only lead to a release of Plume", async () => {
   const latest = url => ({ version: "1.2.3", platforms: { "windows-x86_64": { url } } });
   const url = "https://github.com/fveilly/plume/releases/download/v1.2.3/setup.exe";
-  assert.deepEqual(releaseOf(latest(url), 14_595_141), { version: "1.2.3", url, megabytes: 15, notes: "https://github.com/fveilly/plume/releases/tag/v1.2.3" });
-  assert.throws(() => releaseOf(latest("https://example.org/setup.exe"), 1));
+  const release = { version: "1.2.3", url, megabytes: 15, linux: false, notes: "https://github.com/fveilly/plume/releases/tag/v1.2.3" };
+  assert.deepEqual(await releaseOf(latest(url), async () => 14_595_141), release);
+  const both = latest(url), linux = "https://github.com/fveilly/plume/releases/download/v1.2.3/plume.deb";
+  both.platforms["linux-x86_64-deb"] = { url: linux };
+  assert.deepEqual(await releaseOf(both, async file => file === url ? 14_595_141 : 17_200_000), { ...release, linux: { url: linux, megabytes: 17 } });
+  await assert.rejects(releaseOf(latest("https://example.org/setup.exe"), async () => 1));
 });

@@ -83,15 +83,17 @@ The welcome screen lists the projects you've opened most recently. Select a proj
 
 ### Update Plume
 
-On its first start, the installed app for Windows asks whether it may look for new versions. Say yes, and it looks each time it starts, then once a day while it stays open. **File → Settings → General** changes your answer, and **Help → Check for updates…** looks at once.
+On its first start, the installed app asks whether it may look for new versions. Say yes, and it looks each time it starts, then once a day while it stays open. **File → Settings → General** changes your answer, and **Help → Check for updates…** looks at once.
 
-When there is a new version, a button at the bottom of the window says so. Click it to see what changed, then click **Update**. Plume downloads the new version, checks that it is genuine, saves your work, closes, and opens your project again. Nothing is installed before you click, and you can cancel the download.
+When there is a new version, a button at the bottom of the window says so. Click it to see what changed, then click **Update**. Plume downloads the new version, checks that it is genuine, saves your work, closes, and opens your project again. Nothing is installed before you click, and you can cancel the download. On Linux, the system asks for your password before it installs the package.
 
 A Plume that you built from the source does not update itself.
 
 ### Uninstall Plume
 
 In Windows, open **Settings → Apps → Installed apps**, find **Plume Narrative Studio** and choose **Uninstall**. Your books stay where they are. Your settings and sign-ins stay too, unless you tick the box that deletes the data of the app.
+
+On Linux, run `sudo apt remove plume-narrative-studio`. Your books, settings and sign-ins stay where they are.
 
 ### Create a theme
 

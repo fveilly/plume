@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A package for Linux, as an experiment: Ubuntu 24.04, Debian 13, Linux Mint 22 and later. It updates from the app, as on Windows
+
 ## 0.2.1
 
 - Before you update: the first save converts a project, and Plume 0.2.0 can no longer open it. Update Plume on each of your computers, and keep a copy of your book

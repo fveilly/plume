@@ -45,7 +45,11 @@ pub fn supported(app: &AppHandle) -> bool {
                 .as_str()
                 .is_some_and(|key| !key.is_empty())
         });
-    has_key && tauri::utils::platform::bundle_type() == Some(BundleType::Nsis)
+    has_key
+        && matches!(
+            tauri::utils::platform::bundle_type(),
+            Some(BundleType::Nsis | BundleType::Deb)
+        )
 }
 
 #[tauri::command]
@@ -112,7 +116,7 @@ pub fn cancel_update(updates: State<'_, Updates>) {
     updates.cancel.notify_waiters();
 }
 
-/// Starts the installer and ends Plume. The window saves the work of the author first.
+/// Installs the update and ends Plume. The window saves the work of the author first.
 #[tauri::command]
 pub async fn install_update(
     app: AppHandle,
@@ -137,14 +141,39 @@ pub async fn install_update(
         project,
     };
     preferences::write_file(&resume, &serde_json::to_vec(&note).map_err(message)?)?;
-    let Err(error) = update.install(&bytes) else {
+    // On Windows the installer ends Plume and opens the new one. On Linux Plume does it.
+    #[cfg(target_os = "linux")]
+    let (installed, bytes) = tauri::async_runtime::spawn_blocking(move || (install(&bytes), bytes))
+        .await
+        .map_err(message)?;
+    #[cfg(not(target_os = "linux"))]
+    let installed = update.install(&bytes).map_err(message);
+    let Err(error) = installed else {
+        #[cfg(target_os = "linux")]
+        app.restart();
+        #[cfg(not(target_os = "linux"))]
         return Ok(());
     };
     let _ = fs::remove_file(resume);
     problems::resume(&app);
-    problems::record("update", &error.to_string());
+    problems::record("update", &error);
     *updates.downloaded.lock().map_err(message)? = Some((update, bytes));
-    Err("Windows did not start the installer. Plume stays as it is; try again later.".into())
+    Err("The update was not installed. Plume stays as it is; try again later.".into())
+}
+
+/// Gives the package, whose signature is checked, to the package manager. The system asks for the
+/// password. Tauri would ask for it in a window of its own when the author says no to the system.
+#[cfg(target_os = "linux")]
+fn install(package: &[u8]) -> UiResult<()> {
+    let folder = tempfile::tempdir().map_err(message)?;
+    let path = folder.path().join("plume.deb");
+    fs::write(&path, package).map_err(message)?;
+    let status = std::process::Command::new("pkexec")
+        .args(["apt-get", "install", "--yes"])
+        .arg(&path)
+        .status()
+        .map_err(message)?;
+    status.success().then_some(()).ok_or(status.to_string())
 }
 
 /// What an update left for this start, once.

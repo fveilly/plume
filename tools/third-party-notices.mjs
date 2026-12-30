@@ -1,4 +1,4 @@
-// Writes the licence notices of the components inside the Windows app:
+// Writes the licence notices of the components inside the app for this system, Windows or Linux:
 //   node tools/third-party-notices.mjs <output folder>
 // Stops when a component has no licence text or comes under terms nobody has looked at.
 import { execFileSync } from "node:child_process";
@@ -9,13 +9,13 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = join(root, "apps/desktop/src-tauri/Cargo.toml");
-const target = "x86_64-pc-windows-msvc";
+const target = (process.env.PLUME_NOTICES_FOR ?? process.platform) === "linux" ? "x86_64-unknown-linux-gnu" : "x86_64-pc-windows-msvc";
 
 /** Terms that allow Plume to be distributed as long as this page comes with it. */
 const accepted = new Set(["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC0-1.0",
   "CDLA-Permissive-2.0", "ISC", "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib"]);
 /** Offers that include terms Plume does not take, and the terms it takes. */
-const chosen = { "Apache-2.0 OR GPL-2.0-only": "Apache-2.0" };
+const chosen = { "Apache-2.0 OR GPL-2.0-only": "Apache-2.0", "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT": "Apache-2.0 OR MIT" };
 
 const mit = copyright => `MIT License
 
@@ -38,6 +38,9 @@ const webview2 = mit("Copyright (c) 2021 Bill Avery");
 const supplied = {
   "alloc-stdlib 0.2.4": { from: "alloc-no-stdlib" },
   "clipboard-win 5.4.3": { from: "error-code" },
+  "dlopen2 0.8.2": { text: mit(`Copyright (c) 2017 Szymon Wieloch
+Copyright (C) 2019 Ahmed Masud
+Copyright (C) 2022 OpenByte`) },
   "fluent-langneg 0.13.1": { text: mit("Copyright Mozilla Foundation") },
   "intl_pluralrules 7.0.2": { from: "serde", file: "LICENSE-APACHE" },
   "krilla 0.6.0": { text: `${mit("Copyright (c) 2024 Laurenz Stampfl")}

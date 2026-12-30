@@ -73,6 +73,8 @@ steps = [
   "Choose **New project**, then **Import** to bring your book in, or **New chapter** to start one.",
 ]
 warning = "This is a young version. Keep a copy of your book elsewhere."
+linux = "On Linux, the package is for Ubuntu 24.04, Debian 13, Linux Mint 22 and later. In the folder of the download, run `sudo apt install ./Plume-Narrative-Studio-*-amd64.deb`."
+mac = "There is no package for macOS yet. You can [build Plume from the source](https://github.com/fveilly/plume#build-from-the-source)."
 other = "There is no package for macOS and Linux yet. You can [build Plume from the source](https://github.com/fveilly/plume#build-from-the-source)."
 
 [extra.feedback]

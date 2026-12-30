@@ -59,8 +59,12 @@
     </ol>
     <p><a class="button" href="{{ release.url }}">{{ trans(key="download_windows", lang=lang) }}</a></p>
     <p class="facts">{{ trans(key="version", lang=lang) }} {{ release.version }} · <a href="{{ release.url }}.sha256">{{ trans(key="check_file", lang=lang) }}</a> · <a href="{{ get_url(path='@/docs/code-signing.md', lang='en') }}">{{ trans(key="signing", lang=lang) }}</a></p>
+    {% if release.linux %}
+    <p>{{ text.install.linux | markdown(inline=true) | safe }}</p>
+    <p class="facts"><a href="{{ release.linux.url }}">{{ trans(key="download_linux", lang=lang) }}</a> · {{ release.linux.megabytes }} {% if lang == "fr" %}Mo{% else %}MB{% endif %} · <a href="{{ release.linux.url }}.sha256">{{ trans(key="check_file", lang=lang) }}</a></p>
+    {% endif %}
     <p><strong>{{ text.install.warning }}</strong></p>
-    <p>{{ text.install.other | markdown(inline=true) | safe }}</p>
+    <p>{% if release.linux %}{{ text.install.mac | markdown(inline=true) | safe }}{% else %}{{ text.install.other | markdown(inline=true) | safe }}{% endif %}</p>
   </section>
 
   <section class="feedback">

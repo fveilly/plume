@@ -104,11 +104,16 @@ export function sitePages(sources, read) {
   });
 }
 
-/** What the download button says, from the file that an installed Plume reads. */
-export function releaseOf({ version, platforms }, size) {
-  const { url } = platforms["windows-x86_64"];
-  if (!url.startsWith(`${REPOSITORY}/releases/download/`)) throw new Error("The latest release has another address");
-  return { version, url, megabytes: Math.round(size / 1e6), notes: `${REPOSITORY}/releases/tag/v${version}` };
+/** What the download buttons say, from the file that an installed Plume reads. `sizeOf` gives the
+    size of a file. Only Windows has one in each release. */
+export async function releaseOf({ version, platforms }, sizeOf) {
+  const file = async ({ url }) => {
+    if (!url.startsWith(`${REPOSITORY}/releases/download/`)) throw new Error("The latest release has another address");
+    return { url, megabytes: Math.round(await sizeOf(url) / 1e6) };
+  };
+  const linux = platforms["linux-x86_64-deb"];
+  return { version, ...await file(platforms["windows-x86_64"]), linux: linux ? await file(linux) : false,
+    notes: `${REPOSITORY}/releases/tag/v${version}` };
 }
 
 async function latestRelease() {
@@ -118,8 +123,7 @@ async function latestRelease() {
     return response;
   };
   const latest = await (await answer(`${REPOSITORY}/releases/latest/download/latest.json`)).json();
-  const installer = await answer(latest.platforms["windows-x86_64"].url, { method: "HEAD" });
-  return releaseOf(latest, Number(installer.headers.get("content-length")));
+  return releaseOf(latest, async url => Number((await answer(url, { method: "HEAD" })).headers.get("content-length")));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

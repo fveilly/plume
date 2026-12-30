@@ -30,6 +30,9 @@
     "shortDescription": "A writing studio for novelists",
     "license": "Apache-2.0",
     "resources": { "../../../LICENSE": "LICENSE" },
+    "linux": {
+      "deb": { "depends": ["libc6 (>= 2.39)"], "recommends": ["pkexec"], "section": "editors" }
+    },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
       "nsis": {

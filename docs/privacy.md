@@ -11,7 +11,7 @@ Today, Plume has no server, no account and no telemetry. Your books are folders 
 | The ChatGPT plan is chosen | The request and the passages it needs, with `store: false` | OpenAI, under the terms of your ChatGPT account |
 | OpenAI Responses is chosen | The request and the passages it needs, after your approval | OpenAI, under the terms of your API account |
 | You let Plume look for new versions, or choose **Help → Check for updates…** | A request for the list of the latest version. GitHub sees your IP address, as any website does, and nothing about your books | GitHub |
-| You click **Update** | A request for the installer | GitHub |
+| You click **Update** | A request for the installer or the package. On Linux, the system may also get missing parts from its own package sources | GitHub |
 | You start an MCP server from the command line | The passages you allowed | The program you connect, which may send them on |
 
 For questions, rewrites and checks, "the passages it needs" can be whole chapters, or the whole book when it fits in the model's window. Analyzing the book sends every scene of the book, once.

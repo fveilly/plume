@@ -1,51 +1,109 @@
 name: Release
 
-# Builds the Windows installer of a tag and leaves it in a draft release, for a person to publish.
+# Builds the packages of a tag and leaves them in a draft release, for a person to publish.
+# Started by hand on a branch, it only builds them, to try them.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  TAURI_CLI: "@tauri-apps/cli@2.13.1"
+
 jobs:
   windows:
     runs-on: windows-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: rustup toolchain install stable --profile minimal
-      - run: npm install --prefix target/installer-tools --ignore-scripts @tauri-apps/cli@2.13.1
+      - run: npm install --prefix target/installer-tools --ignore-scripts $env:TAURI_CLI
       - run: cargo +stable fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
       - run: ./tools/build-installer.ps1
       - name: Name the installer
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          $version = $env:TAG.TrimStart('v')
-          $name = "Plume-Narrative-Studio-$version-x64-setup.exe"
-          Copy-Item (Get-ChildItem target/plume-release/release/bundle/nsis/*.exe | Select-Object -First 1).FullName $name
-          "$((Get-FileHash $name).Hash.ToLower())  $name" | Out-File "$name.sha256" -Encoding ascii
-          "VERSION=$version", "INSTALLER=$name" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-      # Apart from the build: the code of the libraries never runs with the key.
-      - name: Sign the update
+          $installer = (Get-ChildItem target/plume-release/release/bundle/nsis/*.exe | Select-Object -First 1).FullName
+          Copy-Item $installer "Plume-Narrative-Studio-$($env:TAG.TrimStart('v'))-x64-setup.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: Plume-Narrative-Studio-*.exe
+          if-no-files-found: error
+
+  linux:
+    # The package needs the C library of this system or a later one: tauri.conf.json says so too.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: rustup toolchain install stable --profile minimal
+      - run: npm install --prefix target/installer-tools --ignore-scripts "$TAURI_CLI"
+      - run: cargo +stable fetch --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - run: bash tools/build-deb.sh
+      - name: Install the package
+        run: sudo apt-get install -y ./target/plume-release/release/bundle/deb/*.deb
+      - name: Name the package
         env:
+          TAG: ${{ github.ref_name }}
+        run: cp target/plume-release/release/bundle/deb/*.deb "Plume-Narrative-Studio-${TAG#v}-amd64.deb"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: Plume-Narrative-Studio-*.deb
+          if-no-files-found: error
+
+  # Apart from the builds: the code of the libraries never runs with the key.
+  draft:
+    needs: [windows, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --prefix target/installer-tools --ignore-scripts "$TAURI_CLI"
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Sign the updates
+        env:
+          TAG: ${{ github.ref_name }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw 'The secret with the update key is missing: see docs/releasing.md' }
-          node target/installer-tools/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version $env:VERSION $env:INSTALLER
-          if ($LASTEXITCODE) { throw 'The update was not signed.' }
-          node tools/update-manifest.mjs $env:VERSION $env:INSTALLER latest.json
+          [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "The secret with the update key is missing: see docs/releasing.md"; exit 1; }
+          for file in packages/*; do
+            node target/installer-tools/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "${TAG#v}" "$file"
+          done
+          node tools/update-manifest.mjs "${TAG#v}" packages/latest.json packages/*.exe packages/*.deb
+          rm packages/*.sig
+          cd packages
+          for file in *.exe *.deb; do sha256sum "$file" > "$file.sha256"; done
       - name: Leave a draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create $env:TAG $env:INSTALLER "$env:INSTALLER.sha256" latest.json --draft --repo $env:GITHUB_REPOSITORY --title "Plume Narrative Studio $env:TAG" --notes "See CHANGELOG.md. The installer is not signed for Windows yet, compare its SHA-256 before you run it. Code signing policy: https://github.com/fveilly/plume/blob/main/docs/code-signing.md"
+          gh release create "$TAG" packages/* --draft --repo "$GITHUB_REPOSITORY" --title "Plume Narrative Studio $TAG" --notes "See CHANGELOG.md. The installer is not signed for Windows yet, compare its SHA-256 before you run it. The package for Linux is for Ubuntu 24.04, Debian 13, Linux Mint 22 or later. Code signing policy: https://github.com/fveilly/plume/blob/main/docs/code-signing.md"

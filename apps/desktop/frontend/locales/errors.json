@@ -773,5 +773,5 @@
   "The update could not be downloaded. Check the internet connection and try again.": {"fr": "La mise à jour n’a pas pu être téléchargée. Vérifiez la connexion à internet et réessayez.", "es": "No se pudo descargar la actualización. Comprueba la conexión a internet y vuelve a intentarlo."},
   "The downloaded file is not a genuine Plume update, so it was not installed.": {"fr": "Le fichier téléchargé n’est pas une vraie mise à jour de Plume : il n’a pas été installé.", "es": "El archivo descargado no es una actualización auténtica de Plume, así que no se instaló."},
   "Another Plume is open. Close it, then update.": {"fr": "Un autre Plume est ouvert. Fermez-le, puis lancez la mise à jour.", "es": "Hay otro Plume abierto. Ciérralo y luego actualiza."},
-  "Windows did not start the installer. Plume stays as it is; try again later.": {"fr": "Windows n’a pas lancé l’installateur. Plume reste tel quel ; réessayez plus tard.", "es": "Windows no inició el instalador. Plume se queda como está; vuelve a intentarlo más tarde."}
+  "The update was not installed. Plume stays as it is; try again later.": {"fr": "La mise à jour n’a pas été installée. Plume reste tel quel ; réessayez plus tard.", "es": "La actualización no se instaló. Plume se queda como está; vuelve a intentarlo más tarde."}
 }

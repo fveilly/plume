@@ -62,7 +62,13 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 
 **Windows 10 and 11.** Download the installer from the [releases](https://github.com/fveilly/plume/releases). It is not signed yet, so Windows shows "Windows protected your PC": click **More info**, then **Run anyway**. Each release gives the SHA-256 of its installer. Plume can then tell you about new versions, and installs one when you click.
 
-**macOS and Linux.** The code builds and its tests run on both, but nobody has used the app there for real work yet. There is no package.
+**Linux (experimental).** Releases after 0.2.1 have a `.deb` package for Ubuntu 24.04, Debian 13, Linux Mint 22 and later, on x86-64. Nobody has used Plume there for real work yet, so keep a copy of your book. In the folder of the download:
+
+```sh
+sudo apt install ./Plume-Narrative-Studio-*-amd64.deb
+```
+
+**macOS.** The code builds and its tests run, but there is no package.
 
 Then follow the [first steps](docs/user-guide.md#first-steps).
 
@@ -76,7 +82,7 @@ cd plume
 cargo run --release --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
-To make the installer, see [Releases](docs/releasing.md).
+To make the installer or the package, see [Releases](docs/releasing.md).
 
 ## Documentation
 
