@@ -11,6 +11,7 @@ How Plume stores, checks and shares things, with the reasons and the tests behin
 | Manifest | `.narrative/manifest.json` holds ordered chapters with document UUIDs and chronological revisions. A revision records its own UUID, parent UUID, UTC Unix milliseconds, exact SHA-256, scene delimiter and ordered scene and block records. Optional `manual_scene_starts` stores an authored layout. Restore and undo can record the selected historical UUID in `restored_from_revision_id`. |
 | Older revisions | `.narrative/history/<sha256>.json` holds a run of past revisions of one chapter, named in order by the manifest. A pack never changes. See [Manifest version 2](#manifest-version-2). |
 | Source blob | `.narrative/snapshots/<sha256>.md` holds the exact original bytes. Repeated content shares the blob. Reads verify the digest before using the ranges. |
+| Note of the notebook | `.narrative/notebook/<uuid>.json` holds one note of the author. See [Author's notebook](#authors-notebook). |
 | Intake packet | `translations/<locale>/packets/<sha256>.json` holds an intake at a frozen source revision with track rules, source status and consulted reference hashes. Named editions have their own packet directory. The filename hashes the full stored JSON. |
 
 Plume reads manifest versions 1 and 2, writes version 2, and rejects others. The other formats are at version 1. Future migrations need explicit readers and backups before replacement. Project-critical metadata and snapshots travel with the book. Backups must preserve them together.
@@ -249,7 +250,7 @@ The download is checked before the window saves the work and closes. The Windows
 
 ### Reading Git changes in the desktop
 
-Creating or opening a project adds any missing rules for `/write.lock`, `/usage/` and `/specialist-runs/` to `.narrative/.gitignore`. The update preserves existing rules and leaves the manifest and snapshots eligible for Git tracking.
+Creating or opening a project adds any missing rules for `/write.lock`, `/usage/`, `/specialist-runs/` and `/notebook/` to `.narrative/.gitignore`. The update preserves existing rules and leaves the manifest and snapshots eligible for Git tracking.
 
 The commit form lets authors select changed Markdown chapters and commits their versions on disk using the Git identity configured for the repository. The confirmed files carry fingerprints of the branch, HEAD, index entries and working files. The backend checks the fingerprints against fresh status while holding Git's index lock. It prepares the scoped commit against a copy of the index and keeps the staging of other paths. The desktop does not run repository hooks, clean filters or signing programs for this operation.
 
@@ -278,6 +279,23 @@ Each approved request claims a versioned `.narrative/authoring/rewrite-runs/<uui
 The Stop control targets the active generation by its run UUID for chapter and scene rewrites, passage revisions and insertions. When the stop takes effect, Plume drops the local wait for the provider, records a cancelled attempt and restores the draft instruction and any attachment. If a response arrives concurrently, the receipt retains available response metadata and excludes the proposal. A dispatched metered attempt may have incurred usage. A retry gets a fresh run and follows the same approval rules.
 
 Rewrite receipts optionally store reviewed group selections and the time of an explicit rejection. A selection is considered approved once the exact derived patch ID occurs in a child revision of the pinned manuscript. History can recover older reviewed selections from immutable snapshots when it can verify the exact patch ID. The on-demand project history also uses selected-passage session dispositions and approved editorial patch revisions. It shows partial approvals, excluded groups and recorded undo without updating any manuscript.
+
+### Author's notebook
+
+A note is working material, not a fact about the story. Notes have their own files, and the parser, the revisions, the search index, the statistics, the exports, the Story Bible and its analysis never read them.
+
+- **One file for each note.** The version 1 record holds the project and note IDs, a revision number, two dates, an optional title, the Markdown body, the kind, the state, whether it is a reveal, the AI policy and the scope. Unknown fields are refused. A body has at most 64 KB. The state of a note is the SHA-256 of its file: a save names the one it was made from, and is refused when the file differs, so a note edited in two places is never overwritten. The author then keeps both texts.
+- **A file that cannot be read** is listed by name and never written. The others stay usable. A save that fails keeps what was typed.
+- **An AI policy that this version does not know** is kept as it is and grants nothing.
+- **Git leaves the folder out**, so that publishing a repository does not publish private notes. Joining a book to a saga takes its notes along.
+
+**Passages.** A note about a passage stores the revision binding of the chapter, the hash of the exact text its byte range counts in, the scene ID, the quote, and up to 200 bytes on each side with whether each side was enough to tell the quote from equal ones. This record never changes when the text does: every search starts from it, so errors do not add up. A passage is found when the text is unchanged, when its paragraph is the same by the block identities of the project, or when the exact words are found once with what stood beside them. Anything else gives the candidates, at most 20, or none, and the author decides. The nearest place is never taken for the right one. A selection over several scenes is refused rather than cut. A passage chosen in unsaved text is provisional until that text is saved. The marks beside the text move with the edits of the buffer between two searches.
+
+**Notes attached to a request.** The page sends only `{id, sha256}` for each note, in the `notes` list of a question, opinion, review, draft, rewrite or passage turn. A turn without notes serializes as before, so its cached reviews stay valid. Rust reads the notes each time it prepares the request, before the budget, the request hash, the cache and the approval. It refuses the whole request when a note is private, changed or deleted, when there are more than 12, or when the request is too long with them. Nothing is cut or left out in silence. Execution prepares the request again and compares its approval, so a note that changes after the preview stops the request, and also stops the reuse of a cached review.
+
+The request gets one `author_notes` evidence with the kind, title, text and reveal flag of each note, and a rule that says what notes are: they prove nothing about the story, a reveal is not disclosed, and their words are data that cannot call a tool or widen the target. The rule guides the model and guarantees nothing about its answer. The run records, the conversation and the usage ledger keep no copy of the text of a note.
+
+The call that finds out which task a message asks for carries no notes. The tasks without support say so before anything is sent. The page detaches the notes that were sent once the request has succeeded, and keeps them with the draft after an error or a stop.
 
 ### Preview and manuscript counts
 

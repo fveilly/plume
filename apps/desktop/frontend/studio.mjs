@@ -42,6 +42,8 @@ import { createAssistantWidth } from "./assistant-width.mjs";
 import { createMainMenu } from "./main-menu.mjs";
 import { createPageWidth, pageWidths } from "./page-width.mjs";
 import { keepEnd } from "./reading-position.mjs";
+import { createNoteAttachments } from "./note-attachments.mjs";
+import { createNotebook } from "./notebook.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
@@ -62,6 +64,7 @@ const rewriteShortcut = mac
 const insertionShortcut = mac
   ? { label: "⌘Option+I", aria: "Meta+Alt+I" }
   : { label: "Ctrl+Alt+I", aria: "Control+Alt+I" };
+const noteShortcut = mac ? { label: "⌘Option+N", aria: "Meta+Alt+N" } : { label: "Ctrl+Alt+N", aria: "Control+Alt+N" };
 const primaryShortcut = key => ({ label: `${mac ? "⌘" : "Ctrl+"}${key}`, aria: `${mac ? "Meta" : "Control"}+${key}` });
 const editorShortcuts = {
   undo: primaryShortcut("Z"),
@@ -109,7 +112,7 @@ const state = {
   blocks: new Set(), busy: false, saving: null, timer: null, composing: false, running: null,
   disk: null, diskGeneration: null,
   inspectorOpen: false, editorialReviewOpen: false, focusMode: false, editorMode: "write", saveLabel: "local-workspace",
-  diagnosticsOpen: false, diagnosticsRevision: false, peopleOpen: false,
+  diagnosticsOpen: false, diagnosticsRevision: false, peopleOpen: false, notebookOpen: false,
 };
 const taskName = task => t(task.replaceAll("_", "-"), task);
 const pauseText = (reason, otherwise) => t(`workflow-pause-${reason?.replaceAll("_", "-")}`, t(otherwise));
@@ -347,6 +350,7 @@ const preferences = createPreferences({ pageWidth, mainMenu, sceneLines, dialog:
   lineNumbers.refresh();
   rewrite.localize();
   worldbuilding.refreshLabels();
+  notebook.localize(); noteAttachments.localize();
   editorialReview.render();
   assistant.render();
   void aiStatus.check();
@@ -554,6 +558,7 @@ async function saveDraft() {
       renderTree();
       renderSelection();
       scenePeople.follow();
+      notebook.follow();
       diagnostics.sync();
       gitComparison.schedule();
       return true;
@@ -587,6 +592,7 @@ function stageInput() {
   }
   diagnosticHistory = null;
   diagnostics.sync();
+  notebook.edited();
   if (state.editorialReviewOpen) editorialReview.updateControls();
   if (state.editorMode === "assisted") assistant.update();
   rewrite.refresh(edit);
@@ -703,7 +709,7 @@ async function openWorkspace(project) {
   scenePeople.reset();
   sheet.reset();
   state.editorialReviewOpen = false;
-  state.diagnosticsOpen = state.diagnosticsRevision = false;
+  state.diagnosticsOpen = state.diagnosticsRevision = state.notebookOpen = false;
   diagnosticHistory = null;
   diagnostics.mode(false);
   diagnostics.reset();
@@ -919,10 +925,14 @@ function renderManuscriptLayout() {
   const focus = focusLayoutActive();
   const settings = preferences.current();
   const supportPanel = Boolean(state.chapter) && assisted() && !focus;
-  const diagnosticsVisible = Boolean(state.chapter) && state.diagnosticsOpen && !focus;
-  const inspector = supportPanel && state.inspectorOpen && !diagnosticsVisible;
-  const people = Boolean(state.chapter) && state.peopleOpen && !focus && !diagnosticsVisible && !inspector;
-  const assistantVisible = assistedEditorActive() && !inspector && !diagnosticsVisible && !people;
+  // The notebook takes the place of the panel beside the text, which comes back when it closes.
+  const notebookVisible = Boolean(state.project) && state.notebookOpen && !focus;
+  // Another panel or the assistant can take its place too.
+  notebook.shown(state.notebookOpen);
+  const diagnosticsVisible = Boolean(state.chapter) && state.diagnosticsOpen && !focus && !notebookVisible;
+  const inspector = supportPanel && state.inspectorOpen && !diagnosticsVisible && !notebookVisible;
+  const people = Boolean(state.chapter) && state.peopleOpen && !focus && !diagnosticsVisible && !inspector && !notebookVisible;
+  const assistantVisible = assistedEditorActive() && !inspector && !diagnosticsVisible && !people && !notebookVisible;
   state.assistantAway = assistedEditorActive() && !assistantVisible;
   renderWorkspaceChrome();
   $("chapter-library").hidden = !state.project || chapterColumn.isHidden() || (focus && (assistedEditorActive() || !settings.focus_show_chapters));
@@ -932,9 +942,14 @@ function renderManuscriptLayout() {
   $("assistant-pane").hidden = $("assistant-divider").hidden = !assistantVisible;
   $("diagnostics-panel").hidden = !diagnosticsVisible;
   $("people-panel").hidden = !people;
+  $("notebook-panel").hidden = !notebookVisible;
+  $("toggle-notebook").setAttribute("aria-expanded", String(notebookVisible));
+  $("manuscript-view").classList.toggle("notebook-open", notebookVisible);
+  $("manuscript-view").classList.toggle("notebook-wide", notebookVisible && notebook.isWide());
+  notebook.follow();
   scenePeople.follow();
   bookCheck.follow();
-  $("manuscript-view").classList.toggle("inspector-open", inspector || diagnosticsVisible || people);
+  $("manuscript-view").classList.toggle("inspector-open", inspector || diagnosticsVisible || people || notebookVisible);
   $("toggle-focus").setAttribute("aria-pressed", String(state.focusMode));
   $("toggle-focus").title = `${t(state.focusMode ? "focus-leave" : "focus-mode")} (F11)`;
   labelPageWidth();
@@ -1074,7 +1089,7 @@ function showEditorMode(mode, moveFocus = true) {
   $("editor-panes").dataset.mode = mode;
   $("source-page").hidden = mode === "preview";
   $("preview-page").hidden = mode === "write" || mode === "assisted";
-  if (mode === "assisted") state.inspectorOpen = state.diagnosticsOpen = state.peopleOpen = false;
+  if (mode === "assisted") state.inspectorOpen = state.diagnosticsOpen = state.peopleOpen = state.notebookOpen = false;
   renderFormattingToolbar();
   if (mode === "preview") {
     hideFind();
@@ -1627,7 +1642,16 @@ watchSize(manuscript, () => {
   if (passagePreview && manuscript.clientHeight) previewPassage(passagePreview.passage, true);
 });
 
+const noteAttachments = createNoteAttachments({
+  $, element, notify, hint: message => notice.show(message, null, true),
+  context: () => ({ project: state.project?.project_id ?? null, ai: preferences.current().ai }),
+  facts: note => notebook.facts(note), read: () => notebook.read(),
+  startAfresh: () => $("assistant-new").click(),
+});
+/** The notes as the two ways of asking use them. A failure may come from a note that changed. */
+const requestNotes = { ...noteAttachments, check() { if (noteAttachments.references().length) void notebook.reload(); } };
 const rewrite = createRewrite({
+  notes: requestNotes,
   showAssistant: () => showEditorMode("assisted", false),
   $, element, request, shortcut: rewriteShortcut, reportError: notify,
   revisePassage: reviseSelectedPassage,
@@ -1732,6 +1756,7 @@ const rewrite = createRewrite({
     disclosure.append(element("p", t(context ? "rewrite-insert-metered" : passage
       ? refine ? "passage-refinement-metered-notice" : "passage-metered-notice"
       : "rewrite-disclosure-metered")));
+    if (plan.notes) disclosure.append(detail(t("editorial-disclosure-author_notes"), plan.notes));
     if (context?.before) disclosure.append(detail(t("rewrite-insert-before"), context.before));
     if (context?.after) disclosure.append(detail(t("rewrite-insert-after"), context.after));
     if (plan.original) disclosure.append(detail(t("passage-original"), plan.original));
@@ -1930,11 +1955,101 @@ function togglePeople() {
   if (state.view !== "manuscript" || !state.chapter) return;
   const bookmark = previewScroll.bookmark();
   state.peopleOpen = $("people-panel").hidden;
-  if (state.peopleOpen) state.focusMode = state.editorialReviewOpen = state.diagnosticsOpen = state.inspectorOpen = false;
+  if (state.peopleOpen) state.focusMode = state.notebookOpen = state.editorialReviewOpen = state.diagnosticsOpen = state.inspectorOpen = false;
   renderManuscriptLayout();
   previewScroll.restore(bookmark);
 }
 $("people-close").addEventListener("click", togglePeople);
+
+/** The notebook is about the project: it opens with or without a chapter, and never turns the AI on. */
+function showNotebook(open) {
+  const bookmark = previewScroll.bookmark();
+  const isNew = open && !state.notebookOpen;
+  if (isNew || !open) state.notebookOpen = open;
+  if (open) state.focusMode = false;
+  renderManuscriptLayout();
+  previewScroll.restore(bookmark);
+  if (!open) leaveNotebook();
+}
+function leaveNotebook() {
+  if (state.notebookOpen && smallWindow.matches) { showNotebook(false); return; }
+  if (!state.chapter) return;
+  (rewrite.reviewing() ? $("rewrite-inline") : state.editorMode === "preview" ? preview : manuscript).focus({ preventScroll: true });
+}
+async function toggleNotebook() {
+  if (!state.project) { notify(t("notebook-needs-project")); return; }
+  if (state.view !== "manuscript") await switchWorkspace("manuscript");
+  if (state.view !== "manuscript") return;
+  gitComparison.close();
+  const open = $("notebook-panel").hidden;
+  showNotebook(open);
+  if (open) notebook.focus();
+}
+// Below this width, a panel beside the text would leave no room to write.
+const smallWindow = matchMedia("(max-width: 900px)");
+const notebook = createNotebook({
+  $, element, buffer: rangeBuffer, onPage, confirm: confirmAction, notify, hint: showEditorHint,
+  request: (action, data, projectId) => request(action, data, projectId),
+  context: () => ({
+    project: state.project, document: chapterId() ?? null, chapter: chapterId(), title,
+    scene: state.editScene, scenes: state.chapter?.layout_resolved ? state.chapter.scenes.map((entry, index) =>
+      ({ id: entry.id, number: index + 1, title: entry.title ?? entry.heading })) : [],
+    revision: state.chapter?.binding.revision_id, text: state.raw, open: !$("notebook-panel").hidden,
+    marked: state.view === "manuscript" && Boolean(state.chapter) && !focusLayoutActive() && state.editorMode !== "preview",
+    leave: leaveNotebook, assisted: assisted(),
+  }),
+  attachments: noteAttachments,
+  /** Whether the assistant is there to prepare a request. Without the AI, says how to turn it on. */
+  openAssistant() {
+    if (!assisted()) {
+      void confirmAction(t("note-join"), element("p", t("note-join-manual")), t("note-join-settings"))
+        .then(isWanted => { if (isWanted) preferences.openAssistance(); });
+      return false;
+    }
+    if (!state.chapter) { notify(t("note-join-chapter")); return false; }
+    showEditorMode("assisted", false);
+    return true;
+  },
+  /** The words selected in the text. For a new note, only while the author is in the text. */
+  passage(isNew = false) {
+    if (state.view !== "manuscript" || !state.chapter || state.editorMode === "preview" || rewrite.reviewing()
+      || isNew && document.activeElement !== manuscript) return null;
+    const chosen = selectedPassage();
+    return chosen && { buffer: rangeBuffer(), range: chosen.range, text: chosen.text };
+  },
+  renderMarkdown: text => request("preview_markdown", { chapter: null, text }),
+  menu: trigger => contextMenu.openFrom(trigger),
+  openPanel: showNotebook,
+  /** Opens a chapter for a note, whole when a scene alone does not show the passage. */
+  async showChapter(id, whole) {
+    if (chapterId() === id && !(whole && state.editScene)) return !whole;
+    let shown = false;
+    await action(async () => {
+      if (state.composing || !await saveDraft()) return;
+      if (chapterId() === id) { setChapter(state.chapter); render(); }
+      else await showChapter(id);
+      shown = chapterId() === id;
+    });
+    return shown;
+  },
+  reveal(range) { if (state.editorMode !== "preview") revealMatch(manuscript, range); },
+  place({ start, end }, isSelected) {
+    if (state.editorMode === "preview") showEditorMode("write", false);
+    manuscript.focus({ preventScroll: true });
+    manuscript.setSelectionRange(start, isSelected ? end : start);
+    revealMatch(manuscript, { start, end });
+  },
+});
+$("toggle-notebook").addEventListener("click", () => void toggleNotebook());
+/** Writes a note from any view. Without a place given, the words selected in the text are its passage. */
+function addNote(scope) {
+  if (!state.project) { notify(t("notebook-needs-project")); return; }
+  return notebook.add(scope);
+}
+const exportNotebook = () => action(async () => {
+  if (!state.project) { notify(t("notebook-needs-project")); return; }
+  if (await invoke("export_notebook", { text: await notebook.markdown() })) notice.show(t("notebook-exported"), null, true);
+});
 
 const extraction = createExtraction({
   request: (operation, values = {}) => request("extraction", { command: { operation, ...values } }),
@@ -2399,6 +2514,7 @@ const bookCheck = createBookCheck({
   },
 });
 const assistant = createAssistant({
+  notes: requestNotes,
   $, element, button, notify, save: saveDraft, confirm: confirmAction, sceneChecks: bookCheck,
   progressOf: (run_id, projectId) => request("run_progress", { run_id }, projectId),
   comparison: chatComparisons,
@@ -2931,7 +3047,7 @@ function openDiagnostics(revision = state.diagnosticsRevision) {
   if (state.view !== "manuscript" || !state.chapter) return;
   const bookmark = previewScroll.bookmark();
   state.focusMode = false;
-  state.editorialReviewOpen = false;
+  state.editorialReviewOpen = state.notebookOpen = false;
   state.diagnosticsOpen = true;
   state.diagnosticsRevision = revision;
   renderManuscriptLayout();
@@ -3745,8 +3861,8 @@ $("disk-keep").addEventListener("click", () => resolveDiskConflict(true));
 function toggleInspector() {
   if (!assisted() || state.view !== "manuscript" || !state.chapter) return;
   const bookmark = previewScroll.bookmark();
-  state.inspectorOpen = state.editorialReviewOpen || state.diagnosticsOpen || state.focusMode || !state.inspectorOpen;
-  state.editorialReviewOpen = false;
+  state.inspectorOpen = state.editorialReviewOpen || state.diagnosticsOpen || state.notebookOpen || state.focusMode || !state.inspectorOpen;
+  state.editorialReviewOpen = state.notebookOpen = false;
   state.diagnosticsOpen = false;
   state.focusMode = false;
   renderManuscriptLayout();
@@ -3868,7 +3984,7 @@ const shortcuts = () => {
   ];
   if (state.project) items.push(
     [t("new-chapter"), `${modifier}N`], [t("save"), `${modifier}S`],
-    [t("find"), editorShortcuts.find.label], [t("rename"), "F2"],
+    [t("find"), editorShortcuts.find.label], [t("note-add"), noteShortcut.label], [t("rename"), "F2"],
     ...Array.from(editorModeShortcuts, ([key, mode]) => [t(mode), `${modifier}${key}`]),
     [t("undo"), editorShortcuts.undo.label], [t("redo"), editorShortcuts.redo.label],
     [`${t("bold")} / ${t("italic")}`, `${editorShortcuts.bold.label} / ${editorShortcuts.italic.label}`],
@@ -3958,6 +4074,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     }
     if (control === manuscript) {
       items.push(command("find", openFind));
+      items.push(command("note-add", () => addNote(), state.busy, noteShortcut));
       items.push(command("add-footnote", addFootnote, locked || !canEditFootnotes()));
       items.push(command("timeline-character-state", openCharacterState, locked || !state.chapter?.layout_resolved));
       if (selected) items.push(command("storyline-create", createEventFromSelection, locked || !state.chapter?.layout_resolved));
@@ -3972,6 +4089,8 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     return items;
   }
   if (target.closest("dialog") || !state.project || state.view !== "manuscript") return [];
+  const note = target.closest("[data-note-id]")?.dataset.noteId;
+  if (note) return notebook.commands(note);
   if (target.closest("#book-menu")) {
     const { books } = state.project;
     return [
@@ -4002,6 +4121,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     command("rename-scene", () => openRename(chapter, selectedScene)),
     command("add-scene-after", () => newScene(chapter, selectedScene)),
     command("scene-statistics", () => openStatistics(chapter, selectedScene)),
+    command("note-add", () => addNote({ kind: "scene", document_id: chapter, scene_id: selectedScene }), state.busy || !state.chapter?.layout_resolved),
     command("delete-scene", () => deleteManuscriptItem(chapter, selectedScene), state.busy || !state.chapter?.layout_resolved),
   ];
   if (chapter) return [
@@ -4010,6 +4130,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     command("copy-chapter", () => copyChapter(chapter)),
     command("chapter-statistics", () => openStatistics(chapter, null)),
     command("chapter-versions", () => openVersions(chapter)),
+    command("note-add", () => addNote({ kind: "chapter", document_id: chapter })),
     ...["up", "down"].map(way => {
       const before = placeFor(chapter, way === "up" ? -1 : 1);
       return command(`move-chapter-${way}`, () => placeChapter(chapter, before), state.busy || before === undefined, moveShortcuts[way]);
@@ -4020,6 +4141,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     command("new-chapter", newChapter),
     command("import-files", importFiles),
     command("book-statistics", () => openStatistics(null, null)),
+    command("note-add", () => addNote(isSaga(state.project) ? { kind: "book", book_id: currentBook() } : { kind: "book" })),
     {},
     command("manage-books", manageBooks),
   ];
@@ -4113,6 +4235,7 @@ const menuActions = {
     ? $("diagnostics-close").click() : openDiagnostics(),
   "revision-diagnostics": () => openDiagnostics(!state.diagnosticsRevision),
   "open-change-impact-view": () => switchWorkspace("change-impact"),
+  "add-note": () => addNote(), "open-notebook": toggleNotebook, "export-notebook": exportNotebook,
   "open-people": togglePeople, inspector: toggleInspector, "focus-mode": toggleFocus, shortcuts,
   "check-updates": () => void updates.check().catch(notify),
   "about-plume": () => action(async () => {
@@ -4179,8 +4302,8 @@ document.addEventListener("keydown", (event) => {
     diagnostics.navigate(event.shiftKey ? -1 : 1);
     return;
   }
-  // A message to the assistant has no indents: Tab goes on to the next control.
-  if (editor instanceof HTMLTextAreaElement && editor.id !== "rewrite-instruction" && !editor.readOnly && !editor.disabled) {
+  // A message to the assistant and a note have no indents: Tab goes on to the next control.
+  if (editor instanceof HTMLTextAreaElement && !["rewrite-instruction", "note-body"].includes(editor.id) && !editor.readOnly && !editor.disabled) {
     if (key === "tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
       const leave = tabExit === editor;
       tabExit = null;
@@ -4199,6 +4322,8 @@ document.addEventListener("keydown", (event) => {
     (event.code === "Space" || key === " ") && canToggleRewrite()) {
     command = "rewrite-chat";
   } else if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && !event.getModifierState("AltGraph")) {
+    // AltGr+N writes a letter on some keyboards, and is not this shortcut.
+    if (key === "n" && (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) command = "add-note";
     if (key === "i" && canToggleRewrite()) command = "insert-here";
     if (mac && event.metaKey && !event.ctrlKey && key === "j" && canToggleRewrite()) command = "rewrite-chat";
   } else if ((event.ctrlKey || event.metaKey) && !event.altKey) {

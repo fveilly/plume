@@ -189,6 +189,7 @@ async fn assisted_passage_revises_then_refines_only_its_exact_selection() {
         instruction: "Mettre en majuscules".into(),
         refine: false,
         research: false,
+        notes: Vec::new(),
     };
     let plan = |turn: &PassageTurn| -> (Uuid, ContentHash, Value) {
         let value = to_value(
@@ -247,6 +248,7 @@ async fn assisted_passage_revises_then_refines_only_its_exact_selection() {
         instruction: "Mettre en majuscules".into(),
         refine: false,
         research: false,
+        notes: Vec::new(),
     };
     let (run, approval, preview) = plan(&afresh);
     assert_eq!(preview["passage"], passage);
@@ -267,6 +269,7 @@ async fn assisted_passage_revises_then_refines_only_its_exact_selection() {
         instruction: "Mettre en minuscules".into(),
         refine: true,
         research: false,
+        notes: Vec::new(),
     };
     let (run, approval, preview) = plan(&follow_up);
     assert_eq!(preview["passage"], passage.to_uppercase());
@@ -387,6 +390,7 @@ async fn assisted_insertion_uses_same_scene_context_and_preserves_surrounding_by
         instruction: "Ajoute une transition".into(),
         refine: false,
         research: false,
+        notes: Vec::new(),
     };
     let preview = |turn: &PassageTurn| -> (Uuid, ContentHash, Value) {
         let value = to_value(editor.preview_passage_revision(turn, &connection).unwrap()).unwrap();
@@ -1302,6 +1306,7 @@ async fn a_passage_revision_may_consult_the_book_within_its_approved_plan() {
         instruction: "Mettre en majuscules".into(),
         refine: false,
         research: false,
+        notes: Vec::new(),
     };
     let preview = |turn: &PassageTurn| -> Value {
         to_value(

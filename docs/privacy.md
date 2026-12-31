@@ -16,6 +16,8 @@ Today, Plume has no server, no account and no telemetry. Your books are folders 
 
 For questions, rewrites and checks, "the passages it needs" can be whole chapters, or the whole book when it fits in the model's window. Analyzing the book sends every scene of the book, once.
 
+The notes of the notebook leave only when you attach them to a request, and for that request alone. The kind of the note, its title, its text and whether it is a reveal are sent. Its place in the book, the passage kept with it and your other notes are not. The preview of the request shows the text and the destination. A note set to **Private** is refused before any request is built. An answer can repeat a note, and later messages of the same conversation may send that answer again.
+
 Plume asks once whether it may look for new versions when it starts. Until you say yes, it does not. You can change your answer in **File → Settings → General**.
 
 The installer downloads Microsoft's WebView2 if Windows does not have it. Remote images in a manuscript are not loaded.
@@ -23,6 +25,7 @@ The installer downloads Microsoft's WebView2 if Windows does not have it. Remote
 ## What stays
 
 - Conversations, reviews, earlier versions and records of use are kept inside the project folder, under `.narrative`. If you share the folder, you share them.
+- The notes of the notebook are kept there too, in `.narrative/notebook`, as files that are not encrypted. **Private** keeps a note from the models, not from a person who has the folder. Plume tells Git to leave that folder out, so a copy made with Git has no notes. A copy of the whole folder has them.
 - Sign-ins and API keys are kept in the data folder of the app, never in a project. On Windows they are encrypted for your Windows account. Elsewhere only your user can read the files.
 - `OPENAI_API_KEY` is read from the environment and never saved.
 - The report of **Help → Report a problem…** never contains the text of the book, and Plume does not send it.

@@ -48,6 +48,7 @@ pub fn localized(
     }
     let file = file
         .text("export-wiki", l("export-wiki"))
+        .text("export-notebook", l("notebook-export"))
         .separator()
         .item(&item("save", "save", Some("CmdOrCtrl+S"))?)
         .item(&item("settings", "settings-menu", Some("CmdOrCtrl+,"))?)
@@ -57,6 +58,14 @@ pub fn localized(
         "CmdOrCtrl+Shift+Z"
     } else {
         "CmdOrCtrl+Y"
+    };
+    // Windows takes AltGr for Ctrl+Alt, and some keyboards write a letter with AltGr+N. There the
+    // page reads the keys, and the menu only shows them.
+    let note = if cfg!(target_os = "windows") {
+        let label = format!("{}\tCtrl+Alt+N", l("note-add"));
+        MenuItem::with_id(app, "add-note", label, true, None::<&str>)?
+    } else {
+        item("add-note", "note-add", Some("CmdOrCtrl+Alt+N"))?
     };
     let edit = SubmenuBuilder::new(app, l("edit-menu"))
         .item(&item("undo", "undo", Some("CmdOrCtrl+Z"))?)
@@ -68,6 +77,8 @@ pub fn localized(
         .select_all_with_text(l("select-all"))
         .separator()
         .item(&item("find", "find", Some("CmdOrCtrl+F"))?)
+        .separator()
+        .item(&note)
         .build()?;
     let format = SubmenuBuilder::new(app, l("format-menu"))
         .item(&item("bold", "bold", Some("CmdOrCtrl+B"))?)
@@ -108,6 +119,7 @@ pub fn localized(
             Some("CmdOrCtrl+Shift+M"),
         )?)
         .text("revision-diagnostics", l("diagnostics-revision-menu"))
+        .text("open-notebook", l("notebook-menu"))
         .text("open-people", l("sheet-people-menu"))
         .text("statistics", l("statistics"))
         .item(&item("focus-mode", "focus-mode", Some("F11"))?)

@@ -16,6 +16,7 @@ use narrative_project::{
     EditorialRules, FrozenChapter, Project, RevisionBinding, SceneCheckRecord,
     authoring::{EditTarget, FormatVersion},
     dispatch_budget::{AttemptId, DispatchBudget, Estimate, Limits, Observed, ReceiptLink},
+    notebook::NoteRef,
     specialist::{ContextSource, Permission},
     utf16_source_offset,
 };
@@ -278,6 +279,9 @@ pub enum EditorialTurn {
         /// Lets the model consult the rest of the book with read-only tools.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         research: bool,
+        /// Notes of the author's notebook, for this request alone.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        notes: Vec<NoteRef>,
     },
     DraftCreation {
         binding: ChapterBinding,
@@ -288,6 +292,9 @@ pub enum EditorialTurn {
         /// Lets the model consult the rest of the book with read-only tools.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         research: bool,
+        /// Notes of the author's notebook, for this request alone.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        notes: Vec<NoteRef>,
     },
     /// Looks for what a draft contradicts in the Story Bible. The draft stays as it is.
     CheckDraft { proposal: ContentHash },
@@ -311,11 +318,17 @@ pub enum EditorialTurn {
         /// A council whose findings the review weighs, by plan checksum.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         council: Option<ContentHash>,
+        /// Notes of the author's notebook, for this request alone.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        notes: Vec<NoteRef>,
     },
     Discuss {
         review: Uuid,
         recommendation: ContentHash,
         question: String,
+        /// Notes of the author's notebook, for this request alone.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        notes: Vec<NoteRef>,
     },
     Ask {
         binding: ChapterBinding,
@@ -340,7 +353,25 @@ pub enum EditorialTurn {
         /// Benchmarks compare both.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         without_summaries: bool,
+        /// Notes of the author's notebook, for this request alone.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        notes: Vec<NoteRef>,
     },
+}
+
+impl EditorialTurn {
+    /// The notes attached to the request. What only finds out what the author wants, or checks a
+    /// text against the story bible, has none.
+    fn notes(&self) -> &[NoteRef] {
+        match self {
+            Self::Opinion { notes, .. }
+            | Self::DraftCreation { notes, .. }
+            | Self::Evaluate { notes, .. }
+            | Self::Discuss { notes, .. }
+            | Self::Ask { notes, .. } => notes,
+            Self::Interpret { .. } | Self::CheckDraft { .. } | Self::CheckScene { .. } => &[],
+        }
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -1590,6 +1621,7 @@ pub(crate) fn prepare(
             review,
             recommendation,
             question,
+            ..
         } => {
             let question = question.trim();
             if question.is_empty() || question.chars().count() > 1000 {
@@ -1888,6 +1920,8 @@ pub(crate) fn prepare(
             )
         }
     };
+    let attached = turn.notes();
+    let notes = crate::author_notes::evidence(project, attached)?;
     if let Some(style) = style.filter(|text| !text.trim().is_empty()) {
         context.push(RequestEvidence {
             role: EvidenceRole::EditorialRules,
@@ -1953,6 +1987,8 @@ pub(crate) fn prepare(
                 .to_owned(),
             });
         }
+        // Near the end: they change from one request to the next, and the book does not.
+        tail.extend(notes.iter().cloned());
         tail.extend(question_last.clone());
         Ok(tail)
     };
@@ -2056,6 +2092,9 @@ pub(crate) fn prepare(
         input_units,
     } = connection.encode(&request)?;
     if input_units > cap {
+        if let Some(error) = crate::author_notes::too_long(attached, input_units, cap) {
+            return Err(error);
+        }
         return Err(Error::InvalidTask(
             "This review exceeds the configured context window. Select a smaller scope or adjust the connection settings.",
         ));

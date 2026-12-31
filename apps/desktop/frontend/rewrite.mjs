@@ -2,6 +2,7 @@ import { createPromptShape } from "./prompt-shape.mjs";
 import { formatNumber, locale, t } from "./localization.mjs";
 import { editorRange, editorText } from "./buffer.mjs";
 import { assistantCommand, assistantCommandHints, assistantCommandProgress } from "./assistant.mjs";
+import { noNotes } from "./note-attachments.mjs";
 import { researchProgress, watchRun } from "./research-activity.mjs";
 
 const newlines = text => text.replace(/\r\n?/g, "\n");
@@ -482,7 +483,7 @@ function commandPicker(prompt, list, element, available, gitAvailable, complete)
 }
 
 export function createRewrite({ $, element, request, context, showAssistant, snapshot, approveMetered, write,
-  revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, revealPassage, leave, selectedPassage, shortcut, reportError, assistant }) {
+  revisePassage, canRevisePassage, insertHere, canInsertHere, previewPassage, revealPassage, leave, selectedPassage, shortcut, reportError, assistant, notes = noNotes }) {
   const toggle = $("toggle-rewrite");
   const panel = $("rewrite-panel");
   const prompt = $("rewrite-instruction");
@@ -719,6 +720,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     setStatus("rewrite-document-status", panel.hidden && reviewing && (session.error || session.pending) ? notice : "",
       Boolean(session.pending && !session.error));
     if (reviewing) for (const input of inline.querySelectorAll("input")) input.disabled = session.pending;
+    notes.render(Boolean(running || background.pending));
     shapePrompt();
     keepPassageInSight();
     syncPassagePreview();
@@ -813,6 +815,8 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     try { await work(active); }
     catch (error) {
       active.error = String(error?.message ?? error);
+      // A note may be the reason: the author sees it as it is now before trying again.
+      notes.check();
       // Sent again from another chapter, the request would apply to that one.
       if (beside) assistant.fail(active.error, session === active ? active.prompt : undefined);
       else if (session === active) reportError(error);
@@ -827,9 +831,14 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
     }
   }
 
+  const attachedNotes = () => {
+    const attached = notes.references();
+    return attached.length ? { notes: attached } : {};
+  };
+
   async function prepareTurn(active, target, instruction, afresh) {
     if (!active.passage && !active.passageSession) {
-      const turn = { target, instruction, previous: afresh ? null : active.proposal?.proposal ?? null, research: Boolean(context().research) };
+      const turn = { target, instruction, previous: afresh ? null : active.proposal?.proposal ?? null, research: Boolean(context().research), ...attachedNotes() };
       return { turn, plan: await request("preview_rewrite", { turn }), generate: "generate_rewrite" };
     }
 
@@ -844,7 +853,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
       active.target = { binding: target.binding, scene_id: target.scene_id };
     }
     if (!kept(active)) return null;
-    const turn = { id: active.passageSession, instruction, refine: Boolean(active.proposal) && !afresh, research: Boolean(context().research) };
+    const turn = { id: active.passageSession, instruction, refine: Boolean(active.proposal) && !afresh, research: Boolean(context().research), ...attachedNotes() };
     return { turn, plan: await request("preview_passage_revision", { turn }), generate: "generate_passage_revision" };
   }
 
@@ -915,6 +924,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
       active.showDiff = Boolean(proposal.changes.length) && (active.showDiff || !beside);
       active.reviewOpened = active.showDiff;
       completed = true;
+      notes.sent(turn.notes);
       const simulated = plan.route.provider === "mock";
       const reply = proposal.changes.length ? { kind: "proposal", reference: proposalReference(active), status: "ready", simulated }
         : { kind: "text", text: proposal.message || t("rewrite-no-changes"), simulated, references: [], execution: null };

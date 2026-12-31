@@ -1287,6 +1287,7 @@ async fn a_scene_written_without_its_json_is_kept_as_written() {
         instruction,
         refine: false,
         research: true,
+        notes: Vec::new(),
     };
     let plan = editor.preview_passage_revision(&turn, &connection).unwrap();
     let plan = serde_json::to_value(plan).unwrap();

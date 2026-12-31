@@ -1,6 +1,7 @@
 //! Revision-bound authoring operations for the desktop application.
 pub mod analysis;
 mod assistant;
+mod author_notes;
 mod authoring;
 mod book_check;
 #[cfg(any(feature = "export-docx", feature = "export-epub"))]
@@ -20,6 +21,7 @@ mod markdown_preview;
 pub mod merge;
 mod model_trial;
 mod naming;
+mod notebook;
 mod opinion;
 mod passage_revision;
 pub mod research;
@@ -51,6 +53,7 @@ pub use narrative_providers::{
 pub use narrative_workflows::model_trial::{
     Configuration as TrialConfiguration, Task as TrialTask,
 };
+pub use notebook::{NotebookRequest, NotebookResponse};
 pub use passage_revision::{PassageConnection, PassagePreview, PassageTurn};
 pub use rewrite::{RewriteRef, RewriteSelection, RewriteTurn};
 pub use statistics::{ManuscriptStatistics, TextStatistics, text_statistics};
@@ -87,6 +90,8 @@ pub enum Error {
     Project(#[from] narrative_project::Error),
     #[error(transparent)]
     KnowledgeIndex(#[from] narrative_index::Error),
+    #[error(transparent)]
+    AttachedNote(#[from] author_notes::AttachedNoteError),
     #[error(transparent)]
     BookFile(#[from] book_file::BookFileError),
     #[error(

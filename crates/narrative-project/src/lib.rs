@@ -26,6 +26,7 @@ mod manuscript;
 mod markdown;
 mod memory;
 pub mod merge;
+pub mod notebook;
 mod organization;
 mod patch;
 mod removal;
@@ -259,6 +260,8 @@ pub enum Error {
     InvalidBooks,
     #[error(transparent)]
     Merge(#[from] merge::MergeError),
+    #[error(transparent)]
+    Notebook(#[from] notebook::NotebookError),
     #[error("say which book of the saga this chapter belongs to")]
     BookRequired,
     #[error("the manuscript title must be a nonempty single line")]
@@ -431,7 +434,7 @@ impl Project {
         } else {
             b"\n"
         };
-        for rule in ["/write.lock", "/usage/", "/specialist-runs/"] {
+        for rule in ["/write.lock", "/usage/", "/specialist-runs/", "/notebook/"] {
             if bytes[..original_len]
                 .split(|byte| *byte == b'\n')
                 .any(|line| line.strip_suffix(b"\r").unwrap_or(line) == rule.as_bytes())

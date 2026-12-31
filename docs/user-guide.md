@@ -77,6 +77,22 @@ With assisted writing on, the status bar also shows whether the AI connection is
 
 When Git is installed and the manuscript belongs to a repository, the status bar shows its branch and the number of changed Markdown chapters. Click the Git status to browse those chapters in the Manuscript workspace. Added and deleted chapters use one column. Escape returns to the previous writing position.
 
+### Notebook
+
+The notebook keeps what you want to remember about the book: an idea, an intention, a doubt, something to do. It works with the AI off, and its notes are never part of the text, the statistics or the exported book.
+
+Press **Ctrl+Alt+N** in any view, write, and press **Ctrl+Enter** to save. **Escape** cancels. With text selected in the manuscript, the note is about that passage. Otherwise it is free, and **About** can tie it to the scene, the chapter or the book. A passage stays within one scene. For a longer selection, the note is about the chapter. The right-click menu of the manuscript offers **Add a note** too.
+
+**Notebook**, above the text, opens the notes beside it. Search them without minding accents, or show those of **This chapter** or those **To do**. Click a note to read it whole. Its pencil edits it, and its **…** menu marks it as done, archives it or deletes it for good. **Archives**, at the end of the list, brings an archived note back. The arrows at the top of the panel give it more room.
+
+A small mark stands beside the lines that have a note. Click it to open the note, and click again for the next note of the same line. **Go to the passage** does the reverse.
+
+A note follows its passage when you edit the text, rename the chapter or move it. When the passage was rewritten, or when the same words stand in several places, Plume does not guess: the note goes under **To do**, shows the possible places, and waits for you. Go to the right place, then choose **Attach to the selection**, or turn it into a free note.
+
+**File → Export the notebook…** writes all the notes to a Markdown file, private ones included.
+
+To use notes with the assistant, see [Attach notes to a request](#attach-notes-to-a-request).
+
 ### Spelling
 
 Right-click a marked word to see spelling suggestions or add it to the manuscript dictionary. Approved Story Bible names and aliases are accepted automatically. Plume uses the installed spelling dictionary for the manuscript language on Windows and macOS. On Linux it uses Enchant 2 with an installed language dictionary, such as `libenchant-2-2` and `hunspell-fr-classical` for French on Debian or Ubuntu.
@@ -204,6 +220,16 @@ These commands choose an action directly. **/help** lists them in the app.
 | `/summarize` | Summarizes the chapters, for later questions |
 
 When text is selected in the manuscript, **Selection** appears beside the prompt: your message is about that passage. Click its × to leave the passage out. The passage stays marked in the manuscript while you write.
+
+#### Attach notes to a request
+
+The assistant never reads the notebook by itself. Open a note and choose **Attach to the assistant**, or choose **Attach a note…** in the **+** menu of the prompt. Nothing is sent yet. **Context of the request** shows the exact text of each note and where it will go. **Take off** removes one, and the × of the **notes** label removes all. The notes themselves stay in the notebook.
+
+Write your message and send it as usual. A question, a rewrite, a new scene, an opinion and a review can use up to 12 notes. The other tasks, such as `/council`, `/compare` or `/check`, say that they do not use notes and send nothing. The notes leave with this message only: attach them again for the next one. After an error or a stop, they stay with your message. If a note changed in the meantime, Plume shows its new text and waits for you to send again.
+
+The conversation keeps the answers, and an answer can repeat what a note says. Choose **New conversation** under **What leaves, what stays** to go on without that history.
+
+Set the **AI** of a note to **Private** to keep it from ever being attached. **Reveal to keep for later** tells the model not to disclose the note. It can still let it slip, so read its text again.
 
 A review in the chat opens with its grade and a short judgment. Open **Detailed assessment** for the grade of each category, and a recommendation to read it, correct its passage or go there. The arrow at the top of the assistant then brings you back to where you were. After you change a chapter, evaluate it again to get new links.
 

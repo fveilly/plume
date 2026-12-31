@@ -3,7 +3,7 @@ use crate::research::{Equipped, ResearchPlan};
 use crate::{Editor, Error, LocalPlan, OpenAiPlan, Result, SubscriptionPlan};
 use narrative_context::authoring::{Budget, Role};
 use narrative_core::ContentHash;
-use narrative_project::{Project, authoring::EditTarget};
+use narrative_project::{Project, authoring::EditTarget, notebook::NoteRef};
 use narrative_providers::{
     Attempt, EditorialRequest, EvidenceRole, MockProvider, ModelProvider, OpenAiProvider, Outcome,
     PauseReason, RequestEvidence, Route, StreamProgress, ToolExchange,
@@ -186,6 +186,9 @@ pub struct PassageTurn {
     /// Lets the model consult the rest of the book with read-only tools.
     #[serde(default)]
     pub research: bool,
+    /// Notes of the author's notebook, for this request alone.
+    #[serde(default)]
+    pub notes: Vec<NoteRef>,
 }
 
 impl PassageTurn {
@@ -217,6 +220,9 @@ pub struct PassagePreview {
     original: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     insertion_context: Option<InsertionContext>,
+    /// The attached notes, as they are sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notes: Option<String>,
     /// The approved ceiling when the model may consult the book.
     #[serde(skip_serializing_if = "Option::is_none")]
     research: Option<ResearchPlan>,
@@ -449,10 +455,12 @@ fn prepare(
         .transpose()?
         .map(|context| context.selection);
     let instruction = preview.context.request.author_instruction;
-    let mut evidence = vec![RequestEvidence {
+    let mut evidence = crate::author_notes::evidence(project, &turn.notes)?;
+    let notes = crate::author_notes::sent(&evidence);
+    evidence.push(RequestEvidence {
         role: EvidenceRole::AuthorInstruction,
         text: instruction.clone(),
-    }];
+    });
     let length = (!insert)
         .then(|| Length::asked(&instruction, crate::length::words(&passage)))
         .flatten();
@@ -541,6 +549,9 @@ fn prepare(
         }
     };
     if input_units > cap {
+        if let Some(error) = crate::author_notes::too_long(&turn.notes, input_units, cap) {
+            return Err(error);
+        }
         return Err(passage_error(format!(
             "This passage needs {input_units} input units and the configured limit is {cap}."
         )));
@@ -568,6 +579,7 @@ fn prepare(
             instruction,
             original,
             insertion_context,
+            notes,
             research,
         },
         session_approval: preview.approval_sha256,

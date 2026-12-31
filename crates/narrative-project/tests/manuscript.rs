@@ -11,7 +11,8 @@ fn opening_a_project_ignores_local_state_without_replacing_custom_rules() {
     let root = temp.path();
     Project::init(root, "fr-FR".parse().unwrap(), "***".into()).unwrap();
     let ignore = root.join(".narrative/.gitignore");
-    let defaults = b"/index.sqlite\n/index.sqlite-*\n/write.lock\n/usage/\n/specialist-runs/\n";
+    let defaults =
+        b"/index.sqlite\n/index.sqlite-*\n/write.lock\n/usage/\n/specialist-runs/\n/notebook/\n";
     assert_eq!(fs::read(&ignore).unwrap(), defaults);
     fs::write(
         &ignore,
@@ -22,7 +23,7 @@ fn opening_a_project_ignores_local_state_without_replacing_custom_rules() {
         Project::open(root).unwrap();
         assert_eq!(
             fs::read(&ignore).unwrap(),
-            b"# Custom\r\n/write.lock\r\n/usage/\r\n/local-notes\r\n/specialist-runs/\r\n"
+            b"# Custom\r\n/write.lock\r\n/usage/\r\n/local-notes\r\n/specialist-runs/\r\n/notebook/\r\n"
         );
     }
     fs::remove_file(&ignore).unwrap();

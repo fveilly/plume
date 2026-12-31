@@ -187,9 +187,17 @@ impl Editor {
             TrialSource::Review { turn } => {
                 let only_reviews =
                     Error::InvalidTask("Only editorial reviews can be compared across settings.");
-                let EditorialTurn::Evaluate { instruction, .. } = &turn else {
+                let EditorialTurn::Evaluate {
+                    instruction, notes, ..
+                } = &turn
+                else {
                     return Err(only_reviews);
                 };
+                if !notes.is_empty() {
+                    return Err(Error::InvalidTask(
+                        "A comparison keeps its request to send it again, so it takes no notes.",
+                    ));
+                }
                 let prepared = prepare(&project, &turn, connection, Uuid::new_v4())?;
                 let (scope, chapter) = prepared.evaluated().ok_or(only_reviews)?;
                 let frozen = Frozen {

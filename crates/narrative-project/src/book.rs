@@ -412,6 +412,9 @@ impl Project {
         if !self.is_divided_in_part()? {
             return Ok(());
         }
+        if let [book] = self.books() {
+            self.name_book_in_notes(book.id)?;
+        }
         let from = self.path("manuscript")?;
         let old = self.read_one(&self.path(MANIFEST)?)?;
         let recorded: HashMap<_, _> = old

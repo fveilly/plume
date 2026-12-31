@@ -79,6 +79,7 @@
           <div class="editor-actions">
             <button type="button" class="button secondary compact" id="toggle-footnotes" aria-expanded="false" aria-controls="editor-footnotes" title="Footnotes" data-l10n-title="footnotes" hidden><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7m-7 4h5m-5 4h7M12 3.5 13.25 3v4"/></svg><span data-l10n="footnotes">Footnotes</span></button>
             <button type="button" class="button secondary compact rewrite-icon-button" id="toggle-rewrite" aria-expanded="false" aria-controls="rewrite-panel" aria-label="Rewrite chat" data-l10n-label="rewrite-chat" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.75h8a1.75 1.75 0 0 1 1.75 1.75v5A1.75 1.75 0 0 1 12 11.25H7.75l-3 2.5v-2.5H4A1.75 1.75 0 0 1 2.25 9.5v-5A1.75 1.75 0 0 1 4 2.75Z"/></svg></button>
+            <button type="button" id="toggle-notebook" class="button secondary compact" aria-expanded="false" aria-controls="notebook-panel" title="Author’s notebook" data-l10n-title="notebook"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.1C6.7 3.1 4.8 2.75 2.25 2.9v9.3c2.55-.15 4.45.2 5.75 1.2 1.3-1 3.2-1.35 5.75-1.2V2.9C11.2 2.75 9.3 3.1 8 4.1Zm0 0v9.3"/></svg><span data-l10n="notebook-short">Notebook</span></button>
             <button type="button" id="page-width" class="button secondary compact rewrite-icon-button" aria-haspopup="menu" aria-controls="editor-context-menu" aria-expanded="false" title="Text width" aria-label="Text width" data-l10n-label="page-width"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.25 3v10M13.75 3v10M4.75 8h6.5M6.5 6.25 4.75 8l1.75 1.75M9.5 6.25 11.25 8 9.5 9.75"/></svg></button>
             <button type="button" id="toggle-focus" class="button secondary compact rewrite-icon-button" aria-controls="workspace-header chapter-library editorial-inspector editor-modes format-toolbar line-numbers workspace-status" aria-pressed="false" title="Focus mode (F11)" aria-label="Focus mode" data-l10n-label="focus-mode"><svg class="tool-icon" viewBox=".7 .7 14.6 14.6" aria-hidden="true"><path class="focus-enter" d="M2.75 6V4.25a1.5 1.5 0 0 1 1.5-1.5H6m4 0h1.75a1.5 1.5 0 0 1 1.5 1.5V6m0 4v1.75a1.5 1.5 0 0 1-1.5 1.5H10m-4 0H4.25a1.5 1.5 0 0 1-1.5-1.5V10"/><path class="focus-leave" d="M6 2.75V4.5A1.5 1.5 0 0 1 4.5 6H2.75m10.5 0H11.5A1.5 1.5 0 0 1 10 4.5V2.75m0 10.5V11.5a1.5 1.5 0 0 1 1.5-1.5h1.75m-10.5 0H4.5A1.5 1.5 0 0 1 6 11.5v1.75"/></svg></button>
           </div>
@@ -124,6 +125,7 @@
               <div id="diagnostics-marks" class="diagnostics-marks" aria-hidden="true" hidden></div>
               <div id="spelling-marks" class="diagnostics-marks spelling-marks" aria-hidden="true" hidden></div>
               <div id="find-mark" class="find-mark" aria-hidden="true" hidden></div>
+              <div id="note-marks" class="note-marks" role="group" aria-label="Author’s notebook" data-l10n-label="notebook" hidden></div>
               <div id="rewrite-passage-preview" class="rewrite-passage-preview" aria-hidden="true" hidden>
                 <span id="rewrite-insertion-marker" class="rewrite-insertion-marker" hidden><span></span></span>
                 <div id="rewrite-selection-highlight" class="rewrite-selection-highlight" hidden></div>
@@ -213,12 +215,26 @@
                     <strong></strong><p></p>
                   </div>
                 </div>
+                <section id="note-context" class="note-context" aria-labelledby="note-context-title" hidden>
+                  <h3 id="note-context-title" data-l10n="note-context">Context of the request</h3>
+                  <ul id="note-context-list"></ul>
+                  <p class="note-context-once" data-l10n="note-context-once">For this request only</p>
+                  <p class="muted"><span data-l10n="note-context-to">Sent to</span> <span id="note-context-to"></span></p>
+                  <details>
+                    <summary data-l10n="note-context-details">What leaves, what stays</summary>
+                    <p data-l10n="note-context-leaves">Only the kind, the title and the text shown above leave. The place of the note, its excerpt from the book and your other notes stay.</p>
+                    <p data-l10n="note-context-history">An answer can repeat parts of a note, and the conversation keeps it. To go on without that history, start a new one.</p>
+                    <button id="note-context-new" type="button" class="text-button" data-l10n="rewrite-new">New conversation</button>
+                  </details>
+                </section>
+                <span id="note-chip" class="rewrite-scope-chip note-chip" hidden><button id="note-chip-count" type="button" aria-expanded="false" aria-controls="note-context"></button><button id="note-chip-clear" type="button" aria-label="Take the notes off this request" title="Take the notes off this request" data-l10n-label="notes-take-off" data-l10n-title="notes-take-off"><span aria-hidden="true">×</span></button></span>
                 <button id="assistant-attached-review" type="button" class="button secondary compact rewrite-scope-chip" hidden></button>
               </div>
               <details class="rewrite-prompt-actions" id="rewrite-actions">
                 <summary class="rewrite-icon-button" data-l10n-label="rewrite-actions" data-l10n-title="rewrite-actions" aria-label="Chat actions"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></summary>
                 <div class="rewrite-action-menu">
                   <button type="button" id="rewrite-reset" data-l10n="rewrite-new">New conversation</button>
+                  <button type="button" id="rewrite-note-action" data-l10n="note-join-choose">Attach a note…</button>
                   <button type="button" id="rewrite-passage-action" data-l10n="revise-passage">Revise passage…</button>
                   <button type="button" id="rewrite-insert-action" data-l10n="insert-here">Insert here…</button>
                   <button type="button" id="rewrite-review-action" data-l10n="editorial-review">Editorial review</button>
@@ -270,6 +286,26 @@
         </section>
         <section id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden><div id="review-result" class="empty-inspector">Run a review or open a saved workflow to see its findings and proposed edits.</div></section>
         <section id="panel-usage" role="tabpanel" aria-labelledby="tab-usage" hidden><div id="usage-result" class="empty-inspector">Preview a request or open a saved workflow to see usage.</div></section>
+      </div>
+    </aside>
+    <aside class="inspector notebook" id="notebook-panel" aria-labelledby="notebook-title" hidden>
+      <header class="inspector-head notebook-heading">
+        <h2 id="notebook-title" data-l10n="notebook">Author’s notebook</h2>
+        <button id="notebook-wide" class="assistant-icon" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="wide-enter" d="M9.25 2.75h4v4M13.25 2.75l-4.5 4.5M6.75 13.25h-4v-4M2.75 13.25l4.5-4.5"/><path class="wide-leave" d="M8.75 3.25v4h4M8.75 7.25l4.5-4.5M7.25 12.75v-4h-4M7.25 8.75l-4.5 4.5"/></svg></button>
+        <button id="notebook-close" class="assistant-icon" type="button" title="Close" aria-label="Close" data-l10n-title="close" data-l10n-label="close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 3.75l8.5 8.5M12.25 3.75l-8.5 8.5"/></svg></button>
+      </header>
+      <div class="notebook-tools">
+        <input id="notebook-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search the notes…" aria-label="Search the notes" data-l10n-placeholder="notebook-search" data-l10n-label="notebook-search">
+        <button id="notebook-add" class="button secondary compact" type="button" title="Add a note" aria-label="Add a note" data-l10n-title="note-add" data-l10n-label="note-add"><svg class="tool-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+      </div>
+      <div id="notebook-filters" class="notebook-filters" role="group" aria-label="Notes shown" data-l10n-label="notebook-filters"></div>
+      <div class="inspector-body notebook-body">
+        <p id="notebook-count" class="sr-only" role="status"></p>
+        <div id="notebook-failure" class="note-stray" role="alert" hidden><p id="notebook-failure-text"></p><button id="notebook-retry" class="button secondary compact" type="button" data-l10n="note-retry">Try again</button></div>
+        <ul id="notebook-list" class="notebook-list"></ul>
+        <p id="notebook-empty" class="muted" hidden></p>
+        <button id="notebook-archives" class="text-button" type="button" hidden></button>
+        <p id="notebook-unreadable" class="muted note-small" hidden></p>
       </div>
     </aside>
     <aside class="inspector" id="people-panel" aria-labelledby="people-title" hidden>
@@ -1142,6 +1178,38 @@
       <label><span data-l10n="destination">Destination</span> <input id="insert-link-url" type="text" required autofocus></label>
       <div class="dialog-actions"><button class="button secondary" value="cancel" data-l10n="cancel" formnovalidate>Cancel</button><button class="button primary" value="insert" data-l10n="insert">Insert</button></div>
     </form>
+  </dialog>
+  <dialog id="note-dialog" aria-labelledby="note-dialog-title">
+    <form novalidate>
+      <h2 id="note-dialog-title" data-l10n="note-add">Add a note</h2>
+      <p id="note-message" class="note-stray" hidden></p>
+      <blockquote id="note-quote" hidden></blockquote>
+      <textarea id="note-body" rows="7" spellcheck="true" aria-label="Note" data-l10n-label="note-body" placeholder="Write it down…" data-l10n-placeholder="note-body-placeholder" autofocus></textarea>
+      <div class="note-facts-row">
+        <select id="note-kind" aria-label="Kind" data-l10n-label="note-kind">
+          <option value="note" data-l10n="note-kind-note">Note</option><option value="idea" data-l10n="note-kind-idea">Idea</option><option value="intention" data-l10n="note-kind-intention">Intention</option><option value="instruction" data-l10n="note-kind-instruction">Instruction</option><option value="todo" data-l10n="note-kind-todo">To do</option>
+        </select>
+        <select id="note-scope" aria-label="About" data-l10n-label="note-scope"></select>
+      </div>
+      <details id="note-options">
+        <summary data-l10n="note-options">More options</summary>
+        <label><span data-l10n="note-title">Title (optional)</span> <input id="note-title-field" type="text" autocomplete="off" maxlength="200"></label>
+        <label class="note-check-field"><input id="note-reveal" type="checkbox"> <span data-l10n="note-reveal">Reveal to keep for later</span></label>
+        <label><span data-l10n="note-ai">AI</span> <select id="note-ai-field" aria-describedby="note-ai-help"></select></label>
+        <p id="note-ai-help" class="muted note-small" data-l10n="note-ai-help">On request: the assistant reads the note only when you attach it. Private: no model ever receives it.</p>
+      </details>
+      <p id="note-error" role="alert" hidden></p>
+      <div id="note-other" hidden><pre id="note-other-text"></pre></div>
+      <div class="dialog-actions"><button id="note-cancel" type="button" class="button secondary" data-l10n="cancel">Cancel</button><button id="note-save" class="button primary" title="Ctrl+Enter" data-l10n="note-save">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="note-picker" aria-labelledby="note-picker-title">
+    <h2 id="note-picker-title" data-l10n="note-picker">Attach notes to this request</h2>
+    <input id="note-picker-search" type="search" autocomplete="off" placeholder="Search the notes…" aria-label="Search the notes…" data-l10n-placeholder="notebook-search" data-l10n-label="notebook-search">
+    <ul id="note-picker-list"></ul>
+    <p id="note-picker-empty" class="muted" hidden></p>
+    <p id="note-picker-private" class="muted note-small" hidden></p>
+    <div class="dialog-actions"><button id="note-picker-close" type="button" class="button primary" data-l10n="done">Done</button></div>
   </dialog>
   <dialog id="confirmation" aria-labelledby="confirm-title">
     <form method="dialog">

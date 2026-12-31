@@ -18,10 +18,10 @@ mod updates;
 use narrative_core::{ByteRange, ContentHash};
 use narrative_editor::{
     AuthoringCommand, ChangeImpactRequest, ChapterBinding, Editor, EditorialReviewRequest,
-    EditorialTurn, ExtractionRequest, KnowledgeRequest, ManuscriptSettings, OpenAiPlan,
-    PassageTurn, Prepare, RangeBuffer, RewriteRef, RewriteSelection, RewriteTurn, SpecialistTurn,
-    StylistRequest, TrackSettings, TranslationRequest, Workspace, WorldbuildingRequest,
-    WorldbuildingSource, book_export::ExportOptions,
+    EditorialTurn, ExtractionRequest, KnowledgeRequest, ManuscriptSettings, NotebookRequest,
+    OpenAiPlan, PassageTurn, Prepare, RangeBuffer, RewriteRef, RewriteSelection, RewriteTurn,
+    SpecialistTurn, StylistRequest, TrackSettings, TranslationRequest, Workspace,
+    WorldbuildingRequest, WorldbuildingSource, book_export::ExportOptions,
 };
 use preferences::AiTask;
 use serde::{Deserialize, Serialize};
@@ -165,6 +165,9 @@ enum Request {
     },
     Chapter {
         document_id: Uuid,
+    },
+    Notebook {
+        command: NotebookRequest,
     },
     AddBook {
         title: String,
@@ -710,6 +713,12 @@ mod tests {
                 false,
             ),
             (Request::Chapter { document_id: id }, false),
+            (
+                Request::Notebook {
+                    command: NotebookRequest::List,
+                },
+                false,
+            ),
             (Request::Cancel { id }, false),
             (
                 Request::PreviewChapterSummaries {
@@ -968,6 +977,11 @@ async fn answer(
             value(editor.import_reviewed(pending.book, &pending.paths, &preview_sha256))
         }
         Request::Chapter { document_id } => chapter_value(editor.chapter(document_id)),
+        Request::Notebook { command } => {
+            tauri::async_runtime::spawn_blocking(move || value(editor.notebook(command)))
+                .await
+                .map_err(message)?
+        }
         Request::AddBook { title } => {
             let labels = preferences::active_labels(&app);
             value(editor.add_book(&title, labels.get("first-book-title")))
@@ -1712,6 +1726,25 @@ async fn export_wiki(
     Ok(true)
 }
 
+/// Writes the notebook where the author says. The page gives it with the names of its language.
+#[tauri::command]
+async fn export_notebook(app: tauri::AppHandle, text: String) -> UiResult<bool> {
+    let labels = preferences::active_labels(&app);
+    let Some(destination) = app
+        .dialog()
+        .file()
+        .set_title(labels.get("note-export-title"))
+        .set_file_name(labels.get("note-export-file"))
+        .add_filter("Markdown", &["md"])
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let path = destination.into_path().map_err(message)?;
+    preferences::write_file(&path, text.as_bytes())?;
+    Ok(true)
+}
+
 #[tauri::command]
 async fn export_model_trial(
     app: tauri::AppHandle,
@@ -1952,6 +1985,7 @@ fn main() {
             read_clipboard,
             export_book,
             export_wiki,
+            export_notebook,
             export_model_trial,
             local_key::local_key_status,
             local_key::local_key_save,

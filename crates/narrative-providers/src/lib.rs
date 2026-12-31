@@ -111,6 +111,9 @@ pub enum EvidenceRole {
     /// A chapter of the manuscript supplied whole. Manuscript evidence comes
     /// first and travels in its own message, so connections can cache it.
     Manuscript,
+    /// Working notes the author attached to this request. They establish nothing
+    /// about the story.
+    AuthorNotes,
     /// What to do and the format of the answer, when the system message is
     /// one that requests of several kinds share.
     Task,

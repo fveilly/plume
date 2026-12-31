@@ -114,7 +114,7 @@ class NodeStub {
   addEventListener(event, callback) { this.events[event] = callback; }
 }
 
-function assistantFixture({ billing = "local", progressOf, save, review, savedConversation, jump, run, interpret, comparison, summaries, councils, openImpact, openDecision, prepareEdit, stageInterpretedEdit, changes, regenerateProposal, copy, decideProposal, openProposal, takeVersion, chapterName, sceneChecks, notify = () => {}, proposalSelection = () => null } = {}) {
+function assistantFixture({ billing = "local", progressOf, save, review, savedConversation, jump, run, interpret, comparison, summaries, councils, openImpact, openDecision, prepareEdit, stageInterpretedEdit, changes, regenerateProposal, copy, decideProposal, openProposal, takeVersion, chapterName, sceneChecks, notify = () => {}, proposalSelection = () => null, notes } = {}) {
   const nodes = new Map();
   const $ = id => {
     if (!nodes.has(id)) nodes.set(id, new NodeStub());
@@ -126,7 +126,7 @@ function assistantFixture({ billing = "local", progressOf, save, review, savedCo
   const calls = [];
   const assistant = createAssistant({
     $, button: (text, click) => Object.assign(new NodeStub(text, "button"), { click }),
-    element: (tag, text) => new NodeStub(text, tag), context: () => active, notify, comparison, summaries, councils, openImpact, openDecision, prepareEdit, stageInterpretedEdit, chapterName, sceneChecks, progressOf,
+    element: (tag, text) => new NodeStub(text, tag), context: () => active, notify, comparison, summaries, councils, openImpact, openDecision, prepareEdit, stageInterpretedEdit, chapterName, sceneChecks, progressOf, notes,
     request: async (operation, args) => {
       calls.push(operation);
       if (operation === "list") return savedConversation ? [{ id: savedConversation.id, title: savedConversation.title }] : [];
@@ -917,6 +917,43 @@ test("plain text runs the action it reads unless the author asked to confirm it"
   await settle();
   assert.deepEqual(calls, ["new", "interpret", "dispatch", "append", "clear", "reserve_creation", "draft_creation", "dispatch", "append"]);
   assert.ok(nodesWithin($("assistant-messages")).some(node => node.textContent === "Un nouvel événement."));
+});
+
+test("attached notes go with the task alone, once it is known, and leave after it", async () => {
+  const note = { id: "p", sha256: "1" };
+  let attached = [note];
+  const sent = [], shown = [];
+  const notes = { references: () => attached, sent: taken => { if (taken) attached = attached.filter(item => !taken.includes(item)); },
+    stops: intent => { shown.push(intent); return attached.length > 0 && intent === "council"; }, render() {}, check() {} };
+  const { assistant, active, calls } = assistantFixture({ notes, run: async turn => {
+    sent.push([turn.kind, turn.notes]);
+    if (turn.kind !== "interpret") return { answer: "Reply", references: [], execution: {}, scope: {} };
+    return { action: { kind: "question", scope: "active" }, simulated: true };
+  } });
+  active.assisted = true;
+  // A task without notes does not start, and they stay.
+  assert.equal(assistant.route("/council"), true);
+  await settle();
+  assert.ok(!calls.includes("new"));
+  assert.equal(attached.length, 1);
+  assistant.route("Que devient le bouton ?");
+  await settle();
+  assert.deepEqual(sent, [["interpret", undefined], ["ask", [note]]]);
+  assert.deepEqual(attached, []);
+  assistant.route("/ask Et ensuite ?");
+  await settle();
+  assert.deepEqual(sent.at(-1), ["ask", undefined]);
+});
+
+test("a request that failed keeps its notes and reads them again", async () => {
+  const note = { id: "p", sha256: "1" };
+  let checks = 0, taken = 0;
+  const notes = { references: () => [note], sent: () => { taken += 1; }, stops: () => false, render() {}, check: () => { checks += 1; } };
+  const { assistant, active } = assistantFixture({ notes, run: async () => { throw new Error("changed"); } });
+  active.assisted = true;
+  assistant.route("/ask Que devient le bouton ?");
+  await settle();
+  assert.deepEqual([checks, taken], [1, 0]);
 });
 
 test("the chat shows the task under way, then only its result", async () => {

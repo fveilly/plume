@@ -9,6 +9,7 @@ use narrative_core::{ByteRange, ContentHash};
 use narrative_project::{
     Chapter, FrozenChapter, Project, RevisionBinding,
     authoring::{DraftDisposition, FormatVersion},
+    notebook::NoteRef,
 };
 use narrative_providers::{
     Attempt, EditorialRequest, EvidenceRole, Outcome, RequestEvidence, Route,
@@ -46,6 +47,9 @@ pub struct RewriteTurn {
     /// Lets the model consult the rest of the book with read-only tools.
     #[serde(default)]
     research: bool,
+    /// Notes of the author's notebook, for this request alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    notes: Vec<NoteRef>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -63,6 +67,9 @@ pub struct RewritePreview {
     model: String,
     input_units: usize,
     output_limit: usize,
+    /// The attached notes, as they are sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notes: Option<String>,
     /// The approved ceiling when the model may consult the book.
     #[serde(skip_serializing_if = "Option::is_none")]
     research: Option<ResearchPlan>,
@@ -819,13 +826,15 @@ fn prepare(
         role: EvidenceRole::Selection,
         text: json_text(&blocks)?,
     };
-    let mut evidence = vec![
+    let mut evidence = crate::author_notes::evidence(project, &turn.notes)?;
+    let notes = crate::author_notes::sent(&evidence);
+    evidence.extend([
         RequestEvidence {
             role: EvidenceRole::AuthorInstruction,
             text: instruction.to_owned(),
         },
         selection.clone(),
-    ];
+    ]);
     let mut words = words_of(&blocks);
     if let Some(reference) = &turn.previous {
         let run = load(project, reference)?;
@@ -882,6 +891,9 @@ fn prepare(
         }
     };
     if input_units > cap {
+        if let Some(error) = crate::author_notes::too_long(&turn.notes, input_units, cap) {
+            return Err(error);
+        }
         return Err(error(format!(
             "The rewrite needs {input_units} input units and this connection allows {cap}."
         )));
@@ -905,6 +917,7 @@ fn prepare(
             model,
             input_units,
             output_limit,
+            notes,
             research,
         },
         request,
@@ -1423,6 +1436,7 @@ mod tests {
             instruction: "Mettre en majuscules".into(),
             previous: None,
             research: false,
+            notes: Vec::new(),
         };
         let first = proposal(&editor, &turn).await;
         assert_eq!(first.changes.len(), 2);
@@ -1505,6 +1519,7 @@ mod tests {
             instruction: "Déplacer les deux paragraphes".into(),
             previous: None,
             research: false,
+            notes: Vec::new(),
         };
         let proposed = proposal(&editor, &turn).await;
         assert_eq!(proposed.changes.len(), 1);

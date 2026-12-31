@@ -6,6 +6,7 @@ import { dayLabel, historyDays, historyTime, replyTime } from "./history-days.mj
 import { fillWorkLine, researchProgress, researchSummary, tokensOf, watchRun, workMeter } from "./research-activity.mjs";
 import { knowledgeValueLabel } from "./knowledge.mjs";
 import { evidenceMatches } from "./stylist.mjs";
+import { noNotes } from "./note-attachments.mjs";
 import { opinionCard } from "./opinion-card.mjs";
 import { proposalCard, shownWhole } from "./proposal-card.mjs";
 import { editorialDate, inlineEditorialReport } from "./editorial-review.mjs";
@@ -294,7 +295,7 @@ const questionCategories = [
 export function createAssistant({
   $, button, element, context, request, editorial, preview, run, stop, approve, save, summaries, councils,
   prompt, retry, enter, clear, confirm, openReviewOptions, resetEdit, clearPassage, openProposal, regenerateProposal, decideProposal, proposalSelection, copy, jump, openImpact, openDecision, prepareEdit, stageInterpretedEdit, applyCreation, notify, chapterName = () => null,
-  comparison, openCommit, resetCommit, sceneChecks, progressOf = async () => null,
+  comparison, openCommit, resetCommit, sceneChecks, notes = noNotes, progressOf = async () => null,
 }) {
   const messages = $("assistant-messages");
   const scroll = messages.closest(".assistant-scroll");
@@ -588,18 +589,28 @@ export function createAssistant({
     if (project === ticket.project && conversation?.id === row.id) { conversation = row; render(); }
   }
 
+  const attachTo = turn => {
+    const attached = notes.references();
+    if (attached.length) turn.notes = attached;
+  };
+
   async function dispatch(turn, ticket) {
+    // What finds out the intent never gets the notes: they wait for the task itself.
+    if (["ask", "evaluate", "opinion", "draft_creation", "discuss"].includes(turn.kind)) attachTo(turn);
     const plan = await preview(turn, ticket.project);
     if (pending !== ticket || context().projectId !== ticket.project) return null;
-    if (plan.cached) return plan.cached;
+    if (plan.cached) { notes.sent(turn.notes); return plan.cached; }
     if (["metered_api", "subscription_allowance"].includes(plan.route.billing_mode) && !await approve(plan)) return null;
     if (pending !== ticket || context().projectId !== ticket.project) return null;
     const active = { id: plan.run_id, project: ticket.project, text: ticket.text };
     activeRun = active;
     update();
     const unwatch = follow(active);
-    try { return await run(turn, plan, ticket.project); }
-    finally { unwatch(); }
+    try {
+      const result = await run(turn, plan, ticket.project);
+      if (result) notes.sent(turn.notes);
+      return result;
+    } finally { unwatch(); }
   }
 
   /** Follows what a run uses and looks up, until the returned function ends it. */
@@ -803,7 +814,7 @@ export function createAssistant({
 
   async function execute(text, intent, attachment, suggested) {
     let followThrough;
-    if (pending || context().editingBusy) return;
+    if (pending || context().editingBusy || notes.stops(intent)) return;
     const projectId = projectReady();
     const origin = suggested?.origin;
     const before = origin ?? { ...context() };
@@ -951,6 +962,8 @@ export function createAssistant({
     } catch (error) {
       if (pending === ticket) {
         lastError = error?.message ?? String(error);
+        // A note may be the reason: the author sees it as it is now before trying again.
+        notes.check();
         // Retry through the prompt so any new scope is visible before a new dispatch.
         failed = text;
         unread = !context().assisted;
@@ -977,6 +990,7 @@ export function createAssistant({
   function route(text, passage) {
     const command = assistantCommand(text);
     const active = context();
+    if (notes.stops(command?.intent)) return true;
     if (command?.intent === "commit") {
       if (!active.gitAvailable) {
         notify(t("assistant-command-unavailable"));

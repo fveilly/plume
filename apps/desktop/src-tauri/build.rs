@@ -27,6 +27,7 @@ fn main() {
             "read_clipboard",
             "export_book",
             "export_wiki",
+            "export_notebook",
             "export_model_trial",
             "local_key_status",
             "local_key_save",

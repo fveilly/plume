@@ -53,7 +53,7 @@ const BY_CONTENT: [&str; 4] = [
 ];
 const RULES: [&str; 2] = ["BOOK.md", "STYLE.md"];
 /// How many kinds of records are counted before and after an import.
-const COUNTS: usize = 9;
+const COUNTS: usize = 10;
 /// What a project holds at its root.
 const KNOWN: [&str; 7] = [
     "manuscript",
@@ -626,6 +626,7 @@ impl Project {
         let mut story: Vec<Uuid> = self.story_books().iter().map(|book| book.id).collect();
         // The new book of each manuscript, with the source and the folder it comes from.
         let mut copies = Vec::new();
+        let mut own_places = Vec::new();
         for source in &sources[1..] {
             let own = source.project.books();
             let mut places = HashMap::new();
@@ -644,6 +645,7 @@ impl Project {
             }
             let order = source.project.story_books();
             story.extend(order.iter().map(|book| places[&Some(book.id)]));
+            own_places.push(places);
         }
         let config = self.config_with(&books, &story)?;
         let root = self.path(STAGING)?.join("new");
@@ -677,10 +679,11 @@ impl Project {
         staged.absorb_analyses(sources, &names, &relabel)?;
         staged.absorb_images(sources, &relabel)?;
         staged.absorb_passage_locks(sources)?;
-        for source in &sources[1..] {
+        for (source, places) in sources[1..].iter().zip(&own_places) {
             for directory in &BY_CONTENT[1..] {
                 staged.copy_records(&source.project, directory)?;
             }
+            staged.absorb_notes(&source.project, places)?;
         }
         for name in RULES {
             self.adopt_rules(&staged, &sources[1..], name)?;
@@ -902,6 +905,7 @@ impl Project {
             self.decision_entries()?.len(),
             self.catalog_candidates()?.len(),
             self.knowledge_reviews()?.len(),
+            self.note_count()?,
             facts.map_or(0, |saved| saved.records.assertions.len()),
             self.catalog_entities(None)?.len(),
         ])
