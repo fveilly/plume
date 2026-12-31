@@ -81,11 +81,11 @@ When Git is installed and the manuscript belongs to a repository, the status bar
 
 The notebook keeps what you want to remember about the book: an idea, an intention, a doubt, something to do. It works with the AI off, and its notes are never part of the text, the statistics or the exported book.
 
-Press **Ctrl+Alt+N** in any view, write, and press **Ctrl+Enter** to save. **Escape** cancels. With text selected in the manuscript, the note is about that passage. Otherwise it is free, and **About** can tie it to the scene, the chapter or the book. A passage stays within one scene. For a longer selection, the note is about the chapter. The right-click menu of the manuscript offers **Add a note** too.
+Press **Ctrl+Alt+N** in any view, write, and press **Ctrl+Enter** to save. **Escape** cancels. With text selected in the manuscript, the note is about that passage. Without a selection, it is about the sentence where your cursor is. **About** can make it free, or tie it to the scene, the chapter or the book. A note written from another screen is free. A passage stays within one scene. For a longer selection, the note is about the chapter. The right-click menu of the manuscript and the **+** of the notebook do the same.
 
 **Notebook**, above the text, opens the notes beside it. Search them without minding accents, or show those of **This chapter** or those **To do**. Click a note to read it whole. Its pencil edits it, and its **…** menu marks it as done, archives it or deletes it for good. **Archives**, at the end of the list, brings an archived note back. The arrows at the top of the panel give it more room.
 
-A small mark stands beside the lines that have a note. Click it to open the note, and click again for the next note of the same line. **Go to the passage** does the reverse.
+A small mark stands beside the lines that have a note. Point at it to read the note, with a pencil to edit it and a bin to delete it. Click it to open the note in the notebook, and click again for the next note of the same line. **Go to the passage** does the reverse. Notes that are free, or about a whole scene, chapter or book, have no mark.
 
 A note follows its passage when you edit the text, rename the chapter or move it. When the passage was rewritten, or when the same words stand in several places, Plume does not guess: the note goes under **To do**, shows the possible places, and waits for you. Go to the right place, then choose **Attach to the selection**, or turn it into a free note.
 

@@ -2551,6 +2551,7 @@ note-scope-free = Libre
 note-scope-book = Livre
 note-scope-passage = Passage
 note-scope-selection = Passage sélectionné
+note-scope-cursor = Phrase du curseur
 note-chapter-removed = Chapitre supprimé
 note-book-removed = Tome supprimé
 note-options = Plus d’options

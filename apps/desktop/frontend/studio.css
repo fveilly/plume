@@ -976,6 +976,12 @@ code, kbd, samp { font-family: var(--mono); }
 .editor-panes:has(> .scene-rail:not([hidden])):has(#note-marks:not([hidden])) > .paper { --side-least: 48px; }
 .note-marks button.is-many path { fill: color-mix(in srgb, currentColor 35%, transparent); }
 .note-marks button:is(:hover, [aria-current]) path { fill: currentColor; }
+.note-card { position: absolute; z-index: 4; width: min(360px, calc(100% - 16px)); overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #15181126; cursor: pointer; }
+.note-card[hidden] { display: none; }
+.note-card article { padding: 6px 8px 11px 12px; }
+.note-card article + article { border-top: 1px solid var(--line); }
+.note-card article > strong { display: block; margin-top: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.note-card .note-text { margin: 4px 4px 0 0; font-size: 13.5px; line-height: 1.5; }
 .workspace.notebook-wide { grid-template-columns: var(--chapter-column) minmax(0, 1fr); }
 .workspace.notebook-wide:has(> .library[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .workspace.notebook-wide > .writing { display: none; }

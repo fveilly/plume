@@ -43,7 +43,7 @@ import { createMainMenu } from "./main-menu.mjs";
 import { createPageWidth, pageWidths } from "./page-width.mjs";
 import { keepEnd } from "./reading-position.mjs";
 import { createNoteAttachments } from "./note-attachments.mjs";
-import { createNotebook } from "./notebook.mjs";
+import { createNotebook, sentenceAt, trimmedRange } from "./notebook.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
@@ -2010,12 +2010,18 @@ const notebook = createNotebook({
     showEditorMode("assisted", false);
     return true;
   },
-  /** The words selected in the text. For a new note, only while the author is in the text. */
-  passage(isNew = false) {
+  /** The words selected in the text. A new note written from the text, or from the panel, can also be
+      about the sentence of the cursor, once the author has placed it. */
+  passage(from = null) {
     if (state.view !== "manuscript" || !state.chapter || state.editorMode === "preview" || rewrite.reviewing()
-      || isNew && document.activeElement !== manuscript) return null;
-    const chosen = selectedPassage();
-    return chosen && { buffer: rangeBuffer(), range: chosen.range, text: chosen.text };
+      || from === "text" && document.activeElement !== manuscript) return null;
+    const { value, selectionStart, selectionEnd } = manuscript;
+    const isCursor = !selectedPassage();
+    const words = !isCursor ? trimmedRange(value, { start: selectionStart, end: selectionEnd })
+      : from && state.cursorPlaced && sentenceAt(value, selectionStart);
+    if (!words) return null;
+    const { start, end } = words;
+    return { buffer: rangeBuffer(), range: { start: pageStart() + start, end: pageStart() + end }, text: value.slice(start, end), isCursor };
   },
   renderMarkdown: text => request("preview_markdown", { chapter: null, text }),
   menu: trigger => contextMenu.openFrom(trigger),
@@ -2041,7 +2047,8 @@ const notebook = createNotebook({
   },
 });
 $("toggle-notebook").addEventListener("click", () => void toggleNotebook());
-/** Writes a note from any view. Without a place given, the words selected in the text are its passage. */
+/** Writes a note from any view. Without a place given, it is about the words selected in the text or
+    the sentence of the cursor. */
 function addNote(scope) {
   if (!state.project) { notify(t("notebook-needs-project")); return; }
   return notebook.add(scope);

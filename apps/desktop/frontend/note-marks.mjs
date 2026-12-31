@@ -18,14 +18,85 @@ export const nextNote = (ids, open) => ids[(ids.indexOf(open) + 1) % ids.length]
 const size = 14;
 
 /** The marks beside the passages that have a note, and the light on the passage of the open one.
-    Nothing is written in the text. */
-export function createNoteMarks({ editor, layer, label, pick }) {
+    Pointing at a mark shows its notes and their passage. Nothing is written in the text. */
+export function createNoteMarks({ editor, layer, card, label, pick, preview }) {
   let spans = [], lit = null, enabled = false, measured = null, frame, timer;
+  let shown = null, pointed = null, waiting;
+
+  function close() {
+    clearTimeout(waiting);
+    if (!shown) return;
+    shown = pointed = null;
+    card.hidden = true;
+    card.replaceChildren();
+    schedule();
+  }
+  const leave = () => { clearTimeout(waiting); waiting = setTimeout(close, 220); };
+
+  function open(button) {
+    clearTimeout(waiting);
+    if (shown === button || !button.isConnected) return;
+    const notes = button.dataset.notes.split(" ");
+    const parts = notes.map(id => preview(id, close)).filter(Boolean);
+    if (!parts.length) { close(); return; }
+    shown = button;
+    pointed = notes.includes(lit) ? lit : notes[0];
+    card.replaceChildren(...parts);
+    card.hidden = false;
+    card.scrollTop = 0;
+    place();
+    schedule();
+  }
+  /** Under the line of the mark, or above it when there is more room. */
+  function place() {
+    const frame = card.offsetParent.getBoundingClientRect(), mark = shown.getBoundingClientRect();
+    const above = mark.top - frame.top - 16, below = frame.bottom - mark.bottom - 16;
+    const isUnder = below >= Math.min(card.scrollHeight, 220) || below >= above;
+    card.style.maxHeight = `${Math.max(80, Math.min(320, isUnder ? below : above))}px`;
+    card.style.left = `${Math.max(8, Math.min(mark.left - frame.left, frame.width - card.offsetWidth - 8))}px`;
+    // The text can still grow when its Markdown is drawn. The side near the mark does not move.
+    card.style.top = isUnder ? `${mark.bottom - frame.top + 8}px` : "auto";
+    card.style.bottom = isUnder ? "auto" : `${frame.bottom - mark.top + 8}px`;
+  }
+
+  layer.addEventListener("pointerover", event => {
+    const button = event.target.closest("button");
+    if (!button || event.pointerType === "touch") return;
+    clearTimeout(waiting);
+    waiting = setTimeout(() => open(button), shown ? 0 : 120);
+  });
+  layer.addEventListener("focusin", event => { if (event.target.matches(":focus-visible")) open(event.target); });
+  card.addEventListener("pointerover", event => {
+    clearTimeout(waiting);
+    const id = event.target.closest("[data-note-id]")?.dataset.noteId;
+    if (id && id !== pointed) { pointed = id; schedule(); }
+  });
+  // The words selected in the text stay selected when a button of the card is pressed.
+  card.addEventListener("mousedown", event => { if (event.target.closest("button")) event.preventDefault(); });
+  card.addEventListener("click", event => {
+    const id = event.target.closest("[data-note-id]")?.dataset.noteId;
+    if (!id || event.target.closest("a, button") || !getSelection().isCollapsed) return;
+    close();
+    pick(id);
+  });
+  for (const part of [layer, card]) {
+    part.addEventListener("pointerout", event => { if (!card.contains(event.relatedTarget) && !event.relatedTarget?.closest?.("#note-marks button")) leave(); });
+    part.addEventListener("focusout", event => {
+      if (!layer.contains(event.relatedTarget) && !card.contains(event.relatedTarget) && !card.matches(":hover")) leave();
+    });
+    part.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !shown) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (card.contains(event.target)) shown.focus({ preventScroll: true });
+      close();
+    });
+  }
 
   function measure() {
-    const key = JSON.stringify([layoutOf(editor), spans, lit]);
+    const key = JSON.stringify([layoutOf(editor), spans, pointed ?? lit]);
     if (measured?.key === key && measured.text === editor.value) return measured;
-    const light = spans.find(({ id }) => id === lit);
+    const light = spans.find(({ id }) => id === (pointed ?? lit));
     return measured = measureEditor(editor, (lineAt, _height, selectionRects) => ({
       key, text: editor.value,
       lines: marksByLine(spans.map(({ id, start, end }) => ({ id, ...lineAt(start, end) }))),
@@ -36,7 +107,7 @@ export function createNoteMarks({ editor, layer, label, pick }) {
   function draw() {
     frame = undefined;
     layer.hidden = !enabled || !spans.length || !editor.clientHeight;
-    if (layer.hidden) { layer.replaceChildren(); return; }
+    if (layer.hidden) { layer.replaceChildren(); close(); return; }
     const { lines, light } = measure();
     const box = editor.getBoundingClientRect();
     const parent = layer.parentElement.getBoundingClientRect();
@@ -47,24 +118,23 @@ export function createNoteMarks({ editor, layer, label, pick }) {
     const start = Math.max(0, parseFloat(getComputedStyle(editor).paddingInlineStart) - size - 5);
     // A button that stays keeps the focus of the keyboard.
     const buttons = new Map([...layer.querySelectorAll("button")].map(button => [button.dataset.notes, button]));
-    const shown = lines.filter(seen).map(({ top, height, ids }) => {
+    const drawn = lines.filter(seen).map(({ top, height, ids }) => {
       const notes = ids.join(" ");
       const button = buttons.get(notes) ?? document.createElement("button");
       if (!button.dataset.notes) {
         button.type = "button";
         button.dataset.notes = notes;
         button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.75h8a1.75 1.75 0 0 1 1.75 1.75v5A1.75 1.75 0 0 1 12 11.25H7.75l-3 2.5v-2.5H4A1.75 1.75 0 0 1 2.25 9.5v-5A1.75 1.75 0 0 1 4 2.75Z"/></svg>';
-        button.addEventListener("click", () => pick(nextNote(ids, lit)));
+        button.addEventListener("click", () => { close(); pick(nextNote(ids, lit)); });
       }
       const words = label(ids);
-      button.title = words;
       button.setAttribute("aria-label", words);
       button.toggleAttribute("aria-current", ids.includes(lit));
       button.classList.toggle("is-many", ids.length > 1);
       Object.assign(button.style, { left: `${start}px`, top: `${top - scrollTop + (height - size) / 2}px` });
       return button;
     });
-    for (const [notes, button] of buttons) if (!shown.some(kept => kept.dataset.notes === notes)) button.remove();
+    for (const [notes, button] of buttons) if (!drawn.some(kept => kept.dataset.notes === notes)) button.remove();
     for (const row of layer.querySelectorAll("span")) row.remove();
     const rows = light.filter(seen).map(rect => {
       const row = document.createElement("span");
@@ -73,11 +143,13 @@ export function createNoteMarks({ editor, layer, label, pick }) {
       return row;
     });
     layer.prepend(...rows);
-    shown.forEach((button, index) => { if (layer.children[rows.length + index] !== button) layer.append(button); });
+    drawn.forEach((button, index) => { if (layer.children[rows.length + index] !== button) layer.append(button); });
+    if (shown && !shown.isConnected) close();
   }
   const schedule = () => { if (enabled && spans.length || !layer.hidden) frame ??= requestAnimationFrame(draw); };
 
-  editor.addEventListener("scroll", schedule);
+  editor.addEventListener("scroll", () => { close(); schedule(); });
+  editor.addEventListener("input", close);
   watchSize(editor, schedule);
   return {
     /** The passages with a note, in the text of the editor. While the author types, the marks wait. */
@@ -86,6 +158,6 @@ export function createNoteMarks({ editor, layer, label, pick }) {
       timer = setTimeout(() => { spans = next; schedule(); }, wait);
     },
     light(id) { lit = id; schedule(); },
-    setEnabled(value) { enabled = value; if (value) schedule(); else layer.hidden = true; },
+    setEnabled(value) { enabled = value; if (value) schedule(); else { layer.hidden = true; close(); } },
   };
 }

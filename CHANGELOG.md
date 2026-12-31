@@ -3,7 +3,7 @@
 ## Unreleased
 
 - An author's notebook, for ideas, doubts and promises to keep. **Ctrl+Alt+N** writes a note from anywhere, with the AI on or off. Notes stay on your computer, apart from the text of the book and from every export of it
-- A note can be about a passage. A small mark beside the text shows it, and the note follows its passage when you edit the chapter. When Plume is not sure, it shows the possible places and you choose
+- A note can be about a passage: the words you select, or the sentence of the cursor. Point at the small mark beside the text to read it, edit it or delete it. The note follows its passage when you edit the chapter. When Plume is not sure, it shows the possible places and you choose
 - Attach notes to one request to the assistant: a question, a rewrite or a review. The prompt shows what leaves and to whom, and the next request starts without them. A note marked private never leaves
 
 ## 0.2.2

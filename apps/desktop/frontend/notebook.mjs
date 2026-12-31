@@ -24,6 +24,34 @@ export function noteWords({ title, body }) {
 
 export const noteDocument = ({ scope }) => scope.document_id ?? scope.anchor?.saved.document_id ?? null;
 
+/** A range without the empty space around its words, so that its mark stands on their first line. */
+export function trimmedRange(text, { start, end }) {
+  const words = text.slice(start, end);
+  return words.trim() ? { start: start + words.search(/\S/u), end: start + words.trimEnd().length } : { start, end };
+}
+
+/** The sentence the cursor is in. On an empty line, the end of the text before it, else what comes
+    after it. A sentence is short enough to be found again when the text around it is edited. */
+export function sentenceAt(text, cursor) {
+  const says = /[\p{L}\p{N}]/u;
+  let start = text.lastIndexOf("\n", cursor - 1) + 1, at = cursor - start;
+  const lineFrom = from => text.slice(from).split("\n", 1)[0];
+  if (!says.test(lineFrom(start))) {
+    const before = text.slice(0, start).split("\n"), after = text.slice(start).split("\n");
+    const last = before.findLastIndex(line => says.test(line)), next = after.findIndex(line => says.test(line));
+    if (last >= 0) { start = before.slice(0, last).join("\n").length + (last && 1); at = before[last].length; }
+    else if (next >= 0) { start += after.slice(0, next).join("\n").length + (next && 1); at = 0; }
+    else return null;
+  }
+  let found = null;
+  for (const { index, segment } of new Intl.Segmenter(undefined, { granularity: "sentence" }).segment(lineFrom(start))) {
+    if (found && index > at) break;
+    if (says.test(segment)) found = { index, segment };
+  }
+  const first = start + found.index + found.segment.search(/\S/u);
+  return { start: first, end: first + found.segment.trim().length };
+}
+
 /** Whether the author has to say again what the note is about. */
 export const isStray = ({ place }) => ["candidates", "missing", "removed"].includes(place.state);
 
@@ -73,6 +101,7 @@ const icons = {
   todo: "M4.25 2.75h7.5a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5v-7.5a1.5 1.5 0 0 1 1.5-1.5Z",
   done: "M4.25 2.75h7.5a1.5 1.5 0 0 1 1.5 1.5v7.5a1.5 1.5 0 0 1-1.5 1.5h-7.5a1.5 1.5 0 0 1-1.5-1.5v-7.5a1.5 1.5 0 0 1 1.5-1.5ZM5.25 8.1l2 2 3.5-4",
   more: "M3.5 8h.01M8 8h.01M12.5 8h.01",
+  delete: "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5",
   edit: "M10.9 2.9a1.55 1.55 0 0 1 2.2 2.2L5.6 12.6l-2.9.7.7-2.9 7.5-7.5Z",
 };
 
@@ -300,9 +329,10 @@ export function createNotebook({
   function drawMarks(wait) {
     const { document, text } = context();
     const usable = live && live.document === document;
+    const page = $("manuscript").value;
     const inUse = new Set(notes.filter(note => note.state !== "archived").map(({ id }) => id));
     marks.show(usable ? shownSpans(live.places, live.text, text).filter(({ id }) => inUse.has(id))
-      .map(({ id, start, end }) => ({ id, ...onPage({ start, end }) })).filter(({ start, end }) => start < end) : [], wait);
+      .map(({ id, start, end }) => ({ id, ...trimmedRange(page, onPage({ start, end })) })).filter(({ start, end }) => start < end) : [], wait);
   }
 
   /** Looks up the passages in the text as it is typed. Nothing is saved for it. */
@@ -406,8 +436,25 @@ export function createNotebook({
     shown?.scrollIntoView({ block: "nearest" });
     shown?.querySelector("[data-part=title]").focus({ preventScroll: true });
   }
+  /** A note as its mark shows it. `leave` puts the card away before the note is changed. */
+  function preview(id, leave) {
+    const note = byId(id);
+    if (!note) return null;
+    const { title, rest } = noteWords(note);
+    const item = element("article");
+    item.dataset.noteId = id;
+    const head = element("div", undefined, "note-head");
+    head.append(icon(note.kind), element("span", facts(note), "note-facts"),
+      tool("edit", t("note-edit"), () => { leave(); edit(id); }),
+      tool("delete", t("note-delete"), () => { leave(); void remove(id); }));
+    item.append(head);
+    // A long first line is a name cut short: the whole text already begins with it.
+    if (note.title || rest !== note.body.trim()) item.append(element("strong", title));
+    if (rest) item.append(openedText(note, rest));
+    return item;
+  }
   const marks = createNoteMarks({
-    editor: $("manuscript"), layer: $("note-marks"), pick: openNote,
+    editor: $("manuscript"), layer: $("note-marks"), card: $("note-card"), pick: openNote, preview,
     label: ids => ids.length > 1 ? t("note-marks", { count: ids.length, title: noteWords(byId(ids[0])).title })
       : t("note-mark", { title: byId(ids[0]) ? noteWords(byId(ids[0])).title : "" }),
   });
@@ -460,6 +507,7 @@ export function createNotebook({
 
   async function remove(id) {
     const note = byId(id);
+    const isFromPanel = panel.contains(globalThis.document.activeElement);
     const content = element("div");
     content.append(element("p", noteWords(note).title), element("p", t("note-delete-help")));
     if (!await confirm(t("note-delete-title"), content, t("note-delete-confirm"))) return;
@@ -468,7 +516,8 @@ export function createNotebook({
       if (outcome === "changed") hint(t("note-changed-elsewhere"));
     } catch (error) { notify(error); }
     await reload();
-    (list.querySelector("[data-part=title]") ?? search).focus({ preventScroll: true });
+    if (isFromPanel) (list.querySelector("[data-part=title]") ?? search).focus({ preventScroll: true });
+    else $("manuscript").focus({ preventScroll: true });
   }
 
   function commands(id) {
@@ -545,7 +594,7 @@ export function createNotebook({
     if (note && !["on_request", "private"].includes(note.ai)) fields.ai.append(new Option(t("note-ai-unknown"), note.ai));
     fields.ai.value = note?.ai ?? "on_request";
     const current = note ? scopeValue(note.scope) : chosen ? "passage" : scopeValue(scope);
-    const choices = scopeChoices(chosen ? ["passage", t("note-scope-selection")] : null);
+    const choices = scopeChoices(chosen ? ["passage", t(chosen.isCursor ? "note-scope-cursor" : "note-scope-selection")] : null);
     if (note && !choices.some(([value]) => value === current)) choices.unshift(["keep", note.scope.kind === "passage" ? `${t("note-scope-passage")} · ${scopeName(note)}` : scopeName(note)]);
     fields.scope.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
     fields.scope.value = choices.some(([value]) => value === current) ? current : choices[0][0];
@@ -567,11 +616,12 @@ export function createNotebook({
   }
   fields.scope.addEventListener("change", showQuote);
 
-  /** Writes down a thought. A selection made just now is its passage, and never an older one. */
-  async function add(scope) {
+  /** Writes down a thought. It is about the words selected in the text, or else the sentence of the
+      cursor. The button of the panel takes them too, though the author has just left the text. */
+  async function add(scope, isFromPanel = false) {
     const { project, document } = context();
     if (!project || dialog.open) return;
-    const chosen = scope ? null : passage(true);
+    const chosen = scope ? null : passage(isFromPanel ? "panel" : "text");
     if (!chosen) { openForm({ scope }); return; }
     try {
       const { outcome } = await ask("passage", { buffer: chosen.buffer, selection_utf16: chosen.range });
@@ -663,7 +713,7 @@ export function createNotebook({
   // The panel --------------------------------------------------------------------------------------
 
   search.addEventListener("input", () => { query = search.value; draw(); });
-  $("notebook-add").addEventListener("click", () => void add({ kind: "free" }));
+  $("notebook-add").addEventListener("click", () => void add(undefined, true));
   $("notebook-close").addEventListener("click", () => openPanel(false));
   $("notebook-wide").addEventListener("click", () => { wide = !wide; openPanel(true); });
   $("notebook-retry").addEventListener("click", () => void reload());

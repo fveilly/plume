@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { folded, listNotes, noteDocument, noteDraft, noteWords, notebookMarkdown, shownSpans } from "../frontend/notebook.mjs";
+import { folded, listNotes, noteDocument, noteDraft, noteWords, notebookMarkdown, sentenceAt, shownSpans, trimmedRange } from "../frontend/notebook.mjs";
 import { marksByLine, nextNote } from "../frontend/note-marks.mjs";
 
 let made = 0;
@@ -65,6 +65,27 @@ test("the passages follow what is typed until the program looks them up again", 
   assert.deepEqual(shownSpans(places, "abc def. fin", "abc def. fin"), [{ id: "one", start: 4, end: 8 }]);
   assert.deepEqual(shownSpans(places, "abc def. fin", "🗝️ abc def. fin"), [{ id: "one", start: 8, end: 12 }]);
   assert.deepEqual(shownSpans(places, "abc def. fin", "abc  fin"), []);
+});
+
+test("a note without a selection is about the sentence of the cursor", () => {
+  const text = "La clé brille. 🗝️ Le bouton roule ! Il pleut.\n\n***\n\n— Qui est là ?\n";
+  const at = cursor => { const found = sentenceAt(text, cursor); return found && text.slice(found.start, found.end); };
+  assert.equal(at(0), "La clé brille.");
+  assert.match(at(text.indexOf("bouton")), /Le bouton roule !$/u);
+  assert.equal(at(text.indexOf("\n")), "Il pleut.");
+  assert.equal(at(text.indexOf("***") + 1), "Il pleut.");
+  assert.equal(at(text.indexOf("Qui")), "— Qui est là ?");
+  assert.equal(at(text.length), "— Qui est là ?");
+  assert.deepEqual(sentenceAt("\n\nUn.", 0), { start: 2, end: 5 });
+  assert.deepEqual(sentenceAt("Un.", 0), { start: 0, end: 3 });
+  assert.deepEqual(["", "\n ***\n"].map(empty => sentenceAt(empty, 0)), [null, null]);
+});
+
+test("a selection begins at its first word, not at the end of the line before", () => {
+  const text = "Un.\n\nDeux mots.\n\nTrois.";
+  assert.deepEqual(trimmedRange(text, { start: 3, end: 16 }), { start: 5, end: 15 });
+  assert.deepEqual(trimmedRange(text, { start: 5, end: 9 }), { start: 5, end: 9 });
+  assert.deepEqual(trimmedRange(text, { start: 3, end: 5 }), { start: 3, end: 5 });
 });
 
 test("the notes on one line share one mark, which goes through them", () => {
