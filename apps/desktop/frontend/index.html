@@ -1276,34 +1276,22 @@
       <div class="dialog-actions"><button class="button secondary" value="cancel" data-l10n="cancel" formnovalidate>Cancel</button><button class="button primary" value="insert" data-l10n="insert">Insert</button></div>
     </form>
   </dialog>
-  <dialog id="note-dialog" aria-labelledby="note-dialog-title">
+  <dialog id="note-dialog" aria-label="New idea">
     <form novalidate>
-      <header class="note-dialog-head">
-        <h2 id="note-dialog-title" data-l10n="note-new">New idea</h2>
-        <button id="note-close" class="assistant-icon" type="button" title="Close" aria-label="Close" data-l10n-title="close" data-l10n-label="close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 3.75l8.5 8.5M12.25 3.75l-8.5 8.5"/></svg></button>
-      </header>
-      <p id="note-message" class="note-stray" hidden></p>
+      <p id="note-message" class="muted note-small" hidden></p>
       <blockquote id="note-quote" hidden></blockquote>
-      <textarea id="note-body" rows="6" spellcheck="true" aria-label="Note" data-l10n-label="note-body" placeholder="Write it down…" data-l10n-placeholder="note-body-placeholder" autofocus></textarea>
-      <details id="note-options">
-        <summary><span data-l10n="note-destination">Goes in</span> <span id="note-where"></span></summary>
-        <div class="note-facts-row">
-          <select id="note-kind" aria-label="Kind" data-l10n-label="note-kind">
-            <option value="note" data-l10n="note-kind-note">Note</option><option value="idea" data-l10n="note-kind-idea">Idea</option><option value="intention" data-l10n="note-kind-intention">Intention</option><option value="instruction" data-l10n="note-kind-instruction">Instruction</option><option value="todo" data-l10n="note-kind-todo">To do</option>
-          </select>
-          <select id="note-scope" aria-label="About" data-l10n-label="note-scope"></select>
-        </div>
-        <label><span data-l10n="note-title">Title (optional)</span> <input id="note-title-field" type="text" autocomplete="off" maxlength="200"></label>
-        <label class="note-check-field"><input id="note-reveal" type="checkbox"> <span data-l10n="note-reveal">Reveal to keep for later</span></label>
-        <label><span data-l10n="note-ai">AI</span> <select id="note-ai-field" aria-describedby="note-ai-help"></select></label>
-        <p id="note-ai-help" class="muted note-small" data-l10n="note-ai-help">On request: the assistant reads the note only when you attach it. Private: no model ever receives it.</p>
-      </details>
+      <strong id="note-name" hidden></strong>
+      <textarea id="note-body" rows="3" spellcheck="true" aria-label="Note" data-l10n-label="note-body" placeholder="Write it down…" data-l10n-placeholder="note-body-placeholder" autofocus></textarea>
       <p id="note-error" role="alert" hidden></p>
-      <div id="note-other" hidden><pre id="note-other-text"></pre></div>
-      <div id="note-actions" class="dialog-actions"><button id="note-develop" type="button" class="button secondary" data-l10n="note-develop">Develop</button><button id="note-save" class="button primary" title="Ctrl+Enter" data-l10n="note-save">Save</button></div>
+      <pre id="note-other" hidden></pre>
+      <div id="note-actions" class="note-bar">
+        <label class="note-about"><span id="note-about-icon" class="note-icon"></span><span id="note-where" aria-hidden="true"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg><select id="note-scope" aria-label="About" data-l10n-label="note-scope"></select></label>
+        <button id="note-develop" class="assistant-icon" type="button" title="Open in the notebook" aria-label="Open in the notebook" data-l10n-title="notebook-open-in" data-l10n-label="notebook-open-in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.25 2.75h4v4M13.25 2.75l-4.5 4.5M6.75 13.25h-4v-4M2.75 13.25l4.5-4.5"/></svg></button>
+        <button id="note-save" class="button primary" aria-keyshortcuts="Control+Enter Meta+Enter"><span id="note-save-label" data-l10n="note-save">Save</span> <kbd id="note-save-keys" aria-hidden="true">Ctrl ↵</kbd></button>
+      </div>
       <div id="note-leaving" role="alert" hidden>
         <p data-l10n="note-leave-title">This note is not saved.</p>
-        <div class="dialog-actions"><button id="note-leave-discard" type="button" class="button text-button" data-l10n="note-leave-discard">Discard it</button><button id="note-leave-stay" type="button" class="button secondary" data-l10n="note-leave-stay">Keep writing</button><button id="note-leave-save" type="button" class="button primary" data-l10n="note-save">Save</button></div>
+        <div class="note-bar"><button id="note-leave-discard" type="button" class="button text-button" data-l10n="note-leave-discard">Discard it</button><button id="note-leave-stay" type="button" class="button secondary" data-l10n="note-leave-stay">Keep writing</button><button id="note-leave-save" type="button" class="button primary" data-l10n="note-save">Save</button></div>
       </div>
     </form>
   </dialog>

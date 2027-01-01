@@ -9,7 +9,7 @@ import { excerptOf } from "./passage-preview.mjs";
 
 const filters = ["here", "all", "todo"];
 /** A longer text is written in the notebook, where there is room for it. */
-const shortBytes = 4 * 1024;
+const shortBytes = 16 * 1024;
 
 /** A range without the empty space around its words, so that its mark stands on their first line. */
 export function trimmedRange(text, { start, end }) {
@@ -66,6 +66,29 @@ export function shownSpans(places, before, now) {
     const start = moved(range.start), end = moved(range.end);
     return start < end ? [{ id, start, end }] : [];
   });
+}
+
+/** Where the window of a note goes: under its passage, or above when there is more room. The side near
+    the passage stays in place while the text grows, up to `most`. Null when no side has `least`. */
+export function besidePassage({ top, bottom, left }, { width, most, least, view }) {
+  const gap = 10, edge = 8;
+  const below = view.height - edge - bottom - gap, above = top - gap - edge;
+  const isUnder = below >= most || below >= above, room = Math.min(most, isUnder ? below : above);
+  if (room < least) return null;
+  return { room, left: Math.max(edge, Math.min(left, view.width - width - edge)),
+    ...isUnder ? { top: bottom + gap } : { bottom: view.height - top + gap } };
+}
+
+/** What a note can be about from where the author is, in a few words. What it is already about stays
+    first when none of them says it. */
+export function aboutChoices({ isText, document, scene, scenes, book, isSaga }, current = null) {
+  const choices = [];
+  if (isText && scenes > 1 && scene) choices.push([`scene:${document}:${scene}`, "note-this-scene"]);
+  if (isText && document) choices.push([`chapter:${document}`, "note-this-chapter"]);
+  if (!isSaga || book) choices.push([isSaga ? `book:${book}` : "book", "note-this-book"]);
+  choices.push(["free", "note-scope-none"]);
+  if (current && !choices.some(([value]) => value === current)) choices.unshift([current, null]);
+  return choices;
 }
 
 /** The notebook as a Markdown text of its own. */
@@ -372,7 +395,8 @@ export function createNotebook({
     return item;
   }
   const marks = createNoteMarks({
-    editor: $("manuscript"), layer: $("note-marks"), card: $("note-card"), pick: openNote, preview,
+    editor: $("manuscript"), layer: $("note-marks"), card: $("note-card"), preview,
+    pick: id => context().open ? openNote(id) : void edit(id),
     /** With the list open, the row of the note says it all. */
     point(ids) {
       if (!context().open) return false;
@@ -463,14 +487,15 @@ export function createNotebook({
   // The window that writes a note ------------------------------------------------------------------
 
   let writing = null;
-  const fields = { kind: $("note-kind"), scope: $("note-scope"), title: $("note-title-field"), reveal: $("note-reveal"), ai: $("note-ai-field") };
+  const scopeField = $("note-scope"), manuscript = $("manuscript");
   // Once the window is closed, Ctrl+Z belongs to the text behind it.
-  dialog.addEventListener("close", () => { forgetTyping(body); forgetTyping(fields.title); });
-  const typed = () => JSON.stringify([body.value, fields.title.value, fields.kind.value, fields.scope.value, fields.reveal.checked, fields.ai.value]);
-  const saidNothing = () => !body.value.trim() && !fields.title.value.trim();
+  dialog.addEventListener("close", () => forgetTyping(body));
+  const typed = () => JSON.stringify([body.value, scopeField.value]);
+  const isUnchanged = () => Boolean(writing.note) && !writing.apart && typed() === writing.start;
+  const saidNothing = () => !body.value.trim() && !writing.note?.title;
 
   function chosenScope() {
-    const { value } = fields.scope;
+    const { value } = scopeField;
     if (value === "keep") return null;
     return value === "passage" ? { kind: value, buffer: writing.passage.buffer, selection_utf16: writing.passage.range } : parts.scopeOf(value);
   }
@@ -479,8 +504,9 @@ export function createNotebook({
     $("note-error").textContent = message;
     $("note-error").hidden = !message;
     $("note-other").hidden = !other;
-    $("note-other-text").textContent = other ? [other.title, other.body].filter(Boolean).join("\n\n") : "";
-    $("note-save").textContent = t(writing?.apart ? "note-keep-both" : message ? "note-retry" : "note-save");
+    $("note-other").textContent = other ? [other.title, other.body].filter(Boolean).join("\n\n") : "";
+    $("note-save-label").textContent = t(writing?.apart ? "note-keep-both" : message ? "note-retry" : "note-save");
+    fit();
   }
 
   const isTextField = control => control instanceof HTMLTextAreaElement || control instanceof HTMLInputElement && control.type !== "checkbox";
@@ -499,58 +525,99 @@ export function createNotebook({
   }
 
   function openForm({ note = null, chosen = null, scope = { kind: "free" }, message = "" }) {
-    writing = {
-      id: note?.id ?? crypto.randomUUID(), note, passage: chosen, project: context().project.project_id, apart: false, saving: false, back: placeNow(),
-    };
-    $("note-dialog-title").textContent = t(note ? "note-edit-title" : chosen ? "note-annotate" : scope.kind === "free" && !message ? "note-new" : "note-add");
+    const { project, document, isText, scenes, here } = context(), spot = here();
+    writing = { id: note?.id ?? crypto.randomUUID(), note, passage: chosen, project: project.project_id, apart: false, saving: false, back: placeNow() };
+    const current = note ? note.scope.kind === "passage" ? "keep" : parts.scopeValue(note.scope) : chosen ? "passage" : parts.scopeValue(scope);
+    const isHere = note && isText && noteDocument(note) === document;
+    const name = current === "passage" || current === "keep" && isHere ? t("note-this-passage")
+      : current === "keep" ? `${t("note-scope-passage")} · ${scopeName(note)}`
+        : note ? scopeName(note) : parts.scopeChoices().find(([value]) => value === current)?.[1];
+    scopeField.replaceChildren(...aboutChoices({ isText, document, scene: spot.scene, scenes: scenes.length, book: spot.book, isSaga: isSaga(project) }, current)
+      .map(([value, label]) => new Option(label ? t(label) : name, value)));
+    scopeField.value = current;
+    dialog.setAttribute("aria-label", t(note ? "note-edit-title" : chosen ? "note-annotate" : scope.kind === "free" && !message ? "note-new" : "note-add"));
     body.value = note?.body ?? "";
-    fields.title.value = note?.title ?? "";
-    fields.kind.value = note?.kind ?? (chosen ? "note" : "idea");
-    fields.reveal.checked = Boolean(note?.reveal);
-    fields.ai.replaceChildren(...parts.aiChoices(note?.ai ?? "on_request"));
-    const current = note ? parts.scopeValue(note.scope) : chosen ? "passage" : parts.scopeValue(scope);
-    const choices = parts.scopeChoices();
-    if (chosen) choices.unshift(["passage", t(chosen.isCursor ? "note-scope-cursor" : "note-scope-selection")]);
-    if (note && !choices.some(([value]) => value === current)) choices.unshift(["keep", note.scope.kind === "passage" ? `${t("note-scope-passage")} · ${scopeName(note)}` : scopeName(note)]);
-    fields.scope.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
-    fields.scope.value = choices.some(([value]) => value === current) ? current : choices[0][0];
-    $("note-options").open = Boolean(message);
-    const quote = chosen?.text ?? note?.scope.anchor?.quote;
-    writing.quote = quote ? excerptOf(quote, 220) : "";
-    showPlace();
+    $("note-name").textContent = note?.title ?? "";
+    $("note-name").hidden = !note?.title;
+    writing.range = chosen ? onPage(chosen.range) : isHere ? rangeOf(note) : null;
+    writing.quote = excerptOf(chosen?.text ?? note?.scope.anchor?.quote ?? "", 220);
+    writing.start = typed();
     $("note-message").textContent = message;
     $("note-message").hidden = !message;
     askToLeave(false);
     say();
-    writing.start = typed();
     dialog.showModal();
-    settle(chosen);
-    body.focus();
+    settle();
+    showPlace();
+    body.focus({ preventScroll: true });
     body.setSelectionRange(body.value.length, body.value.length);
+    body.scrollTop = body.scrollHeight;
   }
-  /** Puts the window near the words it is about, and never over them. */
-  function settle(chosen) {
-    dialog.removeAttribute("style");
-    dialog.classList.toggle("is-near", Boolean(chosen));
-    if (!chosen) return;
-    const editor = $("manuscript"), box = editor.getBoundingClientRect(), range = onPage(chosen.range);
-    const [first, last] = measureEditor(editor, lineAt => [lineAt(range.start), lineAt(range.end)]);
-    if (!first || !last) return;
-    const { width, height } = dialog.getBoundingClientRect();
-    const above = box.top + first.top - editor.scrollTop, below = box.top + last.bottom - editor.scrollTop;
-    const top = below + 12 + height <= innerHeight - 8 ? below + 12 : above - 12 - height;
-    // Nowhere to stand beside a long passage: the middle of the window, as any other.
-    if (top < 8 || top > innerHeight - height) { dialog.classList.remove("is-near"); return; }
-    const left = Math.max(8, Math.min(box.left + first.left, innerWidth - width - 8));
-    Object.assign(dialog.style, { margin: 0, left: `${left}px`, top: `${top}px` });
+  /** The passage of a note on the page, as it is typed now. */
+  function rangeOf(note) {
+    const span = live && shownSpans(live.places, live.text, context().text).find(({ id }) => id === note.id);
+    const range = span && trimmedRange(manuscript.value, onPage(span));
+    return range && range.start < range.end ? range : null;
   }
+
+  // The window stands near the words it is about, and never over them.
+  const most = () => Math.round(innerHeight * .4);
+  function settle() {
+    const { range, passage: chosen } = writing;
+    let place = range && manuscript.clientHeight ? findPlace(range, Boolean(chosen)) : null;
+    writing.isBeside = Boolean(place);
+    place ??= { room: most(), left: (innerWidth - dialog.offsetWidth) / 2, top: innerHeight * .3 };
+    writing.room = place.room;
+    for (const side of ["left", "top", "bottom"]) dialog.style[side] = place[side] === undefined ? "auto" : `${Math.round(place[side])}px`;
+    fit();
+  }
+  /** A place beside the passage. The text only moves to show a passage that the author just chose. */
+  function findPlace(range, canScroll) {
+    const box = manuscript.getBoundingClientRect(), view = { width: innerWidth, height: innerHeight };
+    const [first, last] = measureEditor(manuscript, lineAt => [lineAt(range.start), lineAt(range.end)]);
+    if (!first || !last) return null;
+    const beside = () => {
+      const top = box.top + first.top - manuscript.scrollTop, bottom = box.top + last.bottom - manuscript.scrollTop;
+      if (top < box.top - 1 || bottom > Math.min(box.bottom, innerHeight) + 1) return null;
+      return besidePassage({ top, bottom, left: box.left + first.left }, { width: dialog.offsetWidth, most: most(), least: 150, view });
+    };
+    const found = beside();
+    if (found || !canScroll) return found;
+    const height = last.bottom - first.top, { scrollTop, clientHeight } = manuscript;
+    manuscript.scrollTop = first.top - Math.max(16, Math.min(clientHeight / 3, clientHeight - height - most() - 20));
+    const moved = beside();
+    if (!moved) manuscript.scrollTop = scrollTop;
+    return moved;
+  }
+  /** Gives the field the height of its text. The actions stay in sight, and the window in Plume. */
+  function fit() {
+    if (!dialog.open || !writing) return;
+    const { scrollTop } = body, line = parseFloat(getComputedStyle(body).lineHeight);
+    body.style.height = "0";
+    const wanted = body.scrollHeight, room = Math.max(line * 3, writing.room - dialog.offsetHeight);
+    body.style.height = `${Math.min(Math.max(wanted, line * 3), room)}px`;
+    body.style.overflowY = wanted > room ? "auto" : "hidden";
+    body.scrollTop = scrollTop;
+    // A message can need more room than there is beside the passage.
+    const { offsetTop, offsetHeight } = dialog;
+    if (offsetTop < 8 || offsetTop + offsetHeight > innerHeight - 8) {
+      dialog.style.top = `${Math.max(8, innerHeight - 8 - offsetHeight)}px`;
+      dialog.style.bottom = "auto";
+    }
+  }
+  /** Says what the note is about: on the page when its words are there, else with these words. */
   function showPlace() {
-    $("note-quote").hidden = !writing.quote || !["passage", "keep"].includes(fields.scope.value);
+    const { value } = scopeField, isPassage = ["passage", "keep"].includes(value);
+    marks.hold(isPassage && writing.range ? { ...writing.range, isNew: value === "passage" } : null);
     $("note-quote").textContent = writing.quote;
-    const isFree = fields.scope.value === "free";
-    $("note-where").textContent = isFree && !store.shelf(writing.id).folder ? t("notebook-view-unfiled") : fields.scope.selectedOptions[0].textContent;
+    $("note-quote").hidden = !isPassage || !writing.quote || writing.isBeside;
+    $("note-where").textContent = value === "free" && !store.shelf(writing.id).folder ? t("notebook-view-unfiled") : scopeField.selectedOptions[0].textContent;
+    parts.paint($("note-about-icon"), isPassage ? "note" : value === "free" ? "inbox" : "book");
+    fit();
   }
-  fields.scope.addEventListener("change", showPlace);
+  scopeField.addEventListener("change", () => { showPlace(); body.focus({ preventScroll: true }); });
+  body.addEventListener("input", fit);
+  addEventListener("resize", () => { if (writing) { settle(); showPlace(); } });
 
   // What is typed here is kept in case Plume stops, and goes once it is saved or given up.
   let keeping;
@@ -562,7 +629,7 @@ export function createNotebook({
   async function keep(current) {
     if (!current || writing !== current || current.saving || !body.value.trim()) return;
     current.isKept = true;
-    await ask("keep_unsaved", { id: current.id, base: current.note?.sha256 ?? null, title: fields.title.value.trim() || null, body: body.value }, current.project)
+    await ask("keep_unsaved", { id: current.id, base: current.note?.sha256 ?? null, title: current.note?.title ?? null, body: body.value }, current.project)
       .catch(() => {});
   }
 
@@ -593,7 +660,10 @@ export function createNotebook({
     const listed = placed().find(item => item.id === id);
     if (!listed || dialog.open) return;
     if (listed.bytes > shortBytes) { openWorkspace(id); return; }
-    openForm({ note: listed });
+    try {
+      const note = listed.cut ? { ...await store.whole(id), place: listed.place } : listed;
+      if (!dialog.open && context().project) openForm({ note });
+    } catch (error) { notify(error); }
   }
 
   function leaveForm(saved = null) {
@@ -601,6 +671,7 @@ export function createNotebook({
     writing = null;
     clearTimeout(keeping);
     dialog.close();
+    marks.hold(undefined);
     if (saved && context().open && back.inPanel) { openNote(saved); return; }
     goBack(back);
   }
@@ -613,16 +684,21 @@ export function createNotebook({
       else body.focus();
       return;
     }
+    if (isUnchanged()) {
+      const { id } = writing;
+      giveUp();
+      if (isDeveloped) openWorkspace(id, true);
+      return;
+    }
     const current = writing;
     current.saving = true;
     $("note-save").disabled = $("note-develop").disabled = true;
     askToLeave(false);
     say();
     const scope = chosenScope();
-    const draft = noteDraft({
-      title: fields.title.value.trim() || null, body: body.value, kind: fields.kind.value,
-      state: current.note?.state ?? "open", reveal: fields.reveal.checked, ai: fields.ai.value,
-    }, scope ? { scope } : {});
+    // What this window does not show stays as it is: the title, the kind, the AI setting, the reveal.
+    const draft = noteDraft(current.note ?? { kind: current.passage ? "note" : "idea", state: "open", ai: "on_request" },
+      { body: body.value, ...scope ? { scope } : {} });
     // A note kept apart cannot take the passage of the other one, which still has it.
     if (current.apart && !scope) {
       const document = noteDocument(current.note);
@@ -664,12 +740,13 @@ export function createNotebook({
   function askToLeave(isAsking) {
     $("note-leaving").hidden = !isAsking;
     $("note-actions").hidden = isAsking;
+    fit();
     if (isAsking) $("note-leave-save").focus();
   }
   function cancel() {
     if (!writing || writing.saving) return;
     if (!$("note-leaving").hidden) { askToLeave(false); body.focus({ preventScroll: true }); return; }
-    if (writing.note ? typed() === writing.start : saidNothing()) giveUp();
+    if (writing.note ? isUnchanged() : saidNothing()) giveUp();
     else askToLeave(true);
   }
   function giveUp() {
@@ -684,7 +761,13 @@ export function createNotebook({
     if (!event.repeat) void save();
   });
   dialog.addEventListener("cancel", event => { event.preventDefault(); cancel(); });
-  $("note-close").addEventListener("click", cancel);
+  // A click outside is a way to leave, as Escape is.
+  dialog.addEventListener("pointerdown", event => {
+    const { left, right, top, bottom } = dialog.getBoundingClientRect(), { clientX: x, clientY: y } = event;
+    if (event.target !== dialog || x >= left && x <= right && y >= top && y <= bottom) return;
+    event.preventDefault();
+    cancel();
+  });
   $("note-develop").addEventListener("click", () => void save(true));
   $("note-leave-stay").addEventListener("click", cancel);
   $("note-leave-save").addEventListener("click", () => void save());

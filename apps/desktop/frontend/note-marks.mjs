@@ -16,6 +16,7 @@ export function marksByLine(marks) {
 export const nextNote = (ids, open) => ids[(ids.indexOf(open) + 1) % ids.length];
 
 const size = 14;
+const bubble = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.75h8a1.75 1.75 0 0 1 1.75 1.75v5A1.75 1.75 0 0 1 12 11.25H7.75l-3 2.5v-2.5H4A1.75 1.75 0 0 1 2.25 9.5v-5A1.75 1.75 0 0 1 4 2.75Z"/></svg>';
 
 /** The marks beside the passages that have a note, and the light on the passage of the open one.
     Pointing at a mark shows its notes and their passage. `point` shows them in the list instead, and
@@ -23,6 +24,8 @@ const size = 14;
 export function createNoteMarks({ editor, layer, card, label, pick, preview, point }) {
   let spans = [], lit = null, enabled = false, measured = null, frame, timer;
   let shown = null, pointed = null, waiting;
+  // The passage of the note that is being written. Null lights nothing, undefined leaves the others.
+  let held;
 
   function close() {
     clearTimeout(waiting);
@@ -80,6 +83,7 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview, poi
     if (id && id !== pointed) { pointed = id; schedule(); }
   });
   // The words selected in the text stay selected when a button of the card is pressed.
+  layer.addEventListener("mousedown", event => event.preventDefault());
   card.addEventListener("mousedown", event => { if (event.target.closest("button")) event.preventDefault(); });
   card.addEventListener("click", event => {
     const id = event.target.closest("[data-note-id]")?.dataset.noteId;
@@ -102,21 +106,25 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview, poi
   }
 
   function measure() {
-    const key = JSON.stringify([layoutOf(editor), spans, pointed ?? lit]);
+    const key = JSON.stringify([layoutOf(editor), enabled, spans, held, pointed ?? lit]);
     if (measured?.key === key && measured.text === editor.value) return measured;
-    const light = spans.find(({ id }) => id === (pointed ?? lit));
+    const light = held === undefined ? enabled && spans.find(({ id }) => id === (pointed ?? lit)) : held;
     return measured = measureEditor(editor, (lineAt, _height, selectionRects) => ({
       key, text: editor.value,
-      lines: marksByLine(spans.map(({ id, start, end }) => ({ id, ...lineAt(start, end) }))),
+      lines: marksByLine((enabled ? spans : []).map(({ id, start, end }) => ({ id, ...lineAt(start, end) }))),
       light: light ? selectionRects(light.start, light.end) : [],
+      fresh: held?.isNew ? lineAt(held.start, held.end) : null,
     }));
   }
 
   function draw() {
     frame = undefined;
-    layer.hidden = !enabled || !spans.length || !editor.clientHeight;
+    layer.hidden = !(enabled && spans.length || held) || !editor.clientHeight;
+    // A passage that is only being written about takes no room from the page: its words would move.
+    const isPassing = !(enabled && spans.length);
+    layer.toggleAttribute("data-passing", isPassing);
     if (layer.hidden) { layer.replaceChildren(); close(); return; }
-    const { lines, light } = measure();
+    const { lines, light, fresh } = measure();
     const box = editor.getBoundingClientRect();
     const parent = layer.parentElement.getBoundingClientRect();
     Object.assign(layer.style, { left: `${box.left - parent.left}px`, top: `${box.top - parent.top}px`,
@@ -132,8 +140,16 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview, poi
       if (!button.dataset.notes) {
         button.type = "button";
         button.dataset.notes = notes;
-        button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.75h8a1.75 1.75 0 0 1 1.75 1.75v5A1.75 1.75 0 0 1 12 11.25H7.75l-3 2.5v-2.5H4A1.75 1.75 0 0 1 2.25 9.5v-5A1.75 1.75 0 0 1 4 2.75Z"/></svg>';
-        button.addEventListener("click", () => { close(); pick(nextNote(ids, lit)); });
+        button.innerHTML = bubble;
+        button.addEventListener("click", event => {
+          if (ids.length > 1) {
+            open(button);
+            // Several notes: the author says which one. From the keyboard, the first is ready to be chosen.
+            if (!card.hidden) { if (!event.detail) card.querySelector("button")?.focus({ preventScroll: true }); return; }
+          }
+          close();
+          pick(nextNote(ids, lit));
+        });
       }
       const words = label(ids);
       button.setAttribute("aria-label", words);
@@ -150,11 +166,18 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview, poi
         width: `${rect.width}px`, height: `${rect.height}px` });
       return row;
     });
+    if (fresh && seen(fresh) && (start > 28 || !isPassing) && !lines.some(({ top }) => top === fresh.top)) {
+      const mark = document.createElement("span");
+      mark.className = "is-new";
+      mark.innerHTML = bubble;
+      Object.assign(mark.style, { left: `${start}px`, top: `${fresh.top - scrollTop + (fresh.height - size) / 2}px` });
+      rows.push(mark);
+    }
     layer.prepend(...rows);
     drawn.forEach((button, index) => { if (layer.children[rows.length + index] !== button) layer.append(button); });
     if (shown && !shown.isConnected) close();
   }
-  const schedule = () => { if (enabled && spans.length || !layer.hidden) frame ??= requestAnimationFrame(draw); };
+  const schedule = () => { if (enabled && spans.length || held || !layer.hidden) frame ??= requestAnimationFrame(draw); };
 
   editor.addEventListener("scroll", () => { close(); schedule(); });
   editor.addEventListener("input", close);
@@ -166,6 +189,14 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview, poi
       timer = setTimeout(() => { spans = next; schedule(); }, wait);
     },
     light(id) { lit = id; schedule(); },
-    setEnabled(value) { enabled = value; if (value) schedule(); else { layer.hidden = true; close(); } },
+    /** Lights the passage of the note that is being written, at once, and no other. */
+    hold(range) {
+      if (held === range) return;
+      held = range;
+      close();
+      cancelAnimationFrame(frame);
+      draw();
+    },
+    setEnabled(value) { enabled = value; if (value) schedule(); else { if (!held) layer.hidden = true; close(); } },
   };
 }

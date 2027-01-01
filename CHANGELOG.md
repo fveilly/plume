@@ -4,6 +4,7 @@
 
 - The notebook has its own tab, **Notebook**, between the manuscript and the Story Bible. Write long notes there in Markdown, with a preview, a search and a focus mode. Notes save themselves
 - **Ctrl+Alt+N** now always writes a free idea, even when text is selected. It waits under **To sort**. To write about a passage, use **Annotate**, **Ctrl+Alt+M**
+- The window of a quick note is small, opens beside the passage it is about, and no longer darkens the page. It asks for nothing but your text, and grows with it. Click the mark of a note to edit it there
 - Folders, tags, favorites, a search in all the notes, and links between notes, pages of the Story Bible and documents
 - A deleted note goes to a bin first. Plume also keeps earlier texts of a note, and the text you were writing if it could not be saved
 - **Put in the book…** copies a note at the cursor, at the end of a chapter, in a new scene or in a new chapter, after you read the result. **Propose to the Story Bible…** opens a page with its text

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { nearGroups, notebookMarkdown, sentenceAt, shownSpans, trimmedRange } from "../frontend/notebook.mjs";
+import { aboutChoices, besidePassage, nearGroups, notebookMarkdown, sentenceAt, shownSpans, trimmedRange } from "../frontend/notebook.mjs";
 import { folded, listNotes, noteDocument, noteDraft, noteWords, shownWords } from "../frontend/note-parts.mjs";
 import { marksByLine, nextNote } from "../frontend/note-marks.mjs";
 
@@ -127,4 +127,23 @@ test("the notes near the cursor are each in one group, the nearest first", () =>
   assert.deepEqual(groups.map(([name, found]) => [name, bodies(found)]), [["passage", ["passage"]], ["scene", ["scène"]],
     ["chapter", ["chapitre", "autre scène", "perdue"]], ["book", ["volume"]]]);
   assert.deepEqual(nearGroups(notes, { document: null }), []);
+});
+
+test("the window of a note stands under its passage, above it, or elsewhere, and never over it", () => {
+  const view = { width: 1000, height: 800 }, size = { width: 440, most: 320, least: 150, view };
+  assert.deepEqual(besidePassage({ top: 100, bottom: 120, left: 200 }, size), { room: 320, left: 200, top: 130 });
+  assert.deepEqual(besidePassage({ top: 600, bottom: 620, left: 200 }, size), { room: 320, left: 200, bottom: 210 });
+  // Where both sides are short, the longer one says how far the text may grow.
+  assert.deepEqual(besidePassage({ top: 220, bottom: 560, left: 900 }, size), { room: 222, left: 552, top: 570 });
+  assert.equal(besidePassage({ top: 100, bottom: 700, left: 200 }, size), null);
+});
+
+test("a note is only offered what is open, and what it is already about", () => {
+  const values = (...given) => aboutChoices(...given).map(([value]) => value);
+  const open = { isText: true, document: "c1", scene: "s2", scenes: 3, book: null, isSaga: false };
+  assert.deepEqual(values(open), ["scene:c1:s2", "chapter:c1", "book", "free"]);
+  assert.deepEqual(values({ ...open, scenes: 1 }, "passage"), ["passage", "chapter:c1", "book", "free"]);
+  assert.deepEqual(values({ ...open, isText: false }, "chapter:c9"), ["chapter:c9", "book", "free"]);
+  assert.deepEqual(values({ ...open, isSaga: true, book: "b2" }, "chapter:c1"), ["scene:c1:s2", "chapter:c1", "book:b2", "free"]);
+  assert.deepEqual(values({ ...open, isText: false, isSaga: true }), ["free"]);
 });

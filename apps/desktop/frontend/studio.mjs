@@ -2020,7 +2020,7 @@ const noteContext = () => ({
       ({ id: entry.id, number: index + 1, title: entry.title ?? entry.heading })) : [],
     revision: state.chapter?.binding.revision_id, text: state.raw, open: !$("notebook-panel").hidden,
     marked: state.view === "manuscript" && Boolean(state.chapter) && !focusLayoutActive() && state.editorMode !== "preview",
-    leave: leaveNotebook, assisted: assisted(), toolbar: preferences.current().show_format_toolbar,
+    isText: state.view === "manuscript" && Boolean(state.chapter), leave: leaveNotebook, assisted: assisted(), toolbar: preferences.current().show_format_toolbar,
     /** Where the cursor is, for the notes nearest to it. */
     here: () => ({ document: chapterId() ?? null, scene: state.editScene ?? cursorScene(), book: currentBook() ?? null,
       caret: state.chapter && state.cursorPlaced ? pageSelection() : null }),
@@ -2050,12 +2050,11 @@ const notebook = createNotebook({
     if (state.view !== "manuscript" || !state.chapter || state.editorMode === "preview" || rewrite.reviewing()
       || from === "text" && document.activeElement !== manuscript) return null;
     const { value, selectionStart, selectionEnd } = manuscript;
-    const isCursor = !selectedPassage();
-    const words = !isCursor ? trimmedRange(value, { start: selectionStart, end: selectionEnd })
+    const words = selectedPassage() ? trimmedRange(value, { start: selectionStart, end: selectionEnd })
       : from && state.cursorPlaced && sentenceAt(value, selectionStart);
     if (!words) return null;
     const { start, end } = words;
-    return { buffer: rangeBuffer(), range: { start: pageStart() + start, end: pageStart() + end }, text: value.slice(start, end), isCursor };
+    return { buffer: rangeBuffer(), range: { start: pageStart() + start, end: pageStart() + end }, text: value.slice(start, end) };
   },
   menu: trigger => contextMenu.openFrom(trigger),
   openPanel: showNotebook,
@@ -2079,6 +2078,7 @@ const notebook = createNotebook({
     revealMatch(manuscript, { start, end });
   },
 });
+if (mac) $("note-save-keys").textContent = "⌘ ↵";
 $("toggle-notebook").addEventListener("click", () => void toggleNotebook());
 const needsProject = run => (...values) => state.project ? run(...values) : notify(t("notebook-needs-project"));
 /** An idea written from any view. It is about nothing, whatever is selected. */

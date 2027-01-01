@@ -959,30 +959,41 @@ code, kbd, samp { font-family: var(--mono); }
 .note-candidates mark { background: none; color: var(--ink); font-weight: 600; }
 .note-origin { margin-top: 10px; color: var(--muted); font-size: 12px; }
 .note-origin summary { cursor: pointer; }
-.note-origin blockquote, #note-quote, #confirm-message blockquote { margin: 6px 0 0; padding: 2px 0 2px 10px; border-inline-start: 2px solid var(--note); font: italic 14px/1.5 var(--display); white-space: pre-wrap; overflow-wrap: anywhere; }
-#note-dialog { width: min(520px, 94vw); max-width: none; }
-#note-body { width: 100%; min-height: 130px; margin-top: 10px; resize: vertical; font-size: 15px; line-height: 1.5; }
-#note-dialog.is-near { width: min(420px, 94vw); }
-.note-dialog-head { display: flex; align-items: center; gap: 8px; }
-.note-dialog-head h2 { flex: 1; }
-#note-where { color: var(--ink); font-weight: 600; }
-#note-leaving p { margin: 12px 0 0; }
-.note-facts-row { display: flex; gap: 8px; margin-top: 8px; }
-.note-facts-row select { min-width: 0; min-height: 30px; font-size: 13px; }
-.note-facts-row #note-kind { flex: none; width: auto; }
-#note-options { margin-top: 10px; font-size: 13px; }
-#note-options summary { width: max-content; cursor: pointer; color: var(--muted); }
+.note-origin blockquote, #confirm-message blockquote { margin: 6px 0 0; padding: 2px 0 2px 10px; border-inline-start: 2px solid var(--note); font: italic 14px/1.5 var(--display); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A note as its mark shows it, and the same note while it is written. */
+.note-card, #note-dialog { border: 1px solid var(--selected-line); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 8px 24px #15181126; }
+#note-dialog { width: min(440px, 94vw); max-width: none; max-height: calc(100vh - 16px); margin: 0; padding: 14px 16px 10px; overflow: auto; }
+#note-dialog::backdrop { background: none; }
+#note-body { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; resize: none; font-size: 15px; line-height: 1.5; }
+#note-name { display: block; margin-bottom: 4px; font-size: 14px; overflow-wrap: anywhere; }
+#note-quote { margin: 0 0 10px; padding-inline-start: 10px; border-inline-start: 2px solid var(--note); color: var(--muted); font: italic 13.5px/1.45 var(--display); overflow-wrap: anywhere; }
+#note-dialog p { margin: 0 0 8px; }
+#note-dialog #note-error, #note-leaving p { margin: 8px 0 0; font-size: 13px; }
 #note-error { color: var(--negative-ink); }
-#note-other-text { max-height: 180px; overflow: auto; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+#note-leaving .secondary { color: var(--ink); }
+#note-other { max-height: 96px; margin: 8px 0 0; padding: 8px 10px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }
+.note-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.note-bar[hidden] { display: none; }
+.note-bar .button { min-height: 32px; padding-block: 4px; font-size: 13px; }
+.note-bar kbd { margin-inline-start: 5px; border: 0; background: none; color: inherit; font: inherit; font-weight: 400; opacity: .75; }
+#note-dialog .note-about { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 30px; margin: 0 auto 0 -6px; padding: 0 6px; border-radius: 6px; color: var(--muted); font-size: 13px; }
+.note-about:hover { background: var(--hover); color: var(--ink); }
+.note-about:has(select:focus-visible) { outline: 2px solid var(--accent); }
+.note-about > svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.3px; stroke-linecap: round; stroke-linejoin: round; }
+#note-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-about select { position: absolute; inset: 0; width: 100%; min-height: 0; height: 100%; opacity: 0; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) { #note-dialog[open] { animation: note-in .12s ease-out; } }
+@keyframes note-in { from { opacity: 0; transform: translateY(4px); } }
 .note-marks { position: absolute; z-index: 1; overflow: clip; pointer-events: none; }
 .note-marks span { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--note) 26%, transparent); }
+.note-marks .is-new { display: grid; place-items: center; width: 14px; height: 14px; background: none; color: var(--note-ink); }
 .note-marks button { position: absolute; display: grid; place-items: center; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--note-ink); pointer-events: auto; }
 .note-marks svg { width: 14px; height: 14px; overflow: visible; }
 /* In a narrow page, the marks and the scene lines both need the space before the text. */
-.editor-panes:has(> .scene-rail:not([hidden])):has(#note-marks:not([hidden])) > .paper { --side-least: 48px; }
+.editor-panes:has(> .scene-rail:not([hidden])):has(#note-marks:not([hidden], [data-passing])) > .paper { --side-least: 48px; }
 .note-marks button.is-many path { fill: color-mix(in srgb, currentColor 35%, transparent); }
 .note-marks button:is(:hover, [aria-current]) path { fill: currentColor; }
-.note-card { position: absolute; z-index: 4; width: min(360px, calc(100% - 16px)); overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px #15181126; cursor: pointer; }
+.note-card { position: absolute; z-index: 4; width: min(360px, calc(100% - 16px)); overflow: auto; cursor: pointer; }
 .note-card[hidden] { display: none; }
 .note-card article { padding: 6px 8px 11px 12px; }
 .note-card article + article { border-top: 1px solid var(--line); }

@@ -81,13 +81,15 @@ When Git is installed and the manuscript belongs to a repository, the status bar
 
 The notebook keeps what you want to remember about the book: an idea, an intention, a doubt, something to do. It works with the AI off, and its notes are never part of the text, the statistics or the exported book.
 
-**An idea.** Press **Ctrl+Alt+N** in any view (**⌘Option+N** on macOS), write, and press **Ctrl+Enter**. Your cursor, your selection and your place in the text do not move. An idea is always free, whatever is selected, and waits under **To sort**. **Develop** opens the same text in the notebook. **Escape** closes an empty window, and otherwise asks what becomes of the text.
+**An idea.** Press **Ctrl+Alt+N** in any view (**⌘Option+N** on macOS), write, and press **Ctrl+Enter**. Your cursor, your selection and your place in the text do not move. An idea is always free, whatever is selected, and waits under **To sort**. The window is small and grows with your text. The arrows open the same note in the notebook, ready to go on. **Escape**, or a click outside, closes an empty window, and otherwise asks what becomes of the text.
 
-**An annotation.** Press **Ctrl+Alt+M** (**⌘Option+M** on macOS) to write about the selected words, or about the sentence of the cursor. A passage stays within one scene. For a longer selection, the note is about the chapter.
+**An annotation.** Press **Ctrl+Alt+M** (**⌘Option+M** on macOS) to write about the selected words, or about the sentence of the cursor. The window opens beside the passage, which stays lit. **This passage**, at the bottom, can become this scene, this chapter, this book or a free note. A passage stays within one scene. For a longer selection, the note is about the chapter.
+
+Both windows ask for nothing but the text. The title, the kind, the folder, the tags and the AI setting are in the notebook, and editing a note here leaves them as they are.
 
 **Notes**, above the text, opens them beside it. **Here** sorts them from the nearest: this passage, this scene, this chapter, then the book. **All** and **To do** show the others. Search without minding accents. The pencil of a note edits it, and its **…** menu holds the rest.
 
-A small mark stands beside the lines that have a note. Point at it to read the note, with a pencil to edit it and a bin to put it in the bin. Click it to open the note in the panel, and click again for the next note of the same line. **Go to the passage** does the reverse. Notes that are free, or about a whole scene, chapter or book, have no mark.
+A small mark stands beside the lines that have a note. Point at it to read the note, with a pencil to edit it and a bin to put it in the bin. Click it to edit the note beside its passage. When several notes share a mark, click the one you want. While the notes are open beside the text, the mark shows its note there instead. **Go to the passage** does the reverse. Notes that are free, or about a whole scene, chapter or book, have no mark.
 
 A note follows its passage when you edit the text, rename the chapter or move it. It stays on a sentence that you reword, as long as the text just before and after it is the same. When the passage became another one, or when the same words stand in several places, Plume does not guess: the note goes under **To do**, shows the possible places, and waits for you. Go to the right place, then choose **Attach to the selection**, or turn it into a free note.
 
