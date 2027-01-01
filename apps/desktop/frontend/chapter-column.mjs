@@ -11,9 +11,9 @@ export function columnWidth(asked, available) {
 /** The column of the chapters: the author sets its width, and can put it away. Focus mode hides it
     too, without a change to what is kept here. `isTight` tells that the assistant needs its place.
     The column then stays away unless the author asks for it there, which is kept apart. */
-export function createChapterColumn({ workspace, column, handle, storage, changed, isTight = () => false }) {
-  let isHidden = storage.getItem("plume.chapters-hidden") === "true";
-  let isBesideChat = storage.getItem("plume.chapters-beside-chat") === "true";
+export function createChapterColumn({ workspace, column, handle, storage, changed, isTight = () => false, name = "chapters" }) {
+  let isHidden = storage.getItem(`plume.${name}-hidden`) === "true";
+  let isBesideChat = storage.getItem(`plume.${name}-beside-chat`) === "true";
 
   const bounds = () => workspace.getBoundingClientRect();
 
@@ -26,7 +26,7 @@ export function createChapterColumn({ workspace, column, handle, storage, change
   function resize(asked) {
     const width = columnWidth(asked, bounds().width);
     show(width);
-    storage.setItem("plume.chapters-width", String(width));
+    storage.setItem(`plume.${name}-width`, String(width));
   }
   function describe() {
     if (!column.offsetWidth) return;
@@ -35,7 +35,7 @@ export function createChapterColumn({ workspace, column, handle, storage, change
     handle.setAttribute("aria-valuenow", String(column.offsetWidth));
   }
 
-  show(Number(storage.getItem("plume.chapters-width")) || null);
+  show(Number(storage.getItem(`plume.${name}-width`)) || null);
   const observer = new ResizeObserver(describe);
   observer.observe(column);
   observer.observe(workspace);
@@ -49,7 +49,7 @@ export function createChapterColumn({ workspace, column, handle, storage, change
     if (handle.hasPointerCapture(event.pointerId)) resize(event.clientX - bounds().left);
   });
   handle.addEventListener("dblclick", () => {
-    storage.removeItem("plume.chapters-width");
+    storage.removeItem(`plume.${name}-width`);
     show(null);
   });
   handle.addEventListener("keydown", event => {
@@ -63,10 +63,10 @@ export function createChapterColumn({ workspace, column, handle, storage, change
     toggle() {
       if (isTight()) {
         isBesideChat = !isBesideChat;
-        storage.setItem("plume.chapters-beside-chat", String(isBesideChat));
+        storage.setItem(`plume.${name}-beside-chat`, String(isBesideChat));
       } else {
         isHidden = !isHidden;
-        storage.setItem("plume.chapters-hidden", String(isHidden));
+        storage.setItem(`plume.${name}-hidden`, String(isHidden));
       }
       changed();
     },

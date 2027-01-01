@@ -44,7 +44,14 @@ import { createPageWidth, pageWidths } from "./page-width.mjs";
 import { keepEnd } from "./reading-position.mjs";
 import { createNoteAttachments } from "./note-attachments.mjs";
 import { createRequestSources } from "./request-sources.mjs";
+import { stepTyping } from "./field-history.mjs";
 import { createNotebook, sentenceAt, trimmedRange } from "./notebook.mjs";
+import { createCarnet } from "./carnet.mjs";
+import { createNoteAssistant } from "./note-assistant.mjs";
+import { createNoteParts } from "./note-parts.mjs";
+import { createReferences } from "./note-references.mjs";
+import { createNoteStore } from "./note-store.mjs";
+import { createNoteTransfer } from "./note-transfer.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
 import { callName, createProblemReport, createRecorder, windowError } from "./problem-report.mjs";
@@ -66,6 +73,7 @@ const insertionShortcut = mac
   ? { label: "⌘Option+I", aria: "Meta+Alt+I" }
   : { label: "Ctrl+Alt+I", aria: "Control+Alt+I" };
 const noteShortcut = mac ? { label: "⌘Option+N", aria: "Meta+Alt+N" } : { label: "Ctrl+Alt+N", aria: "Control+Alt+N" };
+const annotateShortcut = mac ? { label: "⌘Option+M", aria: "Meta+Alt+M" } : { label: "Ctrl+Alt+M", aria: "Control+Alt+M" };
 const primaryShortcut = key => ({ label: `${mac ? "⌘" : "Ctrl+"}${key}`, aria: `${mac ? "Meta" : "Control"}+${key}` });
 const editorShortcuts = {
   undo: primaryShortcut("Z"),
@@ -234,7 +242,7 @@ function renderOmittedFindings(card, findings) {
 const notice = createNotice({ root: $("notice"), text: $("notice-text"), close: $("dismiss-notice"), action: $("notice-action") });
 function notify(error) {
   clearEditorHint();
-  notice.show(String(error?.message ?? error), error?.code === "internal_problem" ? () => problemReport.open() : null);
+  notice.show(String(error?.message ?? error), error?.code === "internal_problem" ? () => problemReport.open() : null, false, t("problem-menu"));
 }
 const problemReport = createProblemReport({ dialog: $("problem-report"), invoke, copy: text => navigator.clipboard.writeText(text),
   saved: message => notice.show(message, null, true),
@@ -351,7 +359,7 @@ const preferences = createPreferences({ pageWidth, mainMenu, sceneLines, dialog:
   lineNumbers.refresh();
   rewrite.localize();
   worldbuilding.refreshLabels();
-  notebook.localize(); noteAttachments.localize(); requestSources.localize();
+  notebook.localize(); carnet.refresh(); noteAttachments.localize(); requestSources.localize();
   editorialReview.render();
   assistant.render();
   void aiStatus.check();
@@ -362,6 +370,7 @@ const preferences = createPreferences({ pageWidth, mainMenu, sceneLines, dialog:
   updateWordCount();
   schedulePreview();
   if (dirty()) scheduleSave();
+  if (state.view === "notebook") carnet.refresh();
 } });
 const assisted = () => preferences.current().ai?.enabled === true;
 const canToggleRewrite = () => assisted() && state.view === "manuscript" && state.editorMode !== "preview"
@@ -500,6 +509,7 @@ function updateControls() {
     if (!control.closest("[data-own-controls]")) control.disabled = state.busy;
   }
   $("open-manuscript-view").disabled = state.busy;
+  $("open-notebook-view").disabled = state.busy || !state.project;
   $("open-worldbuilding-view").disabled = state.busy || !state.project;
   $("open-translation-view").disabled = state.busy || !state.project;
   $("open-statistics").disabled = $("word-count").disabled = state.busy;
@@ -705,6 +715,7 @@ async function openWorkspace(project) {
   worldbuilding.reset(project?.name);
   extraction.reset();
   analysis.reset();
+  carnet.reset();
   pageWriter.reset();
   bookCheck.reset();
   scenePeople.reset();
@@ -914,9 +925,13 @@ function renderWorkspaceChrome() {
   const settings = preferences.current();
   $("workspace-header").hidden = !state.project || (focus && (assistedEditorActive() || !settings.focus_show_workspaces));
   $("main-menu").title = `${t("main-menu")} (F10)`;
-  $("toggle-library").hidden = state.view !== "manuscript";
-  $("toggle-library").setAttribute("aria-expanded", String(!chapterColumn.isHidden()));
-  $("toggle-library").title = t(chapterColumn.isHidden() ? "chapters-show" : "chapters-hide");
+  const isNotebook = state.view === "notebook", listColumn = isNotebook ? carnetColumn : chapterColumn;
+  $("toggle-library").hidden = state.view !== "manuscript" && !isNotebook;
+  $("toggle-library").setAttribute("aria-controls", isNotebook ? "carnet-nav" : "chapter-library");
+  $("toggle-library").setAttribute("aria-label", t(isNotebook ? "carnet-lists" : "chapter-navigation"));
+  $("toggle-library").setAttribute("aria-expanded", String(!listColumn.isHidden()));
+  $("toggle-library").title = t(isNotebook ? listColumn.isHidden() ? "carnet-lists-show" : "carnet-lists-hide" : listColumn.isHidden() ? "chapters-show" : "chapters-hide");
+  $("carnet-nav").hidden = carnetColumn.isHidden() || carnet.isFocused();
   const status = $("workspace-status");
   status.hidden = !state.project;
   status.classList.toggle("focus-hide-status", focus && !settings.focus_show_status);
@@ -946,7 +961,6 @@ function renderManuscriptLayout() {
   $("notebook-panel").hidden = !notebookVisible;
   $("toggle-notebook").setAttribute("aria-expanded", String(notebookVisible));
   $("manuscript-view").classList.toggle("notebook-open", notebookVisible);
-  $("manuscript-view").classList.toggle("notebook-wide", notebookVisible && notebook.isWide());
   notebook.follow();
   scenePeople.follow();
   bookCheck.follow();
@@ -1168,6 +1182,7 @@ function renderFind(direction, keepFocus = false) {
 }
 
 function openFind() {
+  if (state.view === "notebook") { carnet.find(); return; }
   if (state.view !== "manuscript" || !state.chapter) {
     notify(t("find-needs-chapter"));
     return;
@@ -1459,7 +1474,7 @@ function render() {
 }
 function renderWorkspace() {
   renderWorkspaceChrome();
-  for (const view of ["manuscript", "worldbuilding", "analysis", "extraction", "change-impact", "translation"]) {
+  for (const view of ["manuscript", "notebook", "worldbuilding", "analysis", "extraction", "change-impact", "translation"]) {
     $(`${view}-view`).hidden = state.view !== view;
     $(`open-${view}-view`)?.setAttribute("aria-pressed", String(state.view === view));
   }
@@ -1646,7 +1661,7 @@ watchSize(manuscript, () => {
 const noteAttachments = createNoteAttachments({
   $, element, notify, hint: message => notice.show(message, null, true),
   context: () => ({ project: state.project?.project_id ?? null, ai: preferences.current().ai }),
-  facts: note => notebook.facts(note), read: () => notebook.read(),
+  facts: note => noteParts.facts(note), read: () => notebook.read(), whole: id => noteStore.whole(id),
   startAfresh: () => $("assistant-new").click(),
 });
 const requestSources = createRequestSources({
@@ -1982,6 +1997,7 @@ function showNotebook(open) {
   if (!open) leaveNotebook();
 }
 function leaveNotebook() {
+  if (state.view === "notebook") return;
   if (state.notebookOpen && smallWindow.matches) { showNotebook(false); return; }
   if (!state.chapter) return;
   (rewrite.reviewing() ? $("rewrite-inline") : state.editorMode === "preview" ? preview : manuscript).focus({ preventScroll: true });
@@ -1997,18 +2013,26 @@ async function toggleNotebook() {
 }
 // Below this width, a panel beside the text would leave no room to write.
 const smallWindow = matchMedia("(max-width: 900px)");
-const notebook = createNotebook({
-  $, element, buffer: rangeBuffer, onPage, confirm: confirmAction, notify, hint: showEditorHint,
-  request: (action, data, projectId) => request(action, data, projectId),
-  context: () => ({
+/** What the notes need to know of what is open. */
+const noteContext = () => ({
     project: state.project, document: chapterId() ?? null, chapter: chapterId(), title,
     scene: state.editScene, scenes: state.chapter?.layout_resolved ? state.chapter.scenes.map((entry, index) =>
       ({ id: entry.id, number: index + 1, title: entry.title ?? entry.heading })) : [],
     revision: state.chapter?.binding.revision_id, text: state.raw, open: !$("notebook-panel").hidden,
     marked: state.view === "manuscript" && Boolean(state.chapter) && !focusLayoutActive() && state.editorMode !== "preview",
-    leave: leaveNotebook, assisted: assisted(),
-  }),
-  attachments: noteAttachments,
+    leave: leaveNotebook, assisted: assisted(), toolbar: preferences.current().show_format_toolbar,
+    /** Where the cursor is, for the notes nearest to it. */
+    here: () => ({ document: chapterId() ?? null, scene: state.editScene ?? cursorScene(), book: currentBook() ?? null,
+      caret: state.chapter && state.cursorPlaced ? pageSelection() : null }),
+});
+const noteStore = createNoteStore({ request: (action, data, projectId) => request(action, data, projectId), projectId: () => state.project?.project_id ?? null });
+const noteParts = createNoteParts({ element, context: noteContext, renderMarkdown: text => request("preview_markdown", { chapter: null, text }) });
+const offerUndo = (message, label, run) => notice.show(message, run, true, label);
+const notebook = createNotebook({
+  $, element, store: noteStore, parts: noteParts, context: noteContext, buffer: rangeBuffer, onPage,
+  confirm: confirmAction, notify, offer: offerUndo, attachments: noteAttachments,
+  hint: message => state.view === "manuscript" && state.chapter ? showEditorHint(message) : notice.show(message, null, true),
+  openWorkspace: openCarnet,
   /** Whether the assistant is there to prepare a request. Without the AI, says how to turn it on. */
   openAssistant() {
     if (!assisted()) {
@@ -2033,7 +2057,6 @@ const notebook = createNotebook({
     const { start, end } = words;
     return { buffer: rangeBuffer(), range: { start: pageStart() + start, end: pageStart() + end }, text: value.slice(start, end), isCursor };
   },
-  renderMarkdown: text => request("preview_markdown", { chapter: null, text }),
   menu: trigger => contextMenu.openFrom(trigger),
   openPanel: showNotebook,
   /** Opens a chapter for a note, whole when a scene alone does not show the passage. */
@@ -2057,15 +2080,164 @@ const notebook = createNotebook({
   },
 });
 $("toggle-notebook").addEventListener("click", () => void toggleNotebook());
-/** Writes a note from any view. Without a place given, it is about the words selected in the text or
-    the sentence of the cursor. */
-function addNote(scope) {
-  if (!state.project) { notify(t("notebook-needs-project")); return; }
-  return notebook.add(scope);
+const needsProject = run => (...values) => state.project ? run(...values) : notify(t("notebook-needs-project"));
+/** An idea written from any view. It is about nothing, whatever is selected. */
+const newIdea = needsProject(() => notebook.capture());
+const annotate = needsProject(() => notebook.annotate());
+/** Writes a note about the chapter, the scene or the volume of a menu. */
+const addNote = needsProject(scope => notebook.add(scope));
+
+/** Opens the notebook: where the author left it, on one note, or with null on a new one. */
+async function openCarnet(id, isStarted = false) {
+  if (state.view === "notebook") await carnet.enter(id);
+  else await switchWorkspace("notebook", id);
+  if (isStarted && state.view === "notebook") carnet.writeOn();
 }
+/** Goes back to the text, at the very place the author left. */
+async function leaveCarnet() {
+  await switchWorkspace("manuscript");
+  if (state.view === "manuscript") leaveNotebook();
+}
+const manuscriptText = () => editorText(state.raw);
+/** The manuscript as a note can go in it. Every text is the whole chapter, as its file has it. */
+const transferBook = {
+  save: async () => !state.composing && await saveDraft(),
+  places: () => ({
+    open: chapterId() ?? null, hasCaret: Boolean(state.chapter?.layout_resolved && state.cursorPlaced),
+    list: state.project.chapters.map(({ document_id, file_name }) => ({ id: document_id, title: placeTitle(state.project, file_name, title) })),
+  }),
+  async read(id) {
+    const caret = id ? null : pageCaret();
+    const chapter = id && id !== chapterId() ? await request("chapter", { document_id: id }) : null;
+    const document = id ?? chapterId(), text = chapter ? editorText(chapter.text) : manuscriptText();
+    const entry = state.project.chapters.find(item => item.document_id === document);
+    return { document, text, caret, name: title(entry.file_name), separator: state.project.scene_separator,
+      mark: JSON.stringify([document, (chapter ?? state.chapter).binding.revision_sha256, caret, text]) };
+  },
+  async insert({ kind, target, edit, name, text }) {
+    if (kind === "chapter") {
+      const file_name = `${name.replace(/\.md$/iu, "")}.md`;
+      const chapter = await request("create_chapter", { book: currentBook(), file_name, document_id: crypto.randomUUID() });
+      return () => withManuscript(async () => {
+        await showNewChapter(chapter);
+        writeInManuscript({ from: 0, to: 0, value: text });
+      });
+    }
+    return () => withManuscript(async () => {
+      await action(async () => {
+        if (chapterId() !== target.document) await showChapter(target.document);
+        else if (kind !== "cursor" && state.editScene) { setChapter(state.chapter); render(); }
+      });
+      if (chapterId() !== target.document || manuscriptText() !== target.text) throw new Error(t("carnet-send-changed"));
+      if (kind === "scene") {
+        await action(async () => {
+          const { binding, scenes } = state.chapter;
+          const proposal = await request("prepare_scene_creation", { binding, after_scene_id: scenes.at(-1)?.id ?? null, markdown: text });
+          await showNewScene(await request("apply_scene_creation", { proposal }));
+        });
+        return;
+      }
+      const at = onPage({ start: edit.from, end: edit.to });
+      writeInManuscript({ from: at.start, to: at.end, value: manuscript.value ? edit.value : edit.value.trimStart() });
+    });
+  },
+};
+/** Shows the manuscript, then writes in it. A note never goes in a chapter that is not in view. */
+async function withManuscript(write) {
+  await switchWorkspace("manuscript");
+  if (state.view !== "manuscript") return;
+  try { await write(); } catch (error) { notify(error); }
+}
+function writeInManuscript({ from, to, value }) {
+  if (state.editorMode === "preview") showEditorMode("write", false);
+  applyTextEdit(manuscript, { from, to, value, start: from, end: from + value.length });
+  revealMatch(manuscript, { start: from, end: from + value.length });
+  notice.show(t("carnet-sent"), null, true);
+}
+const noteTransfer = createNoteTransfer({
+  $, element, book: transferBook, confirm: confirmAction, notify: message => notify(message), whole: id => noteStore.whole(id),
+  async propose(written) {
+    await switchWorkspace("worldbuilding");
+    if (state.view === "worldbuilding") await worldbuilding.compose(written);
+  },
+});
+const references = createReferences({
+  element, parts: noteParts, confirm: confirmAction, notify, ask: (operation, values) => noteStore.ask(operation, values),
+  add: () => request("add_reference"), redraw: () => carnet.refresh(),
+  /** The copy is a note of its own, tied to the document it comes from. */
+  async copy({ title: name, body, document }) {
+    await action(async () => {
+      const id = crypto.randomUUID(), heading = name.slice(0, 200);
+      const made = await noteStore.ask("create", { id, draft: { title: heading, body, kind: "note", state: "open", reveal: false, ai: "private", scope: { kind: "free" } } });
+      if (made.outcome !== "saved") return;
+      await noteStore.arrange({ change: "link", note: id, link: { kind: "document", id: document.id, name: name.slice(0, 120) } });
+      await noteStore.reload();
+      await carnet.open(id);
+    });
+  },
+});
+const noteAssistant = createNoteAssistant({
+  $, element, parts: noteParts, notify, request: (action, data) => request(action, data),
+  page: { ready: () => carnet.ready(), text: () => carnet.text(), apply: (from, to, value) => carnet.apply(from, to, value) },
+  async approve(plan) {
+    const mode = plan.route.billing_mode;
+    if (mode === "subscription_allowance") return approvePlanNotice();
+    if (mode !== "metered_api") return true;
+    const disclosure = element("div");
+    disclosure.append(element("p", t("carnet-chat-metered")), element("p", noteAssistant.summary(plan)), detail(t("carnet-chat-sent"), plan.sent));
+    return confirmAction(t("rewrite-metered-title"), disclosure, t("passage-approve-metered"));
+  },
+});
+const carnet = createCarnet({
+  $, element, store: noteStore, parts: noteParts, context: noteContext, storage: localStorage,
+  confirm: confirmAction, notify, hint: message => notice.show(message, null, true), offer: offerUndo,
+  menu: trigger => contextMenu.openFrom(trigger), format: (kind, editor) => formatText(kind, editor),
+  pages: () => request("worldbuilding", { command: { operation: "list_entities", query: null } }),
+  references, transfer: noteTransfer, assistant: noteAssistant, leave: () => void leaveCarnet(),
+  async openPage(id) {
+    await switchWorkspace("worldbuilding");
+    if (state.view === "worldbuilding") await action(() => worldbuilding.openPage(id));
+  },
+  async goTo(id) {
+    await switchWorkspace("manuscript");
+    if (state.view === "manuscript") await notebook.go(id);
+  },
+  async join(id) {
+    await switchWorkspace("manuscript");
+    if (state.view === "manuscript") await notebook.join(id);
+  },
+  layout: () => renderWorkspaceChrome(),
+});
+$("carnet-body").addEventListener("wheel", event => preferences.zoomText(event), { passive: false });
+$("carnet-preview").addEventListener("wheel", event => preferences.zoomText(event), { passive: false });
+$("carnet-formats").addEventListener("change", event => {
+  const kind = event.target.value;
+  event.target.value = "";
+  if (kind) formatText(kind, $("carnet-body"));
+});
+// A text that Plume could not save before it stopped is offered once, when its project opens.
+let offeredProject = null;
+noteStore.follow(({ unsaved, isRead }) => {
+  if (!isRead || offeredProject === noteStore.project) return;
+  offeredProject = noteStore.project;
+  if (unsaved.length) notice.show(t("carnet-rescued-notice"), () => void openCarnet(undefined).then(() => carnet.look("rescued")), true, t("carnet-rescued-open"));
+});
 const exportNotebook = () => action(async () => {
   if (!state.project) { notify(t("notebook-needs-project")); return; }
-  if (await invoke("export_notebook", { text: await notebook.markdown() })) notice.show(t("notebook-exported"), null, true);
+  if (!await carnet.settle()) return;
+  await noteStore.reload();
+  const isGuarded = note => note.ai === "private" || note.ai === "unknown" || note.reveal;
+  const guarded = noteStore.held.notes.filter(isGuarded).length;
+  let has;
+  if (guarded) {
+    const text = element("div"), label = element("label"), choice = element("input");
+    Object.assign(choice, { type: "checkbox", checked: true });
+    label.append(choice, ` ${t("notebook-export-guarded", { count: guarded })}`);
+    text.append(element("p", t("notebook-export-help")), label);
+    if (!await confirmAction(t("notebook-export").replace("…", ""), text, t("notebook-export-confirm"))) return;
+    if (!choice.checked) has = note => !isGuarded(note);
+  }
+  if (await invoke("export_notebook", { text: await notebook.markdown(has) })) notice.show(t("notebook-exported"), null, true);
 });
 
 const extraction = createExtraction({
@@ -2928,7 +3100,10 @@ const chapterColumn = createChapterColumn({
   changed: renderManuscriptLayout, isTight: () => tightWindow.matches && assistedEditorActive(),
 });
 tightWindow.addEventListener("change", renderManuscriptLayout);
-$("toggle-library").addEventListener("click", chapterColumn.toggle);
+const carnetColumn = createChapterColumn({
+  workspace: $("notebook-view"), column: $("carnet-nav"), handle: $("carnet-divider"), storage: localStorage, name: "carnet", changed: renderWorkspaceChrome,
+});
+$("toggle-library").addEventListener("click", () => (state.view === "notebook" ? carnetColumn : chapterColumn).toggle());
 
 keepEnd(document.querySelector(".assistant-scroll"));
 createAssistantWidth({ frame: $("editor-frame"), divider: $("assistant-divider"), storage: localStorage });
@@ -3119,6 +3294,7 @@ function switchWorkspace(view, candidate) {
     }
     if (["extraction", "analysis"].includes(view) && !assisted()) return;
     if (!state.project || !await saveDraft() || !await translation.canLeave()) return;
+    if (state.view === "notebook" && !await carnet.leave()) return;
     if (view === "worldbuilding") await worldbuilding.reload();
     if (state.view === "translation") translation.discard();
     gitComparison.close(false);
@@ -3128,6 +3304,7 @@ function switchWorkspace(view, candidate) {
       assistant.reloadCouncils();
       scenePeople.refresh();
     }
+    if (view === "notebook") await carnet.enter(candidate);
     if (view === "change-impact") await changeImpact.enter(candidate);
     if (view === "extraction") await extraction.enter(state.project, candidate);
     if (view === "analysis") await analysis.enter(state.project.project_id);
@@ -3143,8 +3320,13 @@ function switchWorkspace(view, candidate) {
 // The style rules may be edited in another program.
 // Signing in or saving a key changes the connection without changing the settings.
 $("editor-settings").addEventListener("close", () => void aiStatus.check(true));
-window.addEventListener("focus", () => assistant.reloadCouncils());
+window.addEventListener("focus", () => {
+  assistant.reloadCouncils();
+  // The notes are plain files: another program may have written one meanwhile.
+  if (state.project && (state.view === "notebook" || state.notebookOpen)) void noteStore.reload();
+});
 $("open-manuscript-view").addEventListener("click", () => switchWorkspace("manuscript"));
+$("open-notebook-view").addEventListener("click", () => switchWorkspace("notebook"));
 $("open-worldbuilding-view").addEventListener("click", () => switchWorkspace("worldbuilding"));
 $("open-translation-view").addEventListener("click", () => switchWorkspace("translation"));
 let newProjectLocale = "fr-FR";
@@ -3427,6 +3609,25 @@ const newChapter = () => action(async () => {
   chapterName.select();
 });
 
+/** Opens a chapter that was just made. */
+async function showNewChapter(chapter, close = () => {}) {
+  state.project = await request("workspace");
+  if (state.view === "notebook" && !await carnet.leave()) { close(); return; }
+  if (state.view === "translation") translation.discard();
+  state.view = "manuscript";
+  state.sceneId = null;
+  state.workflow = null;
+  state.workflows = [];
+  rememberChapter();
+  state.pickedBook = null;
+  setChapter(chapter);
+  renderWorkspace();
+  refreshBookStatistics();
+  render();
+  close();
+  showEditorMode("write");
+}
+
 chapterDialog.querySelector("form").addEventListener("submit", event => {
   event.preventDefault();
   return action(async () => {
@@ -3443,21 +3644,7 @@ chapterDialog.querySelector("form").addEventListener("submit", event => {
       if (pendingChapter?.file_name !== file_name || pendingChapter.book !== book) {
         pendingChapter = { book, file_name, document_id: crypto.randomUUID() };
       }
-      const chapter = await request("create_chapter", pendingChapter);
-      state.project = await request("workspace");
-      if (state.view === "translation") translation.discard();
-      state.view = "manuscript";
-      state.sceneId = null;
-      state.workflow = null;
-      state.workflows = [];
-      rememberChapter();
-      state.pickedBook = null;
-      setChapter(chapter);
-      renderWorkspace();
-      refreshBookStatistics();
-      render();
-      chapterDialog.close();
-      showEditorMode("write");
+      await showNewChapter(await request("create_chapter", pendingChapter), () => chapterDialog.close());
     } catch (error) {
       chapterError.textContent = String(error?.message ?? error);
       chapterError.hidden = false;
@@ -3499,6 +3686,21 @@ const newScene = (documentId = chapterId(), after = undefined) => action(async (
   sceneDialog.showModal();
 });
 
+/** Shows a scene that was just made, at its place in the chapter. */
+async function showNewScene({ chapter, scene_id }, close = () => {}) {
+  state.project.chapters.find(entry => entry.document_id === chapter.binding.document_id).scene_count = chapter.scenes.length;
+  state.workflow = null;
+  state.workflows = [];
+  const isAlone = state.editScene && chapter.scenes.length > 1;
+  setChapter(chapter, isAlone ? scene_id : null);
+  render();
+  close();
+  showEditorMode("write");
+  if (isAlone) manuscript.setSelectionRange(manuscript.textLength, manuscript.textLength);
+  else goToScene(scene_id, true);
+  await readWorkflows();
+}
+
 sceneForm.addEventListener("submit", event => {
   event.preventDefault();
   return action(async () => {
@@ -3515,18 +3717,7 @@ sceneForm.addEventListener("submit", event => {
         pendingScene.proposal = await request("prepare_scene_creation", { binding, after_scene_id, markdown });
         pendingScene.markdown = markdown;
       }
-      const { chapter, scene_id } = await request("apply_scene_creation", { proposal: pendingScene.proposal });
-      state.project.chapters.find(entry => entry.document_id === chapter.binding.document_id).scene_count = chapter.scenes.length;
-      state.workflow = null;
-      state.workflows = [];
-      const isAlone = state.editScene && chapter.scenes.length > 1;
-      setChapter(chapter, isAlone ? scene_id : null);
-      render();
-      sceneDialog.close();
-      showEditorMode("write");
-      if (isAlone) manuscript.setSelectionRange(manuscript.textLength, manuscript.textLength);
-      else goToScene(scene_id, true);
-      await readWorkflows();
+      await showNewScene(await request("apply_scene_creation", { proposal: pendingScene.proposal }), () => sceneDialog.close());
     } catch (reason) {
       if (!sceneDialog.open) throw reason;
       error.textContent = String(reason?.message ?? reason);
@@ -3886,6 +4077,7 @@ function toggleInspector() {
   previewScroll.restore(bookmark);
 }
 function toggleFocus() {
+  if (state.view === "notebook") { carnet.toggleFocus(); renderWorkspaceChrome(); return; }
   if (state.view !== "manuscript" || !state.chapter) return;
   const bookmark = previewScroll.bookmark();
   state.focusMode = !state.focusMode;
@@ -3971,19 +4163,21 @@ manuscript.addEventListener("select", () => {
 
 let selectionFrame;
 document.addEventListener("selectionchange", () => {
+  if (state.notebookOpen && document.activeElement === manuscript) notebook.moved();
   if (state.editorMode !== "assisted") return;
   selectionFrame ??= requestAnimationFrame(() => { selectionFrame = undefined; rewrite.followSelection(); });
 });
 
-const saveActive = () => state.view === "translation" ? action(translation.save)
+const saveActive = () => state.view === "translation" ? action(translation.save) : state.view === "notebook" ? carnet.save()
   : state.view === "worldbuilding" && worldbuilding.isEditing() ? worldbuilding.save() : saveDraft();
 /** Whether another project can take the place of this one. */
-const canCloseProject = async () => await saveDraft() && await translation.canLeave() && await worldbuilding.canLeave();
+const canCloseProject = async () => await saveDraft() && await translation.canLeave() && await worldbuilding.canLeave() && await carnet.settle();
 const createWindowClosing = close => createClosing({
   dialogs: () => [...document.querySelectorAll("dialog:modal")],
   busy: () => state.busy,
-  confirmStop: () => confirmAction(t("close-busy-title"), t("close-busy-help"), t("close-busy")),
-  canLeave: async () => await translation.canLeave() && await worldbuilding.canLeave()
+  // A note that is not saved already asks what becomes of it.
+  confirmStop: async () => !notebook.isWriting() && confirmAction(t("close-busy-title"), t("close-busy-help"), t("close-busy")),
+  canLeave: async () => await translation.canLeave() && await worldbuilding.canLeave() && await carnet.settle()
     && (await saveDraft() || await confirmAction(t("close-unsaved-title"), t("close-unsaved-help"), t("close-unsaved"))),
   close,
 });
@@ -4001,7 +4195,7 @@ const shortcuts = () => {
   ];
   if (state.project) items.push(
     [t("new-chapter"), `${modifier}N`], [t("save"), `${modifier}S`],
-    [t("find"), editorShortcuts.find.label], [t("note-add"), noteShortcut.label], [t("rename"), "F2"],
+    [t("find"), editorShortcuts.find.label], [t("note-new"), noteShortcut.label], [t("note-annotate"), annotateShortcut.label], [t("rename"), "F2"],
     ...Array.from(editorModeShortcuts, ([key, mode]) => [t(mode), `${modifier}${key}`]),
     [t("undo"), editorShortcuts.undo.label], [t("redo"), editorShortcuts.redo.label],
     [`${t("bold")} / ${t("italic")}`, `${editorShortcuts.bold.label} / ${editorShortcuts.italic.label}`],
@@ -4058,11 +4252,17 @@ $("more-formats").addEventListener("change", event => {
   else if (kind) formatText(kind, manuscript);
 });
 
+/** Undoes or redoes where the cursor is. In the notebook, never in the chapter behind it. */
+function stepBack(command, control) {
+  if ($("notebook-view").contains(control)) stepTyping(command, carnet.typedWith(control));
+  else document.execCommand(command);
+}
 const textControl = "textarea, input:not([type]), input[type=text], input[type=search], input[type=url]";
 async function clipboardEdit(control, command) {
   if (!control.isConnected || control.disabled) return;
   control.focus();
   if (command === "select-all") { control.select(); return; }
+  if (command === "undo" || command === "redo") { stepBack(command, control); return; }
   if (command !== "paste") { document.execCommand(command); return; }
   const start = control.selectionStart;
   const end = control.selectionEnd;
@@ -4091,7 +4291,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     }
     if (control === manuscript) {
       items.push(command("find", openFind));
-      items.push(command("note-add", () => addNote(), state.busy, noteShortcut));
+      items.push(command("note-annotate", annotate, state.busy, annotateShortcut));
       items.push(command("add-footnote", addFootnote, locked || !canEditFootnotes()));
       items.push(command("timeline-character-state", openCharacterState, locked || !state.chapter?.layout_resolved));
       if (selected) items.push(command("storyline-create", createEventFromSelection, locked || !state.chapter?.layout_resolved));
@@ -4105,7 +4305,13 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     }
     return items;
   }
-  if (target.closest("dialog") || !state.project || state.view !== "manuscript") return [];
+  if (target.closest("dialog") || !state.project) return [];
+  if (state.view === "notebook") {
+    const folder = target.closest("[data-folder-id]")?.dataset.folderId;
+    const listed = target.closest("[data-note-id]")?.dataset.noteId ?? (target.closest("#carnet-more") && carnet.current()?.id);
+    return listed ? carnet.commands(listed) : folder ? carnet.folderCommands(folder) : [];
+  }
+  if (state.view !== "manuscript") return [];
   const note = target.closest("[data-note-id]")?.dataset.noteId;
   if (note) return notebook.commands(note);
   if (target.closest("#book-menu")) {
@@ -4235,12 +4441,13 @@ const menuActions = {
   "show-write": () => showEditorMode("write"), "show-split": () => showEditorMode("split"),
   "show-preview": () => showEditorMode("preview"),
   "show-assisted": () => showEditorMode("assisted"),
-  "toggle-preview": () => showEditorMode(state.editorMode === "preview" ? "write" : "preview"),
+  "toggle-preview": () => state.view === "notebook" ? carnet.togglePreview() : showEditorMode(state.editorMode === "preview" ? "write" : "preview"),
   "export-wiki": () => action(async () => {
     if (!state.project) { notify(t("wiki-needs-project")); return; }
     await worldbuilding.exportWiki();
   }),
   "open-manuscript-view": () => switchWorkspace("manuscript"),
+  "open-notebook-view": () => switchWorkspace("notebook"),
   "open-worldbuilding-view": () => switchWorkspace("worldbuilding"),
   "open-translation-view": () => switchWorkspace("translation"),
   "open-analysis-view": async () => {
@@ -4252,7 +4459,7 @@ const menuActions = {
     ? $("diagnostics-close").click() : openDiagnostics(),
   "revision-diagnostics": () => openDiagnostics(!state.diagnosticsRevision),
   "open-change-impact-view": () => switchWorkspace("change-impact"),
-  "add-note": () => addNote(), "open-notebook": toggleNotebook, "export-notebook": exportNotebook,
+  "new-idea": newIdea, annotate, "open-notebook": toggleNotebook, "export-notebook": exportNotebook,
   "open-people": togglePeople, inspector: toggleInspector, "focus-mode": toggleFocus, shortcuts,
   "check-updates": () => void updates.check().catch(notify),
   "about-plume": () => action(async () => {
@@ -4284,7 +4491,7 @@ function dispatchMenu(id) {
   if (formats.has(id) && (state.project || document.querySelector("dialog:modal"))) { formatText(id); return; }
   if (id === "undo" || id === "redo") {
     if (diagnosticUndo(id)) return;
-    if (document.activeElement?.matches("input, textarea, [contenteditable=true]")) document.execCommand(id);
+    if (document.activeElement?.matches("input, textarea, [contenteditable=true]")) stepBack(id, document.activeElement);
     return;
   }
   if (document.querySelector("dialog:modal")) return;
@@ -4310,9 +4517,13 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
-  if (!dialog && !state.busy && editor === manuscript && !event.altKey && (event.ctrlKey || event.metaKey)) {
-    const command = key === "z" ? (event.shiftKey ? "redo" : "undo") : key === "y" && !event.shiftKey ? "redo" : null;
-    if (command && diagnosticUndo(command)) { event.preventDefault(); return; }
+  const step = event.altKey || !(event.ctrlKey || event.metaKey) ? null
+    : key === "z" ? (event.shiftKey ? "redo" : "undo") : key === "y" && !event.shiftKey ? "redo" : null;
+  if (!dialog && step && !state.busy && editor === manuscript && diagnosticUndo(step)) { event.preventDefault(); return; }
+  if (!dialog && step && editor.matches?.(textControl) && $("notebook-view").contains(editor)) {
+    event.preventDefault();
+    stepBack(step, editor);
+    return;
   }
   if (!dialog && state.diagnosticsOpen && !state.focusMode && key === "f8" && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
@@ -4320,7 +4531,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   // A message to the assistant and a note have no indents: Tab goes on to the next control.
-  if (editor instanceof HTMLTextAreaElement && !["rewrite-instruction", "note-body"].includes(editor.id) && !editor.readOnly && !editor.disabled) {
+  if (editor instanceof HTMLTextAreaElement && !["rewrite-instruction", "note-body", "carnet-chat-text"].includes(editor.id) && !editor.readOnly && !editor.disabled) {
     if (key === "tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
       const leave = tabExit === editor;
       tabExit = null;
@@ -4339,8 +4550,10 @@ document.addEventListener("keydown", (event) => {
     (event.code === "Space" || key === " ") && canToggleRewrite()) {
     command = "rewrite-chat";
   } else if ((event.ctrlKey || event.metaKey) && event.altKey && !event.shiftKey && !event.getModifierState("AltGraph")) {
-    // AltGr+N writes a letter on some keyboards, and is not this shortcut.
-    if (key === "n" && (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)) command = "add-note";
+    // AltGr+N writes a letter on some keyboards, and is not this shortcut. With Option, a Mac gives
+    // the sign the key writes instead of its letter.
+    const letter = /^[a-z]$/u.test(key) ? key : event.code.replace(/^Key/u, "").toLowerCase();
+    if (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) command = { n: "new-idea", m: "annotate" }[letter];
     if (key === "i" && canToggleRewrite()) command = "insert-here";
     if (mac && event.metaKey && !event.ctrlKey && key === "j" && canToggleRewrite()) command = "rewrite-chat";
   } else if ((event.ctrlKey || event.metaKey) && !event.altKey) {

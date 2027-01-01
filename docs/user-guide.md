@@ -81,15 +81,38 @@ When Git is installed and the manuscript belongs to a repository, the status bar
 
 The notebook keeps what you want to remember about the book: an idea, an intention, a doubt, something to do. It works with the AI off, and its notes are never part of the text, the statistics or the exported book.
 
-Press **Ctrl+Alt+N** in any view, write, and press **Ctrl+Enter** to save. **Escape** cancels. With text selected in the manuscript, the note is about that passage. Without a selection, it is about the sentence where your cursor is. **About** can make it free, or tie it to the scene, the chapter or the book. A note written from another screen is free. A passage stays within one scene. For a longer selection, the note is about the chapter. The right-click menu of the manuscript and the **+** of the notebook do the same.
+**An idea.** Press **Ctrl+Alt+N** in any view (**⌘Option+N** on macOS), write, and press **Ctrl+Enter**. Your cursor, your selection and your place in the text do not move. An idea is always free, whatever is selected, and waits under **To sort**. **Develop** opens the same text in the notebook. **Escape** closes an empty window, and otherwise asks what becomes of the text.
 
-**Notebook**, above the text, opens the notes beside it. Search them without minding accents, or show those of **This chapter** or those **To do**. Click a note to read it whole. Its pencil edits it, and its **…** menu marks it as done, archives it or deletes it for good. **Archives**, at the end of the list, brings an archived note back. The arrows at the top of the panel give it more room.
+**An annotation.** Press **Ctrl+Alt+M** (**⌘Option+M** on macOS) to write about the selected words, or about the sentence of the cursor. A passage stays within one scene. For a longer selection, the note is about the chapter.
 
-A small mark stands beside the lines that have a note. Point at it to read the note, with a pencil to edit it and a bin to delete it. Click it to open the note in the notebook, and click again for the next note of the same line. **Go to the passage** does the reverse. Notes that are free, or about a whole scene, chapter or book, have no mark.
+**Notes**, above the text, opens them beside it. **Here** sorts them from the nearest: this passage, this scene, this chapter, then the book. **All** and **To do** show the others. Search without minding accents. The pencil of a note edits it, and its **…** menu holds the rest.
+
+A small mark stands beside the lines that have a note. Point at it to read the note, with a pencil to edit it and a bin to put it in the bin. Click it to open the note in the panel, and click again for the next note of the same line. **Go to the passage** does the reverse. Notes that are free, or about a whole scene, chapter or book, have no mark.
 
 A note follows its passage when you edit the text, rename the chapter or move it. It stays on a sentence that you reword, as long as the text just before and after it is the same. When the passage became another one, or when the same words stand in several places, Plume does not guess: the note goes under **To do**, shows the possible places, and waits for you. Go to the right place, then choose **Attach to the selection**, or turn it into a free note.
 
-**File → Export the notebook…** writes all the notes to a Markdown file, private ones included.
+#### Write in the notebook
+
+The **Notebook** tab, beside **Manuscript**, is a place for long notes: a plan, research, a scene you are not sure of. It works before the first chapter exists. Plume comes back to the note you left, and **Back to the manuscript** returns to your line.
+
+- **Writing.** The text is Markdown, with a title if you want one. It saves itself after a short pause. The eye shows it formatted, **Ctrl+F** finds words in it, and **F11** leaves only the page. A note holds up to 512 KB, about 80,000 words.
+- **Lists.** **To sort** has the free notes that are in no folder. **Recent**, **Favorites**, **To do**, **All notes** and **Notes on the manuscript** show the others. In a saga, a list can keep one volume.
+- **Folders and tags.** The **+** beside **Folders** makes one. **Put in a folder…**, in the menu of a note, moves the note, and the right-click menu of a folder renames it, moves it or removes it. Removing a folder deletes no note: they go to the folder above.
+- **Properties** hold the folder, the tags, the kind, what the note is about, its AI setting and its links to other notes, to pages of the Story Bible and to documents. They also show the notes that lead here, and **Related notes** of the same place or with the same words. Plume finds these on your computer, without a model.
+- **Earlier texts.** Plume keeps one from time to time while you write, and before a large cut. Bringing one back keeps the present text too, and never changes the AI setting of the note.
+- **Variants.** **Try another version** makes a second note beside the first, and **Compare** shows both. Neither replaces the other.
+- **Bin.** A note comes back from it with its folder and its links. **Delete for good…** cannot be undone.
+- **References** are documents you read for the book: Markdown, text, PDF or Word. Plume keeps a copy that it never changes. **Work on a copy** makes a note of the text, private for the AI until you decide otherwise.
+
+If a text could not be saved, or if Plume stopped while you were writing, it is under **Recovered texts**. If a note changed somewhere else, Plume replaces nothing and lets you keep both.
+
+#### From a note to the book
+
+Nothing in the notebook goes in the book by itself. In the menu of a note, **Put in the book…** asks where: at the cursor, at the end of a chapter, in a new scene or in a new chapter. It shows the exact result before you confirm, and starts again if the chapter changed meanwhile. Select words first to use only those. **Ctrl+Z** takes the text back. To undo a new scene, delete it. The note stays as it was.
+
+**Propose to the Story Bible…** opens a new page with the text. It is part of the Story Bible only once you save it there.
+
+**File → Export the notebook…** writes the notes to a Markdown file. When some are private for the AI or hold a reveal, Plume says how many and lets you leave them out. The bin, the recovered texts and the earlier texts are never in it.
 
 To use notes with the assistant, see [Attach notes to a request](#attach-notes-to-a-request).
 
@@ -229,9 +252,13 @@ Open **Context sent** under an answer to see which chapters, excerpts and summar
 
 #### Attach notes to a request
 
-The assistant never reads the notebook by itself. Open a note and choose **Attach to the assistant**, or choose **Attach a note…** in the **+** menu of the prompt. Nothing is sent yet. **Context of the request** shows the exact text of each note and where it will go. **Take off** removes one, and the × of the **notes** label removes all. The notes themselves stay in the notebook.
+To talk about one note, open it in the **Notebook** and click the bubble above it. The model gets that note and your message, and nothing of the book. With **Propose a text**, it writes the note again, or the words you selected in it, and you accept or refuse what you read. The exchange is not kept once you leave the note.
+
+To use notes in a request about the book, attach them. The assistant never reads the notebook by itself. Open a note and choose **Attach to the assistant**, or choose **Attach a note…** in the **+** menu of the prompt. Nothing is sent yet. **Context of the request** shows the exact text of each note and where it will go. **Take off** removes one, and the × of the **notes** label removes all. The notes themselves stay in the notebook.
 
 Write your message and send it as usual. A question, a rewrite, a new scene, an opinion and a review can use up to 12 notes. The other tasks, such as `/council`, `/compare` or `/check`, say that they do not use notes and send nothing. The notes leave with this message only: attach them again for the next one. After an error or a stop, they stay with your message. If a note changed in the meantime, Plume shows its new text and waits for you to send again.
+
+With **Up to this scene**, a note about a later part of the book is refused, and so is a note whose place is not certain. Free notes and notes about the book are allowed: you know what is in them.
 
 The conversation keeps the answers, and an answer can repeat what a note says. Choose **New conversation** under **What leaves, what stays** to go on without that history.
 

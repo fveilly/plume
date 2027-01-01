@@ -306,6 +306,7 @@ pub struct Project {
     canon: canon::CanonMemory,
     memory: memory::Memory,
     packs: history::Packs,
+    notes: notebook::NoteMemory,
 }
 
 impl Project {
@@ -341,6 +342,7 @@ impl Project {
             canon: canon::CanonMemory::default(),
             memory: memory::Memory::default(),
             packs: history::Packs::default(),
+            notes: notebook::NoteMemory::default(),
         };
         let _lock = project.lock()?;
         let config_path = project.path(CONFIG)?;
@@ -418,6 +420,7 @@ impl Project {
             canon: canon::CanonMemory::default(),
             memory: memory::Memory::default(),
             packs: history::Packs::default(),
+            notes: notebook::NoteMemory::default(),
         };
         project.check_books()?;
         Ok(project)
@@ -443,6 +446,10 @@ impl Project {
             "/specialist-runs/",
             "/notebook/",
             "/notebook-settings.json",
+            "/notebook-shelves.json",
+            "/notebook-history/",
+            "/notebook-trash/",
+            "/notebook-drafts/",
             "/library/",
         ] {
             if bytes[..original_len]
@@ -501,6 +508,7 @@ impl Project {
             canon: canon::CanonMemory::default(),
             memory: memory::Memory::default(),
             packs: history::Packs::default(),
+            notes: notebook::NoteMemory::default(),
         };
         check_version("project", current.config.schema_version)?;
         if !markdown::valid_separator(&current.config.scene_separator) {
@@ -537,6 +545,7 @@ impl Project {
             project.canon = self.canon.clone();
             project.memory = self.memory.clone();
             project.packs = self.packs.clone();
+            project.notes = self.notes.clone();
         }
         match self.book {
             Some(book) => project.book(book),

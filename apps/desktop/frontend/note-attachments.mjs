@@ -1,6 +1,6 @@
 import { aiTasks, sourceName, taskConfiguration, taskConnection } from "./ai-settings.mjs";
 import { formatNumber, t } from "./localization.mjs";
-import { folded, listNotes, noteDocument, noteWords } from "./notebook.mjs";
+import { folded, listNotes, noteDocument, noteWords } from "./note-parts.mjs";
 import { excerptOf } from "./passage-preview.mjs";
 
 /** The program accepts no more in one request. */
@@ -15,12 +15,16 @@ export const noNotes = { references: () => [], context: () => ({}), sent() {}, s
 
 const reference = ({ id, sha256 }) => ({ id, sha256 });
 
+/** A note the author lets Plume add by itself can also be attached by hand. A setting this version
+    does not know allows nothing. */
+export const allowsRequest = ({ ai }) => ai === "on_request" || ai === "automatic";
+
 /** The notes still attached once the notebook was read again, with what became of the others. */
 export function followed(attached, notes) {
   const kept = [], gone = [];
   for (const note of attached) {
     const now = notes.find(({ id }) => id === note.id);
-    if (now?.ai === "on_request") kept.push(now);
+    if (now && allowsRequest(now)) kept.push(now);
     else gone.push(now ? "private" : "deleted");
   }
   return { kept, gone };
@@ -58,7 +62,7 @@ export function destinations(ai) {
 
 /** The notes of the notebook that go with the next request, and with that one alone. They are shown
     whole before it leaves. The program reads them again itself: what is kept here only names them. */
-export function createNoteAttachments({ $, element, context, facts, read, notify, hint, startAfresh, near = null }) {
+export function createNoteAttachments({ $, element, context, facts, read, notify, hint, startAfresh, whole, near = null }) {
   let attached = [], project = null, open = false, busy = false;
   const chip = $("note-chip"), count = $("note-chip-count"), card = $("note-context"), list = $("note-context-list");
   const picker = $("note-picker"), search = $("note-picker-search"), choices = $("note-picker-list");
@@ -108,7 +112,7 @@ export function createNoteAttachments({ $, element, context, facts, read, notify
 
   /** Prepares the next request with a note. Nothing is sent or asked. */
   function add(note) {
-    if (note.ai !== "on_request") { hint(t("note-private-help")); return false; }
+    if (!allowsRequest(note)) { hint(t("note-private-help")); return false; }
     if (project !== context().project) { attached = []; project = context().project; }
     if (!has(note.id)) {
       if (attached.length >= mostNotes) { notify(t("notes-too-many", { count: mostNotes })); return false; }
@@ -117,6 +121,11 @@ export function createNoteAttachments({ $, element, context, facts, read, notify
     open = true;
     draw();
     return true;
+  }
+  /** The author sees all that would leave, and the list only holds the beginning of a long text. */
+  async function attach(note, box) {
+    const all = await whole(note.id).catch(notify);
+    box.checked = box.checked && Boolean(all) && add({ ...all, place: note.place });
   }
   function remove(id) {
     attached = attached.filter(note => note.id !== id);
@@ -128,6 +137,17 @@ export function createNoteAttachments({ $, element, context, facts, read, notify
     if (!attached.length) return;
     if (project !== projectId) { attached = []; draw(); return; }
     const { kept, gone } = followed(attached, notes);
+    kept.forEach((note, index) => {
+      if (!note.cut) return;
+      const before = attached.find(({ id }) => id === note.id);
+      if (before.sha256 === note.sha256) { kept[index] = { ...note, body: before.body, cut: false }; return; }
+      void whole(note.id).then(all => {
+        if (all && attached.some(({ id, sha256 }) => id === all.id && sha256 === all.sha256)) {
+          attached = attached.map(item => item.id === all.id ? { ...item, body: all.body, cut: false } : item);
+          draw();
+        }
+      }).catch(() => {});
+    });
     const isSame = !gone.length && kept.every((note, index) => note.sha256 === attached[index].sha256);
     attached = kept;
     if (gone.length) hint(t(gone.includes("private") ? "note-attached-private" : "note-attached-deleted"));
@@ -137,21 +157,21 @@ export function createNoteAttachments({ $, element, context, facts, read, notify
 
   function drawChoices() {
     const notes = listNotes(offered, { query: search.value });
-    const eligible = notes.filter(note => note.ai === "on_request");
+    const eligible = notes.filter(allowsRequest);
     // Off until it is measured with authors: `near` tells what is open.
     const allowed = near && !search.value.trim() ? nearestFirst(eligible, near()) : eligible;
     choices.replaceChildren(...allowed.map(note => {
       const item = element("li"), label = element("label"), box = element("input"), words = element("span");
       box.type = "checkbox";
       box.checked = has(note.id);
-      box.addEventListener("change", () => { if (box.checked) box.checked = add(note); else remove(note.id); });
+      box.addEventListener("change", () => { if (box.checked) void attach(note, box); else remove(note.id); });
       const { title, rest } = noteWords(note);
       words.append(element("strong", title), element("small", [facts(note), excerptOf(rest.slice(0, 300), 80)].filter(Boolean).join(" · ")));
       label.append(box, words);
       item.append(label);
       return item;
     }));
-    const hidden = offered.filter(note => note.state !== "archived" && note.ai !== "on_request").length;
+    const hidden = offered.filter(note => note.state !== "archived" && !allowsRequest(note)).length;
     const empty = $("note-picker-empty");
     empty.hidden = Boolean(allowed.length);
     empty.textContent = t(folded(search.value).trim() ? "notebook-no-match" : "note-picker-empty");
@@ -186,7 +206,7 @@ export function createNoteAttachments({ $, element, context, facts, read, notify
   });
 
   return {
-    add, follow, choose, localize: draw,
+    add, follow, choose, localize: draw, allows: allowsRequest,
     /** What the request names. */
     references: () => attached.map(reference),
     /** The request took these notes: the next one starts without them. */

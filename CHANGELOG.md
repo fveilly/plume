@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- The notebook has its own tab, **Notebook**, between the manuscript and the Story Bible. Write long notes there in Markdown, with a preview, a search and a focus mode. Notes save themselves
+- **Ctrl+Alt+N** now always writes a free idea, even when text is selected. It waits under **To sort**. To write about a passage, use **Annotate**, **Ctrl+Alt+M**
+- Folders, tags, favorites, a search in all the notes, and links between notes, pages of the Story Bible and documents
+- A deleted note goes to a bin first. Plume also keeps earlier texts of a note, and the text you were writing if it could not be saved
+- **Put in the book…** copies a note at the cursor, at the end of a chapter, in a new scene or in a new chapter, after you read the result. **Propose to the Story Bible…** opens a page with its text
+- Ask the assistant about one note, or for another way to write it. Only that note is sent, and nothing changes until you accept
+- Keep two versions of an idea side by side, and compare them
+- The documents that you read for the book have a place in the notebook, under **References**
+- The notes beside the text can start with those nearest to the cursor
+- With **Up to this scene**, a note about a later part of the book is no longer sent
+- Exporting the notebook says how many notes are private, and can leave them out
+- Saving a note is much faster when there are hundreds of them
+- Plume 0.3.0 still opens these projects. It does not show folders, and cannot save a note longer than 64 KB
+
 ## 0.3.0
 
 - An author's notebook, for ideas, doubts and promises to keep. **Ctrl+Alt+N** writes a note from anywhere, with the AI on or off. Notes stay on your computer, apart from the text of the book and from every export of it

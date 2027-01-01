@@ -61,11 +61,14 @@ pub fn localized(
     };
     // Windows takes AltGr for Ctrl+Alt, and some keyboards write a letter with AltGr+N. There the
     // page reads the keys, and the menu only shows them.
-    let note = if cfg!(target_os = "windows") {
-        let label = format!("{}\tCtrl+Alt+N", l("note-add"));
-        MenuItem::with_id(app, "add-note", label, true, None::<&str>)?
-    } else {
-        item("add-note", "note-add", Some("CmdOrCtrl+Alt+N"))?
+    let note = |id, name, key| {
+        if cfg!(target_os = "windows") {
+            let label = format!("{}\tCtrl+Alt+{key}", l(name));
+            MenuItem::with_id(app, id, label, true, None::<&str>)
+        } else {
+            let keys = format!("CmdOrCtrl+Alt+{key}");
+            MenuItem::with_id(app, id, l(name), true, Some(&keys))
+        }
     };
     let edit = SubmenuBuilder::new(app, l("edit-menu"))
         .item(&item("undo", "undo", Some("CmdOrCtrl+Z"))?)
@@ -78,7 +81,8 @@ pub fn localized(
         .separator()
         .item(&item("find", "find", Some("CmdOrCtrl+F"))?)
         .separator()
-        .item(&note)
+        .item(&note("new-idea", "note-new", "N")?)
+        .item(&note("annotate", "note-annotate", "M")?)
         .build()?;
     let format = SubmenuBuilder::new(app, l("format-menu"))
         .item(&item("bold", "bold", Some("CmdOrCtrl+B"))?)
@@ -101,6 +105,7 @@ pub fn localized(
         .build()?;
     let mut view = SubmenuBuilder::new(app, l("view-menu"))
         .text("open-manuscript-view", l("manuscript"))
+        .text("open-notebook-view", l("notebook-short"))
         .text("open-worldbuilding-view", l("story-bible"))
         .text("open-translation-view", l("translation"))
         .separator()

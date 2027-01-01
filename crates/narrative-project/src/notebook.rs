@@ -2,14 +2,22 @@
 //!
 //! Each note is one JSON file named after its ID. The manuscript, its history and the Story Bible
 //! never read them. A file that cannot be read is listed by its name and never written again.
+//! How the author arranges the notes, their earlier texts and the bin are in files of their own.
 
+mod find;
+mod keep;
 mod place;
+mod shelves;
 
+pub use find::FoundNote;
+pub(crate) use find::NoteMemory;
+pub use keep::{NoteVersion, UnsavedNote};
 pub use place::{NoteAnchor, NotePlace, NoteScene, NoteSpot};
+pub(crate) use shelves::SHELVES;
+pub use shelves::{Folder, LinkKind, NoteLink, Shelf, ShelfChange, Shelves};
 
 use crate::{
-    Error, Manifest, Project, RangeBuffer, Result, SCHEMA_VERSION, json_bytes, merge::names_in,
-    storage,
+    Manifest, Project, RangeBuffer, Result, SCHEMA_VERSION, json_bytes, merge::names_in, storage,
 };
 use narrative_core::{ByteRange, ContentHash};
 use serde::{Deserialize, Serialize};
@@ -23,17 +31,20 @@ use uuid::Uuid;
 
 pub(crate) const NOTEBOOK: &str = ".narrative/notebook";
 pub const NOTE_TITLE_BYTES: usize = 512;
-pub const NOTE_BODY_BYTES: usize = 64 * 1024;
+/// A long chapter or a working document. Versions before 0.4 read a longer note than 64 KB up to
+/// 1 MB of file, but refuse to save it.
+pub const NOTE_BODY_BYTES: usize = 512 * 1024;
 /// What the whole notebook allows.
 const SETTINGS: &str = ".narrative/notebook-settings.json";
-/// A note with its passage and what stands around it stays far under this.
-const MAX_NOTE_BYTES: u64 = 1024 * 1024;
+const MAX_SETTINGS_BYTES: u64 = 1024 * 1024;
+/// JSON writes a byte of the text with six at most. The passage and the rest stay under the megabyte.
+const MAX_NOTE_BYTES: u64 = NOTE_BODY_BYTES as u64 * 6 + 1024 * 1024;
 
 #[derive(Debug, thiserror::Error)]
 pub enum NotebookError {
     #[error("write something in the note before saving it")]
     Empty,
-    #[error("the title of a note is a single line of up to 512 bytes, and its text at most 64 KB")]
+    #[error("the title of a note is a single line of up to 512 bytes, and its text at most 512 KB")]
     InvalidText,
     #[error("the note changed since it was opened; both texts are kept")]
     Changed,
@@ -53,6 +64,30 @@ pub enum NotebookError {
     LongPassage,
     #[error("this setting for the AI is not known to this version of Plume")]
     UnknownPolicy,
+    #[error("this earlier text is not there any more")]
+    UnknownVersion,
+    #[error("another note with the same ID is already there; nothing was moved")]
+    AlreadyThere,
+    #[error("this folder does not exist any more")]
+    UnknownFolder,
+    #[error("the name of a folder is a single line of up to 160 bytes")]
+    FolderName,
+    #[error("a folder has this name already; choose another one")]
+    FolderNameTaken,
+    #[error("a folder cannot go inside itself")]
+    FolderInItself,
+    #[error("the notebook holds up to 500 folders, 8 inside each other")]
+    TooManyFolders,
+    #[error("a note takes up to 20 tags of 80 bytes each")]
+    Tags,
+    #[error("this link leads nowhere")]
+    UnknownLink,
+    #[error("a note takes up to 50 links")]
+    TooManyLinks,
+    #[error(
+        "the folders of the notebook cannot be read; their file was left as it was, and the notes are all here"
+    )]
+    UnreadableShelves,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -192,6 +227,17 @@ impl StoredNote {
     }
 }
 
+/// A change of a note that leaves its text alone.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct NoteChange {
+    pub kind: Option<NoteKind>,
+    pub state: Option<NoteState>,
+    pub reveal: Option<bool>,
+    pub ai: Option<NoteAi>,
+    pub scope: Option<NoteScopeDraft>,
+}
+
 /// What the author wrote. The project adds the rest.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -261,7 +307,7 @@ impl Project {
         if storage::metadata(&path)?.is_none() {
             return Ok(NotebookSettings::default());
         }
-        let bytes = storage::read(&path, MAX_NOTE_BYTES)?;
+        let bytes = storage::read(&path, MAX_SETTINGS_BYTES)?;
         Ok(serde_json::from_slice(&bytes).unwrap_or_default())
     }
 
@@ -276,9 +322,13 @@ impl Project {
     /// Every note, the last changed first, with its place in the recorded text.
     pub fn notebook(&self) -> Result<Notebook> {
         let (notes, unreadable) = self.stored_notes()?;
-        if notes.is_empty() {
+        if notes.iter().all(|note| note.note.scope == NoteScope::Free) {
+            let free = |stored| NoteView {
+                place: NotePlace::Here { scene: None },
+                stored,
+            };
             return Ok(Notebook {
-                notes: Vec::new(),
+                notes: notes.into_iter().map(free).collect(),
                 unreadable,
             });
         }
@@ -300,12 +350,12 @@ impl Project {
     /// or not.
     pub fn place_notes(&self, buffer: &RangeBuffer) -> Result<HashMap<Uuid, NotePlace>> {
         let document_id = buffer.saved.document_id;
-        let (notes, _) = self.stored_notes()?;
+        let (notes, _) = self.kept_notes(NOTEBOOK)?;
         let anchors: Vec<_> = notes
             .iter()
-            .filter_map(|stored| match &stored.note.scope {
+            .filter_map(|kept| match &kept.stored.note.scope {
                 NoteScope::Passage { anchor } if anchor.saved.document_id == document_id => {
-                    Some((stored.note.id, anchor))
+                    Some((kept.stored.note.id, anchor))
                 }
                 _ => None,
             })
@@ -373,7 +423,9 @@ impl Project {
         }
         self.update_gitignore()?;
         storage::mkdir(&self.path(NOTEBOOK)?)?;
-        self.write_note(note, &path, false)
+        let stored = self.write_note(note, &path, false)?;
+        let _ = self.drop_unsaved(id);
+        Ok(stored)
     }
 
     pub fn update_note(&self, expected: &NoteRef, draft: NoteDraft) -> Result<StoredNote> {
@@ -382,17 +434,39 @@ impl Project {
         let mut note = known.note.clone();
         self.fill_note(&mut note, draft)?;
         if note == known.note {
+            let _ = self.drop_unsaved(note.id);
             return Ok(known);
         }
-        note.revision += 1;
-        note.modified_at_unix_ms = now().max(note.modified_at_unix_ms);
-        self.write_note(note, &path, true)
+        self.keep_version(&known, &note, false)?;
+        self.replace_note(note, &path)
+    }
+
+    /// Changes what the author says of a note, and not its text.
+    pub fn amend_note(&self, expected: &NoteRef, change: NoteChange) -> Result<StoredNote> {
+        let _lock = self.lock()?;
+        let (path, known) = self.expect_note(expected)?;
+        let mut note = known.note.clone();
+        let draft = NoteDraft {
+            title: note.title.clone(),
+            body: note.body.clone(),
+            kind: change.kind.unwrap_or(note.kind),
+            state: change.state.unwrap_or(note.state),
+            reveal: change.reveal.unwrap_or(note.reveal),
+            ai: change.ai.unwrap_or_else(|| note.ai.clone()),
+            scope: change.scope,
+        };
+        self.fill_note(&mut note, draft)?;
+        if note == known.note {
+            return Ok(known);
+        }
+        self.replace_note(note, &path)
     }
 
     /// Removes a note for good.
     pub fn delete_note(&self, expected: &NoteRef) -> Result<()> {
         let _lock = self.lock()?;
-        let (path, _) = self.expect_note(expected)?;
+        let (path, known) = self.expect_note(expected)?;
+        self.forget_traces(&known.note)?;
         storage::at(&path, fs::remove_file(&path))?;
         storage::sync_parent(&path)
     }
@@ -491,27 +565,8 @@ impl Project {
 
     /// The readable notes, the last changed first, and the names of the other files.
     fn stored_notes(&self) -> Result<(Vec<StoredNote>, Vec<String>)> {
-        let mut notes = Vec::new();
-        let mut unreadable = Vec::new();
-        for name in names_in(&self.path(NOTEBOOK)?)? {
-            let Some(stem) = name.strip_suffix(".json") else {
-                continue;
-            };
-            let stored = stem
-                .parse()
-                .ok()
-                .and_then(|id| self.read_note(id, &self.note_path(id).ok()?).ok());
-            match stored {
-                Some(stored) => notes.push(stored),
-                None => unreadable.push(name),
-            }
-        }
-        notes.sort_by_key(|stored| {
-            (
-                std::cmp::Reverse(stored.note.modified_at_unix_ms),
-                stored.note.id,
-            )
-        });
+        let (notes, unreadable) = self.kept_notes(NOTEBOOK)?;
+        let notes = notes.iter().map(|kept| kept.stored.clone()).collect();
         Ok((notes, unreadable))
     }
 
@@ -555,7 +610,10 @@ impl Project {
         &self,
         source: &Self,
         places: &HashMap<Option<Uuid>, Uuid>,
+        pages: &HashMap<Uuid, Uuid>,
     ) -> Result<()> {
+        self.absorb_kept_notes(source, places)?;
+        self.absorb_shelves(source, pages)?;
         for name in names_in(&source.path(NOTEBOOK)?)? {
             let Some(id) = name
                 .strip_suffix(".json")
@@ -567,16 +625,10 @@ impl Project {
             let to = self.note_path(id)?;
             storage::mkdir(&self.path(NOTEBOOK)?)?;
             match source.read_note(id, &from) {
-                Ok(StoredNote { mut note, .. }) => {
-                    note.project_id = self.config.project_id;
-                    if let NoteScope::Book { book_id } = &mut note.scope
-                        && let Some(new) = places.get(book_id)
-                    {
-                        *book_id = Some(*new);
-                    }
-                    self.write_note(note, &to, false)?;
+                Ok(StoredNote { note, .. }) => {
+                    self.write_note(self.moved_note(note, places), &to, false)?;
                 }
-                Err(Error::Notebook(_)) => {
+                Err(error) if keep::is_notebook_error(&error) => {
                     storage::write(
                         &to,
                         &storage::read(&from, crate::MAX_METADATA_BYTES)?,
@@ -589,16 +641,30 @@ impl Project {
         Ok(())
     }
 
+    /// The note as this project writes it, about the same book under its new ID.
+    fn moved_note(&self, mut note: Note, places: &HashMap<Option<Uuid>, Uuid>) -> Note {
+        note.project_id = self.config.project_id;
+        if let NoteScope::Book { book_id } = &mut note.scope
+            && let Some(new) = places.get(book_id)
+        {
+            *book_id = Some(*new);
+        }
+        note
+    }
+
     /// Gives the notes about the only book the ID it gets in a saga. The caller holds the lock.
     pub(crate) fn name_book_in_notes(&self, book: Uuid) -> Result<()> {
-        let (notes, _) = self.stored_notes()?;
-        for StoredNote { mut note, .. } in notes {
-            if note.scope == (NoteScope::Book { book_id: None }) {
-                note.scope = NoteScope::Book {
-                    book_id: Some(book),
-                };
-                let path = self.note_path(note.id)?;
-                self.write_note(note, &path, true)?;
+        for directory in [NOTEBOOK, keep::BIN] {
+            let (notes, _) = self.kept_notes(directory)?;
+            for kept in notes {
+                let mut note = kept.stored.note.clone();
+                if note.scope == (NoteScope::Book { book_id: None }) {
+                    note.scope = NoteScope::Book {
+                        book_id: Some(book),
+                    };
+                    let path = self.checked_file_path(&format!("{directory}/{}.json", note.id))?;
+                    self.write_note(note, &path, true)?;
+                }
             }
         }
         Ok(())

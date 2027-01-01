@@ -22,6 +22,7 @@ mod markdown_preview;
 pub mod merge;
 mod model_trial;
 mod naming;
+mod note_turn;
 mod notebook;
 mod opinion;
 mod passage_revision;
@@ -54,6 +55,7 @@ pub use narrative_providers::{
 pub use narrative_workflows::model_trial::{
     Configuration as TrialConfiguration, Task as TrialTask,
 };
+pub use note_turn::{EarlierMessage, NoteAnswer, NotePlan, NoteTurn};
 pub use notebook::{NotebookRequest, NotebookResponse};
 pub use passage_revision::{PassageConnection, PassagePreview, PassageTurn};
 pub use rewrite::{RewriteRef, RewriteSelection, RewriteTurn};

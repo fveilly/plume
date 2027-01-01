@@ -249,7 +249,7 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
   }
 
   /** Turns the open page into a form, or opens an empty one. */
-  async function editWikiPage(page = null) {
+  async function editWikiPage(page = null, written = null) {
     await action(async () => {
       if (!await canLeave()) return;
       const rows = await request("list_entities", { query: null });
@@ -258,7 +258,7 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
         if (page) await story.ready;
         return { name: name || "…", kind, traits: lines?.traits(story.data?.traits ?? []) ?? [] };
       });
-      editor.start(page, rows);
+      editor.start(page, rows, written);
       images = shown;
       lines = page && createStoryEditor({ element, pages: rows, story: passagesOf });
       render();
@@ -906,6 +906,8 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     /** Reads the story of the open page again, and leaves the page where it is. */
     refreshStory: () => { if (state.page === "catalog" && state.record) return readStory(); },
     openPage: id => showPage("catalog", id, null, ""),
+    /** Starts a page with a text from elsewhere. Nothing is saved before the author says so. */
+    compose: written => editWikiPage(null, written),
     /** Opens one decision, as proposed from a council finding. */
     showDecision: (id, revision) => showPage("decisions", id, revision.id),
     refreshLabels: render,

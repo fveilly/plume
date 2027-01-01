@@ -76,8 +76,9 @@ export function createPageEditor({ element, button, kindName, format, save, canc
     isOpen: () => Boolean(open),
     get node() { return open?.form; },
     get page() { return open?.page; },
-    /** Starts writing `page`, or a new one when it is null. */
-    start(page, rows) {
+    /** Starts writing `page`, or a new one when it is null. `written` is a text that is proposed and
+        not saved. */
+    start(page, rows, written = null) {
       const { name: title = "", kind: current = usualKinds[0] } = page?.entry.metadata ?? {};
       const form = element("form", undefined, "page-editor");
       if (page) form.dataset.existing = "";
@@ -115,6 +116,7 @@ export function createPageEditor({ element, button, kindName, format, save, canc
       form.addEventListener("submit", event => { event.preventDefault(); void save(); });
       open = { page, form, name, kind, otherKind, body, error };
       open.first = values();
+      if (written) { name.value = written.name; body.value = written.body; }
     },
     focus() {
       if (!open) return;

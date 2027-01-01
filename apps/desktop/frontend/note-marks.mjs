@@ -18,8 +18,9 @@ export const nextNote = (ids, open) => ids[(ids.indexOf(open) + 1) % ids.length]
 const size = 14;
 
 /** The marks beside the passages that have a note, and the light on the passage of the open one.
-    Pointing at a mark shows its notes and their passage. Nothing is written in the text. */
-export function createNoteMarks({ editor, layer, card, label, pick, preview }) {
+    Pointing at a mark shows its notes and their passage. `point` shows them in the list instead, and
+    answers whether the list is there. Nothing is written in the text. */
+export function createNoteMarks({ editor, layer, card, label, pick, preview, point }) {
   let spans = [], lit = null, enabled = false, measured = null, frame, timer;
   let shown = null, pointed = null, waiting;
 
@@ -27,6 +28,7 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview }) {
     clearTimeout(waiting);
     if (!shown) return;
     shown = pointed = null;
+    point(null);
     card.hidden = true;
     card.replaceChildren();
     schedule();
@@ -37,6 +39,12 @@ export function createNoteMarks({ editor, layer, card, label, pick, preview }) {
     clearTimeout(waiting);
     if (shown === button || !button.isConnected) return;
     const notes = button.dataset.notes.split(" ");
+    if (point(notes)) {
+      shown = button;
+      pointed = notes.includes(lit) ? lit : notes[0];
+      schedule();
+      return;
+    }
     const parts = notes.map(id => preview(id, close)).filter(Boolean);
     if (!parts.length) { close(); return; }
     shown = button;

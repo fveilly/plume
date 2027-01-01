@@ -31,8 +31,9 @@ const STAGING: &str = ".narrative/import";
 /// Lists the files an import puts in place. While it exists, the import can be taken back.
 const JOURNAL: &str = ".narrative/pending-import.json";
 /// The files that an import may replace. Everything else it writes is new.
-const REPLACED: [&str; 11] = [
+const REPLACED: [&str; 12] = [
     images::LIST,
+    crate::notebook::SHELVES,
     "bible/catalog.json",
     "bible/decisions/index.json",
     "bible/knowledge.json",
@@ -679,11 +680,15 @@ impl Project {
         staged.absorb_analyses(sources, &names, &relabel)?;
         staged.absorb_images(sources, &relabel)?;
         staged.absorb_passage_locks(sources)?;
+        let shelves = self.checked_file_path(crate::notebook::SHELVES)?;
+        if storage::metadata(&shelves)?.is_some() {
+            copy_file(&shelves, &staged.path(crate::notebook::SHELVES)?)?;
+        }
         for (source, places) in sources[1..].iter().zip(&own_places) {
             for directory in &BY_CONTENT[1..] {
                 staged.copy_records(&source.project, directory)?;
             }
-            staged.absorb_notes(&source.project, places)?;
+            staged.absorb_notes(&source.project, places, &relabel.ids)?;
         }
         for name in RULES {
             self.adopt_rules(&staged, &sources[1..], name)?;

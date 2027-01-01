@@ -24,10 +24,11 @@ export function createNotice({ root, text, close, action, clock = globalThis }) 
 
   return {
     /** `act` is what the button of the message does. Without one, the message has no button. Good
-        news does not look like an error. */
-    show(message, act = null, good = false) {
+        news does not look like an error. `label` names the button. */
+    show(message, act = null, good = false, label = "") {
       text.textContent = message;
       root.classList.toggle("good", good);
+      if (act) action.textContent = label;
       action.hidden = !act;
       action.onclick = act && (() => { hide(); act(); });
       root.hidden = false;

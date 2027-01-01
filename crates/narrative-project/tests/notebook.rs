@@ -221,7 +221,7 @@ fn empty_and_oversized_notes_are_refused() {
     let create = |draft| refused(project.create_note(Uuid::new_v4(), draft));
     assert!(matches!(create(idea(" \n ")), NotebookError::Empty));
     assert!(matches!(
-        create(idea(&"é".repeat(33 * 1024))),
+        create(idea(&"é".repeat(257 * 1024))),
         NotebookError::InvalidText
     ));
     for title in ["Deux\nlignes".to_owned(), "a".repeat(513)] {

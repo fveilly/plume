@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { folded, listNotes, noteDocument, noteDraft, noteWords, notebookMarkdown, sentenceAt, shownSpans, trimmedRange } from "../frontend/notebook.mjs";
+import { nearGroups, notebookMarkdown, sentenceAt, shownSpans, trimmedRange } from "../frontend/notebook.mjs";
+import { folded, listNotes, noteDocument, noteDraft, noteWords, shownWords } from "../frontend/note-parts.mjs";
 import { marksByLine, nextNote } from "../frontend/note-marks.mjs";
 
 let made = 0;
@@ -13,10 +14,10 @@ const passage = (document_id, quote) => ({ kind: "passage", anchor: { saved: { d
 const bodies = notes => notes.map(({ body }) => body);
 
 test("the first line names a note without a title, and nothing of its text is hidden", () => {
-  assert.deepEqual(noteWords({ body: "\n## Le *bouton*\n\nIl est bleu.\n" }), { title: "Le bouton", rest: "Il est bleu." });
-  assert.deepEqual(noteWords({ body: "Vérifier" }), { title: "Vérifier", rest: "" });
-  assert.deepEqual(noteWords({ title: "Le bouton", body: "Il est bleu." }), { title: "Le bouton", rest: "Il est bleu." });
-  assert.deepEqual(noteWords({ body: "- \nla suite" }), { title: "-", rest: "la suite" });
+  assert.deepEqual(noteWords({ body: "\n## Le *bouton*\n\nIl est bleu.\n" }), { title: "Le bouton", rest: "Il est bleu.", isCut: false });
+  assert.deepEqual(noteWords({ body: "Vérifier" }), { title: "Vérifier", rest: "", isCut: false });
+  assert.deepEqual(noteWords({ title: "Le bouton", body: "Il est bleu." }), { title: "Le bouton", rest: "Il est bleu.", isCut: false });
+  assert.deepEqual(noteWords({ body: "- \nla suite" }), { title: "-", rest: "la suite", isCut: false });
   const long = "mot ".repeat(60).trim();
   const { title, rest } = noteWords({ body: long });
   assert.ok(title.length <= 92 && title.endsWith("…"));
@@ -101,8 +102,29 @@ test("the export is a Markdown text apart, with the passage as a quotation", () 
 });
 
 test("the text of a note is only shown through the renderer that escapes it", () => {
-  const code = readFileSync(new URL("../frontend/notebook.mjs", import.meta.url), "utf8");
-  const written = [...code.matchAll(/innerHTML = ([^;]+);/gu)].map(([, value]) => value);
-  assert.deepEqual(written.filter(value => !value.startsWith("`<svg")), ["html"]);
-  assert.match(code, /renderMarkdown\(rest\)\.then\(html =>/u);
+  const read = name => readFileSync(new URL(`../frontend/${name}.mjs`, import.meta.url), "utf8");
+  const written = name => [...read(name).matchAll(/(?:innerHTML = |insertAdjacentHTML\()([^;]+);/gu)].map(([, value]) => value);
+  assert.deepEqual(written("note-parts"), ["svg(name)", "html"]);
+  for (const name of ["notebook", "carnet", "note-attachments", "note-assistant", "note-references", "note-transfer"]) assert.deepEqual(written(name), [], name);
+  assert.match(read("note-parts"), /const html = await renderMarkdown\(text\)/u);
+});
+
+test("a long first line is read once, on a closed row and on an open one", () => {
+  const long = `${"mot ".repeat(60).trim()}.`;
+  const closed = shownWords({ body: `${long}\n\nLa suite.` }), open = shownWords({ body: `${long}\n\nLa suite.` }, true);
+  assert.ok(closed.title.endsWith("…"));
+  assert.equal(closed.rest, "");
+  assert.deepEqual([open.title, open.rest], [long, "La suite."]);
+  assert.deepEqual(shownWords({ body: "Court\n\nLa suite." }).rest, "La suite.");
+});
+
+test("the notes near the cursor are each in one group, the nearest first", () => {
+  const at = (start, end, scene) => ({ scope: passage("a", "x"), place: { state: "attached", passage: { selection_utf16: { start, end }, scene: { id: scene } } } });
+  const notes = [note("volume", { scope: { kind: "book", book_id: "one" } }), note("autre volume", { scope: { kind: "book", book_id: "two" } }),
+    note("chapitre", { scope: { kind: "chapter", document_id: "a" } }), note("scène", at(50, 60, "s1")), note("passage", at(5, 12, "s1")),
+    note("autre scène", at(90, 99, "s2")), note("perdue", { scope: passage("a", "x"), place: { state: "missing" } }), note("libre"), note("ailleurs", { scope: { kind: "chapter", document_id: "b" } })];
+  const groups = nearGroups(notes, { document: "a", scene: "s1", caret: { start: 8, end: 8 }, book: "one" });
+  assert.deepEqual(groups.map(([name, found]) => [name, bodies(found)]), [["passage", ["passage"]], ["scene", ["scène"]],
+    ["chapter", ["chapitre", "autre scène", "perdue"]], ["book", ["volume"]]]);
+  assert.deepEqual(nearGroups(notes, { document: null }), []);
 });

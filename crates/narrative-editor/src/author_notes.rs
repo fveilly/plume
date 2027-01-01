@@ -10,7 +10,10 @@ use narrative_project::{
 };
 use narrative_providers::{EvidenceRole, RequestEvidence};
 use serde::Serialize;
-use std::{collections::HashSet, ops::Range};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+};
 use uuid::Uuid;
 
 const MOST: usize = 12;
@@ -38,6 +41,10 @@ pub enum AttachedNoteError {
         "an attached note tells what the reader does not know yet; take it off or allow the whole book"
     )]
     Reveals,
+    #[error(
+        "an attached note is about a later part of the book, or its place is not certain; take it off or allow the whole book"
+    )]
+    Later,
     #[error(
         "the request needs {needed} input units with its notes, and this connection allows {cap}; take off a note or choose a smaller scope"
     )]
@@ -89,6 +96,9 @@ pub(crate) fn evidence(
     about: &About<'_>,
 ) -> Result<Vec<RequestEvidence>> {
     let chosen = chosen(project, attached, options.is_bounded())?;
+    if options.is_bounded() {
+        refuse_later(project, &chosen, about)?;
+    }
     let added = if options.automatic_notes {
         automatic(project, options, about)?
     } else {
@@ -316,6 +326,74 @@ fn chosen(project: &Project, attached: &[NoteRef], is_bounded: bool) -> Result<V
         notes.push(stored.note);
     }
     Ok(notes)
+}
+
+/// Refuses the notes about what comes after the scene of a request kept to it, in the order of
+/// reading, and those whose place is not known for sure: they could be about it too.
+fn refuse_later(project: &Project, notes: &[Note], about: &About<'_>) -> Result<()> {
+    if notes.iter().all(|note| note.scope == NoteScope::Free) {
+        return Ok(());
+    }
+    let manifest = project.whole().manifest()?;
+    let rank = |id: Uuid| {
+        let mut chapters = manifest.chapters.iter();
+        chapters.position(|chapter| chapter.document_id == id)
+    };
+    let open = rank(about.document_id);
+    let open_book = project.book_of(about.document_id)?;
+    let chapter = open_book.chapter_by_id(about.document_id)?;
+    let scenes = &chapter.revision().scenes;
+    let last = scenes
+        .iter()
+        .rposition(|scene| scene.byte_range.start < about.range.end.max(1));
+    let places: HashMap<_, _> = project
+        .notebook()?
+        .notes
+        .into_iter()
+        .map(|view| (view.stored.note.id, view.place))
+        .collect();
+    let is_read = |document_id: Uuid, scene_id: Option<Uuid>| {
+        if document_id != about.document_id {
+            return rank(document_id) < open && rank(document_id).is_some();
+        }
+        scene_id.is_none_or(|id| scenes.iter().position(|scene| scene.id == id) <= last)
+    };
+    let book_place = |id: Uuid| project.books().iter().position(|book| book.id == id);
+    let is_known = |note: &Note| match (&note.scope, places.get(&note.id)) {
+        (NoteScope::Free, _) => true,
+        (
+            NoteScope::Passage { anchor },
+            Some(NotePlace::Attached {
+                passage,
+                provisional: false,
+            }),
+        ) => {
+            let scene = passage.scene.as_ref().map(|scene| scene.id);
+            is_read(anchor.saved.document_id, scene)
+        }
+        (
+            NoteScope::Scene {
+                document_id,
+                scene_id,
+            },
+            Some(NotePlace::Here { .. }),
+        ) => is_read(*document_id, Some(*scene_id)),
+        (NoteScope::Chapter { document_id }, Some(NotePlace::Here { .. })) => {
+            is_read(*document_id, None)
+        }
+        (NoteScope::Book { book_id }, Some(NotePlace::Here { .. })) => {
+            let here = open_book.current_book().map(|book| book.id);
+            match (book_id.and_then(book_place), here.and_then(book_place)) {
+                (Some(book), Some(here)) => book <= here,
+                _ => book_id.is_none(),
+            }
+        }
+        _ => false,
+    };
+    match notes.iter().all(is_known) {
+        true => Ok(()),
+        false => Err(AttachedNoteError::Later.into()),
+    }
 }
 
 /// The same for a request that gets nothing else.

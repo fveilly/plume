@@ -2,7 +2,7 @@
 //! provider is a server of this computer that keeps the requests it gets.
 
 use narrative_editor::{
-    Editor, EditorialTurn, LocalPlan, PassageConnection, PassageTurn, RewriteTurn,
+    Editor, EditorialTurn, LocalPlan, NoteTurn, PassageConnection, PassageTurn, RewriteTurn,
 };
 use narrative_project::{
     Project,
@@ -624,4 +624,129 @@ fn notes_change_neither_the_exports_nor_the_statistics() {
     let before = whole();
     book.notes();
     assert!(whole() == before);
+}
+
+#[tokio::test]
+async fn a_request_kept_to_its_scene_refuses_a_note_about_what_comes_after() {
+    let book = Book::new();
+    let next = book.editor.workspace().unwrap().chapters[1].document_id;
+    let [first, second] = [0, 1].map(|index| book.chapter.scenes[index].id);
+    let here = book.document();
+    let scene = |id| json!({"kind": "scene", "document_id": here, "scene_id": id});
+    let passage = |words: &str| json!({"kind": "passage", "buffer": book.buffer(), "selection_utf16": book.selection(words)});
+    let connection = PassageConnection::Simulation;
+    let asked = |scope: Value, reading: &str| {
+        let note = book.note(json!({"body": "Une note.", "scope": scope}));
+        let mut turn = serde_json::to_value(json!({"kind": "ask", "binding": book.chapter.binding,
+            "scope": {"kind": "scene", "scene_id": first}, "question": "Qui ferme le tiroir ?",
+            "notes": [note], "context": {"reading": reading}}))
+        .unwrap();
+        turn["context"]["reading"] = json!(reading);
+        let preview = book
+            .editor
+            .preview_editorial_review(&from::<EditorialTurn>(turn), &connection);
+        preview.map(plan).map_err(|error| error.to_string())
+    };
+    let refusal = "an attached note is about a later part of the book, or its place is not certain; take it off or allow the whole book";
+    for scope in [
+        json!({"kind": "free"}),
+        json!({"kind": "book"}),
+        json!({"kind": "chapter", "document_id": here}),
+        scene(first),
+        passage(BUTTON),
+    ] {
+        assert!(asked(scope.clone(), "here").is_ok(), "{scope}");
+    }
+    for scope in [
+        scene(second),
+        json!({"kind": "chapter", "document_id": next}),
+        passage("Le gardien referma le tiroir."),
+    ] {
+        assert_eq!(
+            asked(scope.clone(), "here").unwrap_err(),
+            refusal,
+            "{scope}"
+        );
+        // The author allowed the whole book: the same note goes.
+        assert!(asked(scope.clone(), "whole").is_ok(), "{scope}");
+    }
+}
+
+#[tokio::test]
+async fn a_question_about_a_note_sends_that_note_and_nothing_else() {
+    let book = Book::new();
+    let [passage, _, _, private, ..] = book.notes();
+    let provider = Provider::new(
+        json!({"answer": "Plus court.", "text": "Ramener le bouton à la fin."}),
+        32_768,
+    );
+    let connection = &provider.connection;
+    let turn = |value: Value| from::<NoteTurn>(value);
+    for rewrite in [false, true] {
+        let turn = turn(
+            json!({"note": passage, "message": "Raccourcis.", "rewrite": rewrite, "selection": "au dernier chapitre"}),
+        );
+        let plan = book.editor.preview_note_turn(connection, &turn).unwrap();
+        let answer = book
+            .editor
+            .run_note_turn(connection, &turn, plan.run_id, &plan.approval)
+            .await
+            .unwrap();
+        assert_eq!(answer.answer, "Plus court.");
+        assert_eq!(
+            answer.text.as_deref(),
+            rewrite.then_some("Ramener le bouton à la fin.")
+        );
+        let requests = provider.requests();
+        assert_eq!(requests.len(), 1);
+        assert_carries(&requests[0], &[PASSAGE]);
+        // Neither the passage it is about, nor its identity, nor a tool.
+        for absent in [BUTTON, "tiroir", &passage.id.to_string(), "\"tools\""] {
+            assert!(!requests[0].contains(absent), "{absent}");
+        }
+        assert!(plan.sent.contains(PASSAGE));
+    }
+    // The answer is shown. The note is as it was.
+    assert_eq!(book.project.note(passage.id).unwrap().reference(), passage);
+
+    let refused = |turn: &NoteTurn| {
+        let preview = book.editor.preview_note_turn(connection, turn);
+        preview.err().unwrap().to_string()
+    };
+    let secret = turn(json!({"note": private, "message": "Raccourcis."}));
+    assert_eq!(
+        refused(&secret),
+        "an attached note is private for the AI; nothing was sent"
+    );
+
+    // Made private between the preview and the sending.
+    let ask = turn(json!({"note": passage, "message": "Qu'en penses-tu ?"}));
+    let plan = book.editor.preview_note_turn(connection, &ask).unwrap();
+    book.project
+        .amend_note(&passage, from(json!({"ai": "private"})))
+        .unwrap();
+    let sent = book
+        .editor
+        .run_note_turn(connection, &ask, plan.run_id, &plan.approval);
+    assert_eq!(
+        sent.await.err().unwrap().to_string(),
+        "an attached note is private for the AI; nothing was sent"
+    );
+    assert!(provider.requests().is_empty());
+}
+
+#[tokio::test]
+async fn a_rewrite_that_holds_no_text_changes_nothing() {
+    let book = Book::new();
+    let [passage, ..] = book.notes();
+    let provider = Provider::new(json!({"note": "Voici."}), 32_768);
+    let turn: NoteTurn = from(json!({"note": passage, "message": "Raccourcis.", "rewrite": true}));
+    let plan = book
+        .editor
+        .preview_note_turn(&provider.connection, &turn)
+        .unwrap();
+    let sent = book
+        .editor
+        .run_note_turn(&provider.connection, &turn, plan.run_id, &plan.approval);
+    assert!(sent.await.is_err());
 }

@@ -18,9 +18,9 @@ mod updates;
 use narrative_core::{ByteRange, ContentHash};
 use narrative_editor::{
     AuthoringCommand, ChangeImpactRequest, ChapterBinding, Editor, EditorialReviewRequest,
-    EditorialTurn, ExtractionRequest, KnowledgeRequest, ManuscriptSettings, NotebookRequest,
-    OpenAiPlan, PassageTurn, Prepare, RangeBuffer, RewriteRef, RewriteSelection, RewriteTurn,
-    SpecialistTurn, StylistRequest, TrackSettings, TranslationRequest, Workspace,
+    EditorialTurn, ExtractionRequest, KnowledgeRequest, ManuscriptSettings, NoteTurn,
+    NotebookRequest, OpenAiPlan, PassageTurn, Prepare, RangeBuffer, RewriteRef, RewriteSelection,
+    RewriteTurn, SpecialistTurn, StylistRequest, TrackSettings, TranslationRequest, Workspace,
     WorldbuildingRequest, WorldbuildingSource, book_export::ExportOptions,
 };
 use preferences::AiTask;
@@ -168,6 +168,16 @@ enum Request {
     },
     Notebook {
         command: NotebookRequest,
+    },
+    /// Keeps a copy of a document that the author picks.
+    AddReference,
+    PreviewNoteTurn {
+        turn: NoteTurn,
+    },
+    RunNoteTurn {
+        turn: NoteTurn,
+        run_id: Uuid,
+        approval: ContentHash,
     },
     AddBook {
         title: String,
@@ -560,6 +570,9 @@ impl Request {
             | Self::RunChapterSummaries { .. }
             | Self::PreviewGitCommitMessage { .. }
             | Self::RunGitCommitMessage { .. } => Some(AiTask::Question),
+            Self::PreviewNoteTurn { turn } | Self::RunNoteTurn { turn, .. } => {
+                Some(note_task(turn))
+            }
             Self::CreateModelTrial { source, .. } => Some(trial_task(source.task())),
             Self::PreviewModelTrialRun { task, .. } | Self::RunModelTrial { task, .. } => {
                 Some(trial_task(*task))
@@ -715,7 +728,7 @@ mod tests {
             (Request::Chapter { document_id: id }, false),
             (
                 Request::Notebook {
-                    command: NotebookRequest::List,
+                    command: NotebookRequest::List { whole: false },
                 },
                 false,
             ),
@@ -981,6 +994,45 @@ async fn answer(
             tauri::async_runtime::spawn_blocking(move || value(editor.notebook(command)))
                 .await
                 .map_err(message)?
+        }
+        Request::AddReference => {
+            let labels = preferences::active_labels(&app);
+            let Some(file) = app
+                .dialog()
+                .file()
+                .set_title(labels.get("carnet-reference-add"))
+                .add_filter(
+                    labels.get("carnet-references"),
+                    &["md", "markdown", "txt", "pdf", "docx", "docm"],
+                )
+                .blocking_pick_file()
+            else {
+                return Ok(serde_json::Value::Null);
+            };
+            let path = file.into_path().map_err(message)?;
+            tauri::async_runtime::spawn_blocking(move || value(editor.add_reference(&path)))
+                .await
+                .map_err(message)?
+        }
+        Request::PreviewNoteTurn { turn } => {
+            let connection = ai
+                .expect("a question about a note requires AI")
+                .passage_connection(note_task(&turn))?;
+            value(editor.preview_note_turn(&connection, &turn))
+        }
+        Request::RunNoteTurn {
+            turn,
+            run_id,
+            approval,
+        } => {
+            let connection = ai
+                .expect("a question about a note requires AI")
+                .passage_connection(note_task(&turn))?;
+            generation_value(
+                editor
+                    .run_note_turn(&connection, &turn, run_id, &approval)
+                    .await,
+            )
         }
         Request::AddBook { title } => {
             let labels = preferences::active_labels(&app);
@@ -1917,6 +1969,14 @@ async fn run_model_trial_batch(
         }
     }
     Ok(serde_json::json!({ "errors": errors }))
+}
+
+/// Writing a note again is a rewrite, and the rest a question.
+fn note_task(turn: &NoteTurn) -> AiTask {
+    match turn.rewrite {
+        true => AiTask::Rewrite,
+        false => AiTask::Question,
+    }
 }
 
 fn generation_value<T: Serialize>(

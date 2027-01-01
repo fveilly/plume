@@ -12,7 +12,7 @@ fn opening_a_project_ignores_local_state_without_replacing_custom_rules() {
     Project::init(root, "fr-FR".parse().unwrap(), "***".into()).unwrap();
     let ignore = root.join(".narrative/.gitignore");
     let defaults =
-        b"/index.sqlite\n/index.sqlite-*\n/write.lock\n/usage/\n/specialist-runs/\n/notebook/\n/notebook-settings.json\n/library/\n";
+        b"/index.sqlite\n/index.sqlite-*\n/write.lock\n/usage/\n/specialist-runs/\n/notebook/\n/notebook-settings.json\n/notebook-shelves.json\n/notebook-history/\n/notebook-trash/\n/notebook-drafts/\n/library/\n";
     assert_eq!(fs::read(&ignore).unwrap(), defaults);
     fs::write(
         &ignore,
@@ -23,7 +23,7 @@ fn opening_a_project_ignores_local_state_without_replacing_custom_rules() {
         Project::open(root).unwrap();
         assert_eq!(
             fs::read(&ignore).unwrap(),
-            b"# Custom\r\n/write.lock\r\n/usage/\r\n/local-notes\r\n/specialist-runs/\r\n/notebook/\r\n/notebook-settings.json\r\n/library/\r\n"
+            b"# Custom\r\n/write.lock\r\n/usage/\r\n/local-notes\r\n/specialist-runs/\r\n/notebook/\r\n/notebook-settings.json\r\n/notebook-shelves.json\r\n/notebook-history/\r\n/notebook-trash/\r\n/notebook-drafts/\r\n/library/\r\n"
         );
     }
     fs::remove_file(&ignore).unwrap();
