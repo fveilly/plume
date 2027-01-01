@@ -214,3 +214,35 @@ fn ranked_output_is_bounded_and_ties_follow_manuscript_order() {
     assert_eq!(hit.preview.chars().count(), 240);
     assert!(hit.source_ref.byte_range.end > hit.preview.len());
 }
+
+#[test]
+fn a_damaged_index_is_made_again_and_a_foreign_one_is_left_alone() {
+    let book = TestBook::new();
+    book.import("chapter.md", "Mina ouvre la porte.\n");
+    let found = || search(&book.project, "mina", 8).unwrap().hits.len();
+    assert_eq!(found(), 1);
+    let path = book.root.join(".narrative/index.sqlite");
+
+    fs::write(&path, "broken").unwrap();
+    assert_eq!(found(), 1);
+    let aside = book.root.join(".narrative/index.sqlite-damaged");
+    assert_eq!(fs::read(&aside).unwrap(), b"broken");
+
+    // Damage past the first page.
+    let mut bytes = fs::read(&path).unwrap();
+    bytes[4096..].fill(7);
+    fs::write(&path, bytes).unwrap();
+    assert_eq!(refresh(&book.project).unwrap(), 1);
+    assert_eq!(found(), 1);
+
+    fs::remove_file(&path).unwrap();
+    let foreign = Connection::open(&path).unwrap();
+    foreign.execute_batch("CREATE TABLE theirs(a)").unwrap();
+    drop(foreign);
+    let bytes = fs::read(&path).unwrap();
+    assert!(matches!(
+        search(&book.project, "mina", 8),
+        Err(Error::UnsupportedIndex { .. })
+    ));
+    assert_eq!(fs::read(&path).unwrap(), bytes);
+}

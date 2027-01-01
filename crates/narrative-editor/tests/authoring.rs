@@ -190,6 +190,7 @@ async fn assisted_passage_revises_then_refines_only_its_exact_selection() {
         refine: false,
         research: false,
         notes: Vec::new(),
+        context: Default::default(),
     };
     let plan = |turn: &PassageTurn| -> (Uuid, ContentHash, Value) {
         let value = to_value(
@@ -249,6 +250,7 @@ async fn assisted_passage_revises_then_refines_only_its_exact_selection() {
         refine: false,
         research: false,
         notes: Vec::new(),
+        context: Default::default(),
     };
     let (run, approval, preview) = plan(&afresh);
     assert_eq!(preview["passage"], passage);
@@ -270,6 +272,7 @@ async fn assisted_passage_revises_then_refines_only_its_exact_selection() {
         refine: true,
         research: false,
         notes: Vec::new(),
+        context: Default::default(),
     };
     let (run, approval, preview) = plan(&follow_up);
     assert_eq!(preview["passage"], passage.to_uppercase());
@@ -391,6 +394,7 @@ async fn assisted_insertion_uses_same_scene_context_and_preserves_surrounding_by
         refine: false,
         research: false,
         notes: Vec::new(),
+        context: Default::default(),
     };
     let preview = |turn: &PassageTurn| -> (Uuid, ContentHash, Value) {
         let value = to_value(editor.preview_passage_revision(turn, &connection).unwrap()).unwrap();
@@ -1307,6 +1311,7 @@ async fn a_passage_revision_may_consult_the_book_within_its_approved_plan() {
         refine: false,
         research: false,
         notes: Vec::new(),
+        context: Default::default(),
     };
     let preview = |turn: &PassageTurn| -> Value {
         to_value(

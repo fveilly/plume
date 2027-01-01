@@ -690,3 +690,35 @@ fn a_document_with_one_chapter_is_read_as_that_chapter() {
         assert_eq!(named("a.docx", body(title)).len(), 2, "{title}");
     }
 }
+
+#[test]
+fn a_document_of_the_library_keeps_its_headings() {
+    let body = [
+        styled("Titre1", "Phares"),
+        plain("La lampe brûle de l’huile."),
+        styled("Titre2", "Marées"),
+        plain("La mer monte."),
+        plain("Puis elle descend."),
+    ]
+    .concat();
+    let bytes = document(&body, &[]);
+    let (_, text) = narrative_editor::library::read("phares.docx", &bytes).unwrap();
+    let sections: Vec<_> = text
+        .sections
+        .iter()
+        .map(|it| (it.headings.join(" > "), it.text.as_str()))
+        .collect();
+    assert_eq!(
+        sections,
+        [
+            ("Phares".to_owned(), "La lampe brûle de l’huile."),
+            (
+                "Phares > Marées".to_owned(),
+                "La mer monte.\n\nPuis elle descend."
+            ),
+        ]
+    );
+    // A file that lies about what it is.
+    assert!(narrative_editor::library::read("phares.pdf", &bytes).is_err());
+    assert!(narrative_editor::library::read("phares.docx", b"PK broken").is_err());
+}

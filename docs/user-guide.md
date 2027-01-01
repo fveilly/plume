@@ -221,6 +221,12 @@ These commands choose an action directly. **/help** lists them in the app.
 
 When text is selected in the manuscript, **Selection** appears beside the prompt: your message is about that passage. Click its × to leave the passage out. The passage stays marked in the manuscript while you write.
 
+#### Choose what a request may read
+
+By default the assistant may consult the whole book. To write or discuss a scene without what comes later, click in the scene, open the **+** menu of the prompt and choose **Sources…**, then **Up to this scene**. A label beside the prompt shows it. No later chapter, no story bible and no earlier answer about the whole book is sent. The choice stays until you click the × of the label or choose **Whole book**. Tasks that read the whole book, such as `/council`, say so and send nothing.
+
+Open **Context sent** under an answer to see which chapters, excerpts and summaries went with the request.
+
 #### Attach notes to a request
 
 The assistant never reads the notebook by itself. Open a note and choose **Attach to the assistant**, or choose **Attach a note…** in the **+** menu of the prompt. Nothing is sent yet. **Context of the request** shows the exact text of each note and where it will go. **Take off** removes one, and the × of the **notes** label removes all. The notes themselves stay in the notebook.

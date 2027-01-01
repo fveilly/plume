@@ -1,5 +1,5 @@
 use narrative_editor::research::{
-    MAX_RESULT_BYTES, ToolProfile, call_research_tool, research_tools,
+    MAX_RESULT_BYTES, ResearchPlan, ToolProfile, call_research_tool, research_tools,
 };
 use narrative_project::{Project, RevisionBinding};
 use narrative_providers::ToolCall;
@@ -133,7 +133,7 @@ fn a_cut_scene_says_that_it_goes_on_and_most_scenes_come_whole() {
     let read = |cursor: usize, room: usize| -> Value {
         let result = ToolProfile::Book.call(
             &project,
-            &[],
+            &ResearchPlan::new(10, 10, 100_000, &[]).unwrap(),
             &ToolCall {
                 id: "c".into(),
                 name: "read_scene".into(),
@@ -1001,7 +1001,7 @@ fn file_tools_list_grep_and_read_chapter_files_by_line() {
     let files = |name: &str, arguments: Value| {
         let result = ToolProfile::Files.call(
             &project,
-            &[],
+            &ResearchPlan::new(10, 10, 100_000, &[]).unwrap(),
             &ToolCall {
                 id: "c".into(),
                 name: name.into(),
@@ -1288,6 +1288,7 @@ async fn a_scene_written_without_its_json_is_kept_as_written() {
         refine: false,
         research: true,
         notes: Vec::new(),
+        context: Default::default(),
     };
     let plan = editor.preview_passage_revision(&turn, &connection).unwrap();
     let plan = serde_json::to_value(plan).unwrap();

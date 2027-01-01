@@ -24,6 +24,8 @@ use uuid::Uuid;
 pub(crate) const NOTEBOOK: &str = ".narrative/notebook";
 pub const NOTE_TITLE_BYTES: usize = 512;
 pub const NOTE_BODY_BYTES: usize = 64 * 1024;
+/// What the whole notebook allows.
+const SETTINGS: &str = ".narrative/notebook-settings.json";
 /// A note with its passage and what stands around it stays far under this.
 const MAX_NOTE_BYTES: u64 = 1024 * 1024;
 
@@ -79,6 +81,9 @@ pub enum NoteState {
 pub enum NoteAi {
     #[default]
     OnRequest,
+    /// Plume may add it to a request by itself, in a project that allows it. An older version does
+    /// not know the word, and forbids the note.
+    Automatic,
     Private,
     Unknown(String),
 }
@@ -87,6 +92,7 @@ impl From<String> for NoteAi {
     fn from(value: String) -> Self {
         match value.as_str() {
             "on_request" => Self::OnRequest,
+            "automatic" => Self::Automatic,
             "private" => Self::Private,
             _ => Self::Unknown(value),
         }
@@ -97,6 +103,7 @@ impl From<NoteAi> for String {
     fn from(policy: NoteAi) -> Self {
         match policy {
             NoteAi::OnRequest => "on_request".into(),
+            NoteAi::Automatic => "automatic".into(),
             NoteAi::Private => "private".into(),
             NoteAi::Unknown(value) => value,
         }
@@ -240,7 +247,32 @@ pub struct Notebook {
     pub unreadable: Vec<String>,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct NotebookSettings {
+    /// Lets a request get the notes that allow it without the author attaching them.
+    pub automatic_notes: bool,
+}
+
 impl Project {
+    /// A file that is missing or cannot be read allows nothing.
+    pub fn notebook_settings(&self) -> Result<NotebookSettings> {
+        let path = self.path(SETTINGS)?;
+        if storage::metadata(&path)?.is_none() {
+            return Ok(NotebookSettings::default());
+        }
+        let bytes = storage::read(&path, MAX_NOTE_BYTES)?;
+        Ok(serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    pub fn save_notebook_settings(&self, settings: NotebookSettings) -> Result<()> {
+        let _lock = self.lock()?;
+        self.update_gitignore()?;
+        let path = self.path(SETTINGS)?;
+        let exists = storage::metadata(&path)?.is_some();
+        storage::write(&path, &json_bytes(&settings)?, exists)
+    }
+
     /// Every note, the last changed first, with its place in the recorded text.
     pub fn notebook(&self) -> Result<Notebook> {
         let (notes, unreadable) = self.stored_notes()?;

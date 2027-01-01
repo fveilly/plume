@@ -137,6 +137,37 @@ fn each_book_has_its_chapters_its_counts_and_its_summaries() {
     assert_eq!(workspace.chapters[0].document_id, id);
 }
 
+/// Reading as far as a scene takes the books before it, and none after.
+#[test]
+fn a_request_kept_to_its_scene_never_reads_a_later_book() {
+    let saga = Saga::new();
+    let chapters = saga.editor.workspace().unwrap().chapters;
+    let chapter = saga.editor.chapter(chapters[2].document_id).unwrap();
+    let ask = |context: Value| {
+        let turn = serde_json::from_value(json!({"kind": "ask", "binding": chapter.binding,
+            "scope": {"kind": "chapter"}, "question": "Qui rame ?", "book": true,
+            "research": true, "context": context}))
+        .unwrap();
+        let plan = saga
+            .editor
+            .preview_editorial_review(&turn, &PassageConnection::Simulation);
+        serde_json::to_value(plan.unwrap()).unwrap()
+    };
+    let titles = |plan: &Value| -> Vec<String> {
+        let books = plan["research"]["books"].as_array().unwrap().iter();
+        books
+            .map(|book| book["title"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(
+        titles(&ask(json!({}))),
+        ["L'arrivée", "La crue", "Le large"]
+    );
+    let here = ask(json!({"reading": "here"}));
+    assert_eq!(titles(&here), ["L'arrivée", "La crue"]);
+    assert!(!here.to_string().contains("Le large"));
+}
+
 #[test]
 fn a_second_book_leaves_the_open_chapter_of_the_first_as_it_was() {
     let scratch = tempfile::tempdir().unwrap();

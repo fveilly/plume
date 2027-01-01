@@ -923,7 +923,7 @@ test("attached notes go with the task alone, once it is known, and leave after i
   const note = { id: "p", sha256: "1" };
   let attached = [note];
   const sent = [], shown = [];
-  const notes = { references: () => attached, sent: taken => { if (taken) attached = attached.filter(item => !taken.includes(item)); },
+  const notes = { references: () => attached, context: () => ({}), sent: taken => { if (taken) attached = attached.filter(item => !taken.includes(item)); },
     stops: intent => { shown.push(intent); return attached.length > 0 && intent === "council"; }, render() {}, check() {} };
   const { assistant, active, calls } = assistantFixture({ notes, run: async turn => {
     sent.push([turn.kind, turn.notes]);
@@ -945,10 +945,28 @@ test("attached notes go with the task alone, once it is known, and leave after i
   assert.deepEqual(sent.at(-1), ["ask", undefined]);
 });
 
+test("a request kept to its scene says so from the first step on, and names what it was given", async () => {
+  const sent = [];
+  const reading = { context: { reading: "here" } };
+  const supplied = [{ chapter: 1, form: "cut", document_id: "chapter", revision_id: "old", sha256: "x" }];
+  const notes = { references: () => [], context: () => reading, sent() {}, stops: () => false, render() {}, check() {} };
+  const { assistant, active, $ } = assistantFixture({ notes, run: async turn => {
+    sent.push([turn.kind, turn.context]);
+    if (turn.kind !== "interpret") return { answer: "Reply", references: [], execution: { receipt: { research: { supplied } } }, scope: {} };
+    return { action: { kind: "question", scope: "active" }, simulated: true };
+  } });
+  active.assisted = true;
+  assistant.route("Que devient le bouton ?");
+  await settle();
+  assert.deepEqual(sent, [["interpret", reading.context], ["ask", reading.context]]);
+  const texts = nodesWithin($("assistant-messages")).map(node => node.textContent);
+  for (const text of ["sources-given", "sources-form-cut", "sources-changed"]) assert.ok(texts.includes(text), text);
+});
+
 test("a request that failed keeps its notes and reads them again", async () => {
   const note = { id: "p", sha256: "1" };
   let checks = 0, taken = 0;
-  const notes = { references: () => [note], sent: () => { taken += 1; }, stops: () => false, render() {}, check: () => { checks += 1; } };
+  const notes = { references: () => [note], context: () => ({}), sent: () => { taken += 1; }, stops: () => false, render() {}, check: () => { checks += 1; } };
   const { assistant, active } = assistantFixture({ notes, run: async () => { throw new Error("changed"); } });
   active.assisted = true;
   assistant.route("/ask Que devient le bouton ?");

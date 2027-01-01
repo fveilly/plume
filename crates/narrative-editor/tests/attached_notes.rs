@@ -143,6 +143,7 @@ impl Book {
             refine: false,
             research: false,
             notes: notes.to_vec(),
+            context: Default::default(),
         }
     }
 

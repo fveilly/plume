@@ -1,6 +1,6 @@
 import { aiTasks, sourceName, taskConfiguration, taskConnection } from "./ai-settings.mjs";
 import { formatNumber, t } from "./localization.mjs";
-import { folded, listNotes, noteWords } from "./notebook.mjs";
+import { folded, listNotes, noteDocument, noteWords } from "./notebook.mjs";
 import { excerptOf } from "./passage-preview.mjs";
 
 /** The program accepts no more in one request. */
@@ -11,7 +11,7 @@ const withoutNotes = ["council", "compare", "compare_reviews", "summarize", "che
 export const takesNotes = intent => !withoutNotes.includes(intent);
 
 /** The same for a page without a notebook. */
-export const noNotes = { references: () => [], sent() {}, stops: () => false, render() {}, check() {} };
+export const noNotes = { references: () => [], context: () => ({}), sent() {}, stops: () => false, render() {}, check() {} };
 
 const reference = ({ id, sha256 }) => ({ id, sha256 });
 
@@ -29,6 +29,25 @@ export function followed(attached, notes) {
 /** What stays attached after a request that took `sent`. A note attached since is for the next one. */
 export const unsent = (attached, sent) => attached.filter(({ id }) => !sent.some(note => note.id === id));
 
+/** How near a note is to what is open: its passage, then its scene, its chapter and its book. The
+    others keep the order of the notebook. `signals` says which of these count. */
+export function nearestFirst(notes, { document, scene = null, range = null }, signals = ["passage", "scene", "chapter", "book"]) {
+  const isNear = {
+    passage: ({ place }) => Boolean(range && place.state === "attached"
+      && place.passage.byte_range.start < Math.max(range.end, range.start + 1) && range.start < place.passage.byte_range.end),
+    scene: ({ place }) => Boolean(scene && (place.scene ?? place.passage?.scene)?.id === scene),
+    chapter: () => true,
+    book: () => false,
+  };
+  const distance = note => {
+    if (note.scope.kind === "book") return signals.includes("book") ? 3 : 4;
+    if (!document || noteDocument(note) !== document) return 4;
+    const at = ["passage", "scene", "chapter"].findIndex(signal => signals.includes(signal) && isNear[signal](note));
+    return at < 0 ? 4 : at;
+  };
+  return notes.map(note => ({ note, at: distance(note) })).sort((left, right) => left.at - right.at).map(({ note }) => note);
+}
+
 /** Where the notes would go: one name when every task runs on the same model, else one for each. */
 export function destinations(ai) {
   const tasks = aiTasks.filter(task => task !== "page").map(task => ({
@@ -39,7 +58,7 @@ export function destinations(ai) {
 
 /** The notes of the notebook that go with the next request, and with that one alone. They are shown
     whole before it leaves. The program reads them again itself: what is kept here only names them. */
-export function createNoteAttachments({ $, element, context, facts, read, notify, hint, startAfresh }) {
+export function createNoteAttachments({ $, element, context, facts, read, notify, hint, startAfresh, near = null }) {
   let attached = [], project = null, open = false, busy = false;
   const chip = $("note-chip"), count = $("note-chip-count"), card = $("note-context"), list = $("note-context-list");
   const picker = $("note-picker"), search = $("note-picker-search"), choices = $("note-picker-list");
@@ -118,7 +137,9 @@ export function createNoteAttachments({ $, element, context, facts, read, notify
 
   function drawChoices() {
     const notes = listNotes(offered, { query: search.value });
-    const allowed = notes.filter(note => note.ai === "on_request");
+    const eligible = notes.filter(note => note.ai === "on_request");
+    // Off until it is measured with authors: `near` tells what is open.
+    const allowed = near && !search.value.trim() ? nearestFirst(eligible, near()) : eligible;
     choices.replaceChildren(...allowed.map(note => {
       const item = element("li"), label = element("label"), box = element("input"), words = element("span");
       box.type = "checkbox";

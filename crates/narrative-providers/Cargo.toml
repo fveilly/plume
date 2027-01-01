@@ -8,6 +8,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+narrative-core = { path = "../narrative-core" }
 base64.workspace = true
 reqwest.workspace = true
 ring.workspace = true

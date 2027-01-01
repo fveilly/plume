@@ -31,7 +31,7 @@ mod pdf;
 
 use crate::{Editor, Result, Workspace};
 use markdown::plain_markdown;
-use narrative_project::NewChapter;
+use narrative_project::{NewChapter, library::Section};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -120,6 +120,8 @@ struct Block {
     calls: Vec<usize>,
     /// The words of a short paragraph, which can be a title without its tag.
     line: Option<Line>,
+    /// The page it starts on, from 1, when the file has pages.
+    page: Option<usize>,
 }
 
 #[derive(Debug)]
@@ -136,6 +138,7 @@ impl Block {
             is_note: false,
             calls: Vec::new(),
             line: None,
+            page: None,
         }
     }
 
@@ -278,6 +281,67 @@ impl BookFile {
         }
         #[allow(unreachable_code)]
         Err(BookFileError::Unreadable)
+    }
+
+    /// A page of the Web, which is never a book to import.
+    #[cfg(feature = "import-epub")]
+    pub(crate) fn page(source: &str) -> Self {
+        epub::read_page(source)
+    }
+
+    pub(crate) fn is_pdf(&self) -> bool {
+        self.is_pdf
+    }
+
+    /// The whole text by heading and page, for the library.
+    pub(crate) fn sections(&self) -> Vec<Section> {
+        let mut sections: Vec<Section> = Vec::new();
+        let mut path: Vec<(u8, String)> = Vec::new();
+        let mut is_new = true;
+        for block in self.blocks.iter().filter(|block| block.is_visible()) {
+            if let Kind::Heading(level) = block.kind {
+                path.retain(|(other, _)| *other < level);
+                path.push((level, block.text.clone()));
+                is_new = true;
+                continue;
+            }
+            match sections.last_mut() {
+                Some(last) if !is_new && last.page == block.page => {
+                    last.text.push_str("\n\n");
+                    last.text.push_str(&block.text);
+                }
+                _ => sections.push(Section {
+                    headings: path.iter().map(|(_, title)| title.clone()).collect(),
+                    page: block.page,
+                    text: block.text.clone(),
+                }),
+            }
+            is_new = false;
+        }
+        let mut notes: Vec<_> = self.notes.iter().collect();
+        notes.sort_by_key(|(number, _)| **number);
+        sections.extend(notes.into_iter().map(|(number, text)| Section {
+            headings: vec![format!("[{number}]")],
+            page: None,
+            text: text.clone(),
+        }));
+        sections
+    }
+
+    /// What the reader left out, by code.
+    pub(crate) fn warnings(&self) -> Vec<String> {
+        let mut warnings = Vec::new();
+        if self.images > 0 {
+            warnings.push("images".to_owned());
+        }
+        if self.is_pdf {
+            // Tables, columns and repeated lines are worked out from the places of the words.
+            warnings.push("layout".to_owned());
+        }
+        if self.has_changes {
+            warnings.push("changes".to_owned());
+        }
+        warnings
     }
 
     pub fn preview(&self) -> FilePreview<'_> {

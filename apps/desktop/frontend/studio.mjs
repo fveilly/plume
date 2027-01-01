@@ -43,6 +43,7 @@ import { createMainMenu } from "./main-menu.mjs";
 import { createPageWidth, pageWidths } from "./page-width.mjs";
 import { keepEnd } from "./reading-position.mjs";
 import { createNoteAttachments } from "./note-attachments.mjs";
+import { createRequestSources } from "./request-sources.mjs";
 import { createNotebook, sentenceAt, trimmedRange } from "./notebook.mjs";
 import { createNotice } from "./notice.mjs";
 import { createUpdates } from "./updates.mjs";
@@ -350,7 +351,7 @@ const preferences = createPreferences({ pageWidth, mainMenu, sceneLines, dialog:
   lineNumbers.refresh();
   rewrite.localize();
   worldbuilding.refreshLabels();
-  notebook.localize(); noteAttachments.localize();
+  notebook.localize(); noteAttachments.localize(); requestSources.localize();
   editorialReview.render();
   assistant.render();
   void aiStatus.check();
@@ -1648,8 +1649,17 @@ const noteAttachments = createNoteAttachments({
   facts: note => notebook.facts(note), read: () => notebook.read(),
   startAfresh: () => $("assistant-new").click(),
 });
-/** The notes as the two ways of asking use them. A failure may come from a note that changed. */
-const requestNotes = { ...noteAttachments, check() { if (noteAttachments.references().length) void notebook.reload(); } };
+const requestSources = createRequestSources({
+  $, notify,
+  context: () => ({ project: state.project?.project_id ?? null, ai: preferences.current().ai, research: preferences.current().book_research !== false,
+    hasScene: Boolean(state.editScene ?? cursorScene() ?? selectedPassage()) }),
+});
+/** The notes and the reading choice as the two ways of asking use them. A failure may come from a
+    note that changed. */
+const requestNotes = { ...noteAttachments, context: requestSources.context,
+  stops: intent => noteAttachments.stops(intent) || requestSources.stops(intent),
+  render(isBusy) { noteAttachments.render(isBusy); requestSources.render(isBusy); },
+  check() { if (noteAttachments.references().length) void notebook.reload(); } };
 const rewrite = createRewrite({
   notes: requestNotes,
   showAssistant: () => showEditorMode("assisted", false),

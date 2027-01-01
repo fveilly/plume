@@ -100,4 +100,7 @@ pub fn build_scene_preview<'a>(
 pub mod authoring;
 mod editorial;
 pub mod extraction;
+pub mod options;
+pub mod passages;
 pub mod specialist;
+pub mod supply;

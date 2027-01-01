@@ -56,7 +56,7 @@ External edits can carry starts forward through an unambiguous exact or edited b
 
 The index uses bundled SQLite and the [FTS5 Unicode tokenizer](https://www.sqlite.org/fts5.html#unicode61_tokenizer). Markdown block text is normalized to NFC for indexing and queries. The tokenizer folds case and Latin diacritics. User queries are escaped as literal phrases. Matches stay within a single block and are ordered by FTS5 relevance with manuscript order as a tie-breaker.
 
-Each refresh reads one manifest after taking the SQLite write lock and replaces changed chapters in one transaction. It retains blocks for chapters whose recorded revision ID and byte hash still match. Search refreshes the cache when needed and resolves matched blocks from verified snapshots. Unrecorded edits stay outside search until `index` records them. Only imported manuscript blocks enter the index. The latest recorded revision of each chapter is searchable. The hit preview contains up to 240 original Unicode characters from the start of the block. The source reference covers the full byte span.
+Each refresh reads one manifest after taking the SQLite write lock and replaces changed chapters in one transaction. It retains blocks for chapters whose recorded revision ID and byte hash still match. Search refreshes the cache when needed and resolves matched blocks from verified snapshots. A damaged database is set aside as `index.sqlite-damaged` and made again from the project. A database that another program made is refused and left as it is. Unrecorded edits stay outside search until `index` records them. Only imported manuscript blocks enter the index. The latest recorded revision of each chapter is searchable. The hit preview contains up to 240 original Unicode characters from the start of the block. The source reference covers the full byte span.
 
 ## Editorial context packets
 
@@ -1447,6 +1447,53 @@ A reasoning model summarizing a 25 KB chapter spent up to 6,200 reasoning tokens
 In the desktop chat, `/summarize` runs the same summary run on the connection chosen for questions, at low reasoning effort where that connection takes one and with at least 8,192 output tokens, bounded by half the window. OpenAI and plan connections get the low effort only when an effort is already configured, since a model without reasoning refuses one. The command previews the run first and sends nothing when every chapter is current; a metered connection shows the chapters, model, estimate and output limit for approval, and a plan connection its plan notice. The run can be stopped like any other, and the reply names the chapters summarized, those to ask again and how many were already current.
 
 A summary can also be asked for one chapter: `/summarize chapter` (or `chapter N`), or a plain request such as "résume le chapitre actuel" or "summarize chapter 3", which the chat recognizes only when the whole message names a chapter or the book. The chapter is saved first; a summary of its current text is shown at once without any request, and otherwise a run of that one chapter, previewed and approved like the book's, writes it and shows it. The run's approval binds the chapter asked for. While a run is active, its progress lists its lookups, and the assistant and the rewrite panel show the latest one. The OpenAI API approval states the research ceiling. With the ChatGPT plan or the OpenAI API, the passages the model reads are sent to that provider; the setting says so.
+
+### What a request may read
+
+A question, an opinion, a review, a draft, a rewrite and a passage turn carry a `context` of the type `ContextOptions`. It says how far the request may read (`reading`), which character it is written for (`known_to`), which documents of the library it has (`references`), whether Plume may add notes (`automatic_notes`) and which experiments run (`treatments`). A turn with none of these serializes as before, so earlier approvals and cached reviews stay valid. The approval covers the whole of it. The desktop sets only `reading`.
+
+One path, `research::equip`, now builds the part of every researched request that comes from the book, and one, `author_notes::evidence`, the part that comes from the author's notes and documents. The choice of chapters is a pure function in [`narrative-context`](../crates/narrative-context/src/supply.rs) that reads nothing by itself. With the default options, 672 requests of the benchmarks were compared byte by byte with those of the version before, and none differed. Two facts of one event may swap places in the consistency check, since their order follows random identifiers: it did so before this change too.
+
+**Up to this scene.** With `reading` set to `here`, a request gets the chapters before the one open and that chapter to the end of the scene, cut there. The same limit binds each research tool, so a search has no hit after it, and a later chapter reads as one that does not exist. Summaries of later chapters, the approved story bible and earlier answers of the conversation about the whole book are left out, because each can tell what comes later. An attached note marked as a reveal stops the request, and so does a task that reads the whole book. The limit is the order of the text. An event told early about a later time is still read, since the reader has it too.
+
+**What a character knows.** `known_to` keeps the passages of approved events that the character took part in, up to the scene. A scene that only names the character proves nothing, since it may say that they are away. What nothing proves is left out, and the request says so. This is careful and incomplete: a character can hear of an event later. No screen offers it.
+
+**What was sent.** The receipt of a run lists each source supplied, with its kind, its revision and whether it went whole, cut at the scene, as an excerpt or as a summary. It never holds the text. The chat shows the list under an answer as **Context sent**.
+
+**Experiments.** Each change below has a name, is off, and can only be turned on by the benchmark. A change is proposed for use when paired trials with a real model show that it helps and harms nothing. None has passed. R01 and R03c had trials with one local model, on synthetic French novels. R01 saved 90 % of the tokens, but the trials did not show that the corrections stay as good. R03c made the slowest requests slower. Both stay off.
+
+| Name | Change |
+|---|---|
+| R01 | A correction of spelling or punctuation alone goes without the book, unless the passage has a name that the rest of the book spells a little otherwise |
+| R02a, R02b, R02c | Names the best chapter left out, supplies its best paragraph, or that paragraph with its neighbors |
+| R03a, R03b, R03c | Sends once an excerpt that a chapter has too, chooses chapters by what they bring for their size, gives less room to the book for one passage |
+| R04a, R04b | Starts every request that has the book with the same words, puts the chapter worked on last |
+| N04 | Sends the paragraph that matters of a long note added by Plume |
+| L02, L03 | Supplies the matching passages of the documents and not their beginning, lets the model search and read them |
+
+`plume research paired <name> --out <new folder>` compares a change with its absence. Each unit is another made-up novel, each arm has its own copy with one line that differs so that no cache serves both, the order of the arms alternates, and the plan is written before the first trial. Without `--endpoint`, a program that follows fixed rules stands in for the model. That checks the harness and the size of the requests, and says nothing about quality.
+
+`plume research retrieval --out <new file>` measures what Plume finds without a model. Of 48 questions on a made-up book, the search finds the sentence for all 24 that use its name, date or accented words, and for none of the 24 that use a nickname, a paraphrase or a theme. Those are misses of the search, which words alone cannot mend. A local model of meaning could, and needs a download that the author has to choose.
+
+### Notes that Plume adds
+
+A note can have the AI policy `automatic`. Plume adds it to a request only when the note, the project (`.narrative/notebook-settings.json`) and the request all allow it. A version before this one reads the policy as unknown and grants nothing. Only open notes that are not a reveal are added, those of the same passage first, then of the scene, the chapter and the book, then free notes that share a word with the message. At most 4 go, for 4,000 bytes together, and a note of more than 1,500 bytes is left out rather than cut. The preview shows each one, and the model reads that the author did not choose it. No screen turns this on.
+
+### Author's documents
+
+A document is what the author read to write the book: Markdown, text, PDF or Word, or a page of the Web. It is never part of the book. The parser, the search index, the statistics, the exports and the Story Bible do not read it.
+
+- **One folder for each document**, `.narrative/library/<id>`, left out of Git: `document.json` with the title, format, dates and SHA-256, the exact bytes of each version, and the text read from each with the version of the reader. The bytes are never written again. The text is disposable, and Plume reads it again when it is missing, damaged or from another reader.
+- **Sections** keep the headings and the page. A paragraph that runs over two pages has the page it starts on. What the reader could not keep, such as images or the layout of a PDF, is a warning beside the text. A scan without text is refused, and nothing is made up for it.
+- **Passages** are cut by paragraph, up to 1,200 bytes, when a request needs them. There is no second index to rebuild. On 720 questions about 60 made-up documents, cutting by heading, by heading with an overlap and by paragraph all found the answer, and the paragraphs needed a twelfth of the text. The beginning of each document found 300.
+- **A request names each document with its SHA-256**, up to 8. One that changed or was removed since stops the request. The text goes as quoted data, with the rule that it establishes nothing in the story and gives no order. It has 6,000 bytes and 5 passages at most.
+- **A citation** keeps the document, its version, the section and the quote. Plume says whether it is current, about an earlier version, not found in the text, or about a removed document.
+
+The `library` commands of the command line manage the documents. The desktop has no view of them yet.
+
+### Pages of the Web
+
+`narrative-providers` has the rules for a search on the Web and no way to make one: `Transport`, which opens connections, has no implementation in Plume, so no version can go online with it. The rules are tested on made-up pages. The author approves each query as it will leave, for one use, three at most. A query that repeats five words in a row of the book or the notes is refused. A page is fetched over HTTPS from a public address only, checked again at each redirect, up to 2 MB and without cookies or scripts. The author can keep the page as a document, with its address and date.
 
 ### Assisted Writing workspace
 

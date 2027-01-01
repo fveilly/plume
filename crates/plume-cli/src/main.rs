@@ -90,6 +90,11 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Keep documents about the subject of the book beside it.
+    Library {
+        #[command(subcommand)]
+        command: library::LibraryCommand,
+    },
     /// Organize imported chapters using their stable document IDs.
     Chapter {
         #[command(subcommand)]
@@ -479,6 +484,12 @@ fn run(cli: Cli) -> Result<(), Box<dyn Error>> {
             command: research::ResearchCommand::Rewrites(args),
         } => return rewrite_bench::run(&cli.project, *args),
         Command::Research {
+            command: research::ResearchCommand::Paired(args),
+        } => return paired_bench::run(*args),
+        Command::Research {
+            command: research::ResearchCommand::Retrieval(args),
+        } => return retrieval_bench::run(&args),
+        Command::Research {
             command: research::ResearchCommand::Summarize(args),
         } => return research::summarize(&cli.project, cli.saga_book, *args),
         Command::Council { command } => return council::run(&cli.project, command),
@@ -510,6 +521,7 @@ fn run(cli: Cli) -> Result<(), Box<dyn Error>> {
                 println!("Chapter {ordinal}  {}", file.display());
             }
         }
+        Command::Library { command } => library::run(&project, command)?,
         Command::Index => {
             println!(
                 "Recorded revisions for {} chapter(s)",
@@ -922,17 +934,23 @@ mod draft_bench;
 mod extraction;
 mod generation;
 mod knowledge;
+mod library;
 mod mcp;
+mod paired_bench;
+mod passages_to_correct;
 mod remote;
 mod research;
 mod research_bench;
 mod research_record;
+mod retrieval_bench;
 mod rewrite_bench;
 mod specialist;
+mod stub_provider;
 mod translation;
 mod update_bench;
 mod watch;
 mod workflow;
+mod worlds;
 
 #[cfg(test)]
 mod book_tests {

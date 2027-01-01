@@ -545,6 +545,7 @@ async fn plume(
             refine: false,
             research: true,
             notes: Vec::new(),
+            context: Default::default(),
         };
         let (run, approval) = ids(editor.preview_passage_revision(&turn, connection)?)?;
         let done = editor

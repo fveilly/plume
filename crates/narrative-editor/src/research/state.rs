@@ -5,7 +5,7 @@
 //! are named instead, so that the model reads those itself. Each fact is one short line, with the
 //! chapter and scene that tell it.
 
-use super::{Outcome, SagaBook, Search, failed, fit, scene_at};
+use super::{Book, Outcome, SagaBook, Search, failed, fit, scene_at};
 use crate::{
     analysis::{self, Articles, NewText},
     naming::PageNames,
@@ -63,7 +63,7 @@ pub(super) fn story_state(view: &Project, books: &[SagaBook], args: StateArgs) -
     let at = match (args.chapter, args.scene) {
         (Some(chapter), scene) => {
             let scene = scene.unwrap_or(1);
-            scene_at(view, chapter, scene)?;
+            scene_at(&whole(view), chapter, scene)?;
             Some((chapter, scene))
         }
         (None, Some(_)) => return Err("Give the chapter of the scene too.".into()),
@@ -130,6 +130,13 @@ pub(super) fn story_state(view: &Project, books: &[SagaBook], args: StateArgs) -
         without_it: false,
     };
     Ok(state_of(&bible, books, subject.id, &wanted)?.value)
+}
+
+fn whole(project: &Project) -> Book<'_> {
+    Book {
+        project,
+        reach: None,
+    }
 }
 
 /// The Story Bible of a saga seen from one of its books, read once for all the pages and scenes
@@ -219,7 +226,7 @@ impl<'a> Bible<'a> {
         {
             return Ok((known.clone(), index));
         }
-        let (frozen, index) = scene_at(self.view, chapter, scene)?;
+        let (frozen, index) = scene_at(&whole(self.view), chapter, scene)?;
         let frozen = Rc::new(frozen);
         // One chapter after the other: the last one is enough.
         let mut chapters = self.chapters.borrow_mut();

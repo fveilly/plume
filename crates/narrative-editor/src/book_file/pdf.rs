@@ -50,6 +50,9 @@ fn read_book(bytes: Vec<u8>) -> Result<BookFile, BookFileError> {
         return Err(BookFileError::Empty);
     }
     settle(&mut blocks);
+    for (block, place) in blocks.iter_mut().zip(&places) {
+        block.page = Some(place.page + 1);
+    }
     let catalog = pdf.xref().get::<Dict<'_>>(pdf.xref().root_id());
     let entries = catalog
         .as_ref()

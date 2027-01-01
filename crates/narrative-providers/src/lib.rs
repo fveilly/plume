@@ -7,6 +7,7 @@ mod openai;
 mod secret;
 pub mod subscription;
 mod tools;
+pub mod web;
 
 pub use execution::{
     Attempt, AttemptMetadata, OpenAiResponseMetadata, Outcome, PauseReason, RateLimitWindow,
@@ -114,6 +115,8 @@ pub enum EvidenceRole {
     /// Working notes the author attached to this request. They establish nothing
     /// about the story.
     AuthorNotes,
+    /// Quotations from documents that the author chose as background. They are not the story.
+    Reference,
     /// What to do and the format of the answer, when the system message is
     /// one that requests of several kinds share.
     Task,

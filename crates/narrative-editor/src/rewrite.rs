@@ -1,10 +1,12 @@
+use crate::author_notes::About;
 use crate::{
     ChapterBinding, ChapterView, Editor, Error, PassageConnection, Result,
     editorial_review::{Dispatch, Research, dispatch_researched},
     length::Length,
     passage_revision::{EncodedRevision, rewrite_freedom},
-    research::{Equipped, ResearchPlan},
+    research::{Equipped, ResearchPlan, Task, ToolProfile},
 };
+use narrative_context::options::ContextOptions;
 use narrative_core::{ByteRange, ContentHash};
 use narrative_project::{
     Chapter, FrozenChapter, Project, RevisionBinding,
@@ -50,6 +52,9 @@ pub struct RewriteTurn {
     /// Notes of the author's notebook, for this request alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     notes: Vec<NoteRef>,
+    /// What the request may read, and how its context is built.
+    #[serde(default, skip_serializing_if = "ContextOptions::is_default")]
+    context: ContextOptions,
 }
 
 #[derive(Debug, Deserialize)]
@@ -70,6 +75,8 @@ pub struct RewritePreview {
     /// The attached notes, as they are sent.
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    references: Option<String>,
     /// The approved ceiling when the model may consult the book.
     #[serde(skip_serializing_if = "Option::is_none")]
     research: Option<ResearchPlan>,
@@ -826,8 +833,16 @@ fn prepare(
         role: EvidenceRole::Selection,
         text: json_text(&blocks)?,
     };
-    let mut evidence = crate::author_notes::evidence(project, &turn.notes)?;
+    let starts = blocks.iter().map(|block| block.range.start);
+    let ends = blocks.iter().map(|block| block.range.end);
+    let about = About {
+        document_id: turn.target.binding.document_id,
+        range: starts.min().unwrap_or(0)..ends.max().unwrap_or(usize::MAX),
+        query: instruction,
+    };
+    let mut evidence = crate::author_notes::evidence(project, &turn.notes, &turn.context, &about)?;
     let notes = crate::author_notes::sent(&evidence);
+    let references = crate::author_notes::quoted(&evidence);
     evidence.extend([
         RequestEvidence {
             role: EvidenceRole::AuthorInstruction,
@@ -880,9 +895,22 @@ fn prepare(
         plan: research,
     } = if turn.research {
         let texts: Vec<_> = blocks.iter().map(|block| block.text).collect();
-        let about = (instruction, &*texts.join("\n"));
-        let id = turn.target.binding.document_id;
-        crate::research::equip(project, id, connection, request, about, cap)?
+        let passage = texts.join("\n");
+        let task = Task {
+            document_id: turn.target.binding.document_id,
+            passage_end: about.range.end,
+            query: instruction,
+            passage: &passage,
+            nearness: 0.5,
+            summaries: true,
+            tools: ToolProfile::Book,
+            supply: true,
+            is_edit: true,
+            options: &turn.context,
+        };
+        crate::research::equip(project, connection, cap, &task, |supply| {
+            crate::research::before(supply, &request)
+        })?
     } else {
         Equipped {
             encoded: connection.encode(&request)?,
@@ -918,6 +946,7 @@ fn prepare(
             input_units,
             output_limit,
             notes,
+            references,
             research,
         },
         request,
@@ -1437,6 +1466,7 @@ mod tests {
             previous: None,
             research: false,
             notes: Vec::new(),
+            context: Default::default(),
         };
         let first = proposal(&editor, &turn).await;
         assert_eq!(first.changes.len(), 2);
@@ -1520,6 +1550,7 @@ mod tests {
             previous: None,
             research: false,
             notes: Vec::new(),
+            context: Default::default(),
         };
         let proposed = proposal(&editor, &turn).await;
         assert_eq!(proposed.changes.len(), 1);

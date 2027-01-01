@@ -320,3 +320,36 @@ fn letters_without_a_name_are_refused() {
     let result = BookFile::read(file.into_bytes());
     assert!(matches!(result, Err(BookFileError::Garbled)));
 }
+
+#[test]
+fn a_document_of_the_library_keeps_its_pages() {
+    let mut pages = [Page::default(), Page::default()];
+    pages[0].lines(
+        60.0,
+        &[
+            "\tLa lampe du phare brule de l'huile.",
+            "\tElle s'eteint a l'aube.",
+        ],
+    );
+    // A page needs a line at the margin for an indent to show.
+    pages[1].lines(60.0, &FULL);
+    pages[1].lines(200.0, &["\tLa mer monte deux fois par jour."]);
+    let bytes = pdf(&pages, "", &[]);
+    let (_, text) = narrative_editor::library::read("phares.PDF", &bytes).unwrap();
+    let found = |words: &str| {
+        let section = text
+            .sections
+            .iter()
+            .find(|it| it.text.contains(words))
+            .unwrap();
+        section.page
+    };
+    assert_eq!(found("La lampe"), Some(1));
+    assert_eq!(found("La mer"), Some(2));
+    // The author hears that columns and tables are guessed.
+    assert_eq!(text.warnings, ["layout"]);
+    // A page that only shows a picture has no text, and none is made up.
+    let empty = pdf(&[Page::default()], "", &[]);
+    assert!(narrative_editor::library::read("scan.pdf", &empty).is_err());
+    assert!(narrative_editor::library::read("faux.pdf", &bytes[..200]).is_err());
+}

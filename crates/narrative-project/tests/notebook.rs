@@ -232,7 +232,7 @@ fn empty_and_oversized_notes_are_refused() {
         assert!(matches!(create(draft), NotebookError::InvalidText));
     }
     let unknown = NoteDraft {
-        ai: NoteAi::Unknown("automatic".into()),
+        ai: NoteAi::Unknown("summarized".into()),
         ..idea("Corps")
     };
     assert!(matches!(create(unknown), NotebookError::UnknownPolicy));
@@ -301,9 +301,9 @@ fn a_policy_of_a_later_version_is_kept_and_not_understood_as_a_permission() {
         .root
         .join(format!(".narrative/notebook/{}.json", note.note.id));
     let text = fs::read_to_string(&path).unwrap();
-    fs::write(&path, text.replace("on_request", "automatic")).unwrap();
+    fs::write(&path, text.replace("on_request", "summarized")).unwrap();
     let known = book.project.note(note.note.id).unwrap();
-    assert_eq!(known.note.ai, NoteAi::Unknown("automatic".into()));
+    assert_eq!(known.note.ai, NoteAi::Unknown("summarized".into()));
     let draft = NoteDraft {
         ai: known.note.ai.clone(),
         ..idea("Une idée revue")

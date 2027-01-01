@@ -44,6 +44,11 @@ pub(super) enum ResearchCommand {
     /// Rewrite passages and scenes of the synthetic book in a plain chat and with Plume, on the
     /// same model, and score the texts. With `--record` it also writes a page to choose blind.
     Rewrites(Box<crate::rewrite_bench::RewriteBenchArgs>),
+    /// Compare the same tasks on synthetic novels with and without one change to how requests are
+    /// built, and write the plan, the trials and the evidence.
+    Paired(Box<crate::paired_bench::PairedBenchArgs>),
+    /// Count what Plume finds without a model in made-up documents and a made-up book.
+    Retrieval(crate::retrieval_bench::RetrievalArgs),
 }
 
 #[derive(clap::Args)]
@@ -170,6 +175,17 @@ pub(crate) struct RunReport {
     pub latency_ms: u64,
     /// Requests whose provider reported no usage.
     pub unmeasured_requests: u64,
+    /// Requests that say nothing of the cache: their part of `cached_input_tokens` is unknown,
+    /// not zero.
+    pub cache_unknown_requests: u64,
+    /// Requests whose output tokens are unknown.
+    pub output_unknown_requests: u64,
+    /// The part of the output known to be reasoning.
+    pub reasoning_tokens: u64,
+    /// What the requests without usage were estimated to take in.
+    pub estimated_input_tokens: u64,
+    /// Requests that did not complete.
+    pub failed_requests: u64,
     pub tools: BTreeMap<String, ToolTotals>,
     /// Bytes of every request together, by part.
     pub input_bytes: BTreeMap<String, u64>,
@@ -196,6 +212,25 @@ pub(crate) struct ToolTotals {
     pub errors: u64,
     /// Searches that found nothing.
     pub empty: u64,
+}
+
+impl RunReport {
+    /// Adds the tokens of one request, and says which counts are missing.
+    fn count(&mut self, usage: &Value) {
+        let mut add = |keys: &[&str], total: fn(&mut Self) -> &mut u64| {
+            let count = keys.iter().find_map(|key| usage[*key].as_u64());
+            *total(self) += count.unwrap_or(0);
+            u64::from(count.is_none())
+        };
+        let no_input = add(&["input_tokens"], |run| &mut run.input_tokens);
+        let no_cache = add(&["cached_input_tokens"], |run| &mut run.cached_input_tokens);
+        let no_output = add(&["output_tokens"], |run| &mut run.output_tokens);
+        let reasoning = ["reasoning_tokens", "reasoning_output_tokens"];
+        add(&reasoning, |run| &mut run.reasoning_tokens);
+        self.unmeasured_requests += no_input;
+        self.cache_unknown_requests += no_cache;
+        self.output_unknown_requests += no_output;
+    }
 }
 
 /// Every run recorded under `state` since `since`, oldest first.
@@ -306,12 +341,12 @@ pub(crate) fn read_execution(execution: &Value, kind: &str, recorded: u64) -> Op
     let measures = research["measures"].as_array().cloned().unwrap_or_default();
     for measure in &measures {
         let tokens = |key: &str| measure[key].as_u64();
-        match tokens("input_tokens") {
-            Some(input) => run.input_tokens += input,
-            None => run.unmeasured_requests += 1,
+        run.count(measure);
+        if tokens("input_tokens").is_none() {
+            run.estimated_input_tokens += tokens("estimated_input").unwrap_or(0);
         }
-        run.cached_input_tokens += tokens("cached_input_tokens").unwrap_or(0);
-        run.output_tokens += tokens("output_tokens").unwrap_or(0);
+        let outcome = measure["outcome"].as_str();
+        run.failed_requests += u64::from(outcome.is_some_and(|outcome| outcome != "completed"));
         run.latency_ms += tokens("latency_ms").unwrap_or(0);
         run.stages
             .push(measure["stage"].as_str().unwrap_or("?").to_owned());
@@ -332,6 +367,8 @@ pub(crate) fn read_execution(execution: &Value, kind: &str, recorded: u64) -> Op
     if measures.is_empty() {
         // Runs recorded before measures: the count of requests only.
         run.unmeasured_requests = run.requests;
+        run.cache_unknown_requests = run.requests;
+        run.output_unknown_requests = run.requests;
     }
     Some(run)
 }
@@ -366,13 +403,12 @@ pub(crate) fn read_usage(state: &Path, run_id: &str) -> Option<RunReport> {
     };
     for (_, attempt) in &attempts {
         let result = &attempt["result"];
-        let usage = &result["usage"];
-        match usage["input_tokens"].as_u64() {
-            Some(input) => run.input_tokens += input,
-            None => run.unmeasured_requests += 1,
+        run.count(&result["usage"]);
+        if result["usage"]["input_tokens"].is_null() {
+            let estimate = &attempt["input_estimate"]["input_tokens"];
+            run.estimated_input_tokens += estimate.as_u64().unwrap_or(0);
         }
-        run.cached_input_tokens += usage["cached_input_tokens"].as_u64().unwrap_or(0);
-        run.output_tokens += usage["output_tokens"].as_u64().unwrap_or(0);
+        run.failed_requests += u64::from(result["outcome"] != "completed");
         run.latency_ms += result["latency_ms"].as_u64().unwrap_or(0);
         run.stages
             .push(result["outcome"].as_str().unwrap_or("?").to_owned());
@@ -398,6 +434,13 @@ fn render(run: &RunReport) -> String {
         run.output_tokens,
         run.latency_ms as f64 / 1000.0
     );
+    if run.cache_unknown_requests > 0 && run.unmeasured_requests < run.requests {
+        let _ = writeln!(
+            text,
+            "  {} request(s) that say nothing of the cache",
+            run.cache_unknown_requests
+        );
+    }
     if run.unmeasured_requests > 0 {
         let _ = writeln!(
             text,
@@ -488,6 +531,8 @@ mod tests {
             (run.output_tokens, run.latency_ms, run.unmeasured_requests),
             (70, 2000, 1)
         );
+        // The second request says nothing of the cache: the total is not all of it.
+        assert_eq!(run.cache_unknown_requests, 1);
         assert_eq!(run.stages, ["research", "reformat"]);
         assert_eq!(run.input_bytes["evidence:selection"], 3000);
         assert_eq!(run.input_bytes["instruction"], 220);

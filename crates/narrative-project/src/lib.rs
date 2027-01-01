@@ -21,6 +21,7 @@ mod images;
 mod import;
 mod issue;
 pub mod knowledge;
+pub mod library;
 mod manifest;
 mod manuscript;
 mod markdown;
@@ -262,6 +263,8 @@ pub enum Error {
     Merge(#[from] merge::MergeError),
     #[error(transparent)]
     Notebook(#[from] notebook::NotebookError),
+    #[error(transparent)]
+    Library(library::LibraryError),
     #[error("say which book of the saga this chapter belongs to")]
     BookRequired,
     #[error("the manuscript title must be a nonempty single line")]
@@ -434,7 +437,14 @@ impl Project {
         } else {
             b"\n"
         };
-        for rule in ["/write.lock", "/usage/", "/specialist-runs/", "/notebook/"] {
+        for rule in [
+            "/write.lock",
+            "/usage/",
+            "/specialist-runs/",
+            "/notebook/",
+            "/notebook-settings.json",
+            "/library/",
+        ] {
             if bytes[..original_len]
                 .split(|byte| *byte == b'\n')
                 .any(|line| line.strip_suffix(b"\r").unwrap_or(line) == rule.as_bytes())
@@ -909,6 +919,30 @@ impl FrozenChapter {
 
     pub fn source(&self) -> &str {
         &self.source
+    }
+
+    /// The chapter as a reader who stops at the end of its scene `count` has it. The rest is not
+    /// in the text nor among the scenes. For reading only: its revision still names the whole text.
+    pub fn until_scene(mut self, count: usize) -> Self {
+        let revision = self.revision();
+        if count >= revision.scenes.len() {
+            return self;
+        }
+        let mut revision = revision.clone();
+        let scenes = revision.scenes[..count].to_vec();
+        let end = scenes.last().map_or(0, |scene| scene.byte_range.end);
+        let hidden: Vec<_> = revision.scenes[count..]
+            .iter()
+            .map(|scene| scene.id)
+            .collect();
+        revision.scenes = scenes.into();
+        revision.identity_diagnostics.clear();
+        self.source.truncate(end);
+        self.chapter
+            .scene_titles
+            .retain(|id, _| !hidden.contains(id));
+        self.chapter.revisions = vec![revision].into();
+        self
     }
 }
 

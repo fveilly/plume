@@ -140,6 +140,22 @@ Use `--boundary start` or `--boundary end` instead of `--event` for a scene boun
 
 Local MCP clients can read scoped references with `mcp serve-knowledge`. Supply the exact document, revision, revision hash, and scene from `knowledge scene`, then repeat `--allow-review <receipt-id>` for each approval to disclose. [Knowledge reference grants](ai-connections.md#scoped-knowledge-references)
 
+## Keep documents beside the book
+
+Keep Markdown, text, PDF and Word files about the subject of the book. They are never part of its text, its exports or its story bible.
+
+```sh
+plume --project <book> library add lighthouses.pdf
+plume --project <book> library list
+plume --project <book> library show <document-id>
+plume --project <book> library find "Who repaired the lamp?"
+plume --project <book> library renew <document-id> lighthouses-2.pdf
+plume --project <book> library locate <document-id>
+plume --project <book> library remove <document-id> --accept
+```
+
+`find` calls no model. `remove` deletes the copies that Plume keeps, not your own file. [Format](design-notes.md#authors-documents)
+
 ## Preview change impact
 
 Use `catalog propose --entity …`, `decision propose --decision …`, or `canon propose --id …` to create a successor to an approved record. Leave it pending. Put the candidate IDs and their exact revision UUIDs and SHA-256 hashes in a request file. For an entity, use the candidate inbox ID. For decisions and canon records, use the stable record ID and its pending revision. For a fact, use `{"kind": "fact", "assertion_id": …, "revision": …}` with the correction proposed in the desktop fact inspector or a saved successor revision.

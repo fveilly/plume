@@ -7,6 +7,7 @@ import { fillWorkLine, researchProgress, researchSummary, tokensOf, watchRun, wo
 import { knowledgeValueLabel } from "./knowledge.mjs";
 import { evidenceMatches } from "./stylist.mjs";
 import { noNotes } from "./note-attachments.mjs";
+import { passageWithin, suppliedChapters } from "./request-sources.mjs";
 import { opinionCard } from "./opinion-card.mjs";
 import { proposalCard, shownWhole } from "./proposal-card.mjs";
 import { editorialDate, inlineEditorialReport } from "./editorial-review.mjs";
@@ -595,7 +596,9 @@ export function createAssistant({
   };
 
   async function dispatch(turn, ticket) {
-    // What finds out the intent never gets the notes: they wait for the task itself.
+    // What finds out the intent never gets the notes: they wait for the task itself. It keeps to
+    // the scene all the same, since it reads the names of the others.
+    if (["interpret", "ask", "evaluate", "opinion", "draft_creation"].includes(turn.kind)) Object.assign(turn, notes.context());
     if (["ask", "evaluate", "opinion", "draft_creation", "discuss"].includes(turn.kind)) attachTo(turn);
     const plan = await preview(turn, ticket.project);
     if (pending !== ticket || context().projectId !== ticket.project) return null;
@@ -856,9 +859,11 @@ export function createAssistant({
         // Right after an opinion, a message may go on with it on the same passage.
         const ongoing = ["interpret", "opinion"].includes(intent) && !suggested && turns().at(-1)?.reply.kind === "opinion"
           ? lastOpinion(chosen, before) : null;
-        const scope = suggested?.scope ?? (intent === "interpret" || (intent === "opinion" && (chosen || ongoing))
+        const asWritten = suggested?.scope ?? (intent === "interpret" || (intent === "opinion" && (chosen || ongoing))
           ? chosen ?? kept ?? ongoing?.reply.scope ?? activeScope(before.editScene)
           : creating(intent) ? { kind: "chapter" } : assistantScope(instruction, { ...before, selection }));
+        // The intent keeps the chapter it was read in, which says whether its action can still run.
+        const scope = ["ask", "review"].includes(intent) ? passageWithin(asWritten, notes.context(), before.cursorScene) : asWritten;
         if (!scope) reply = localized("assistant-scope-unavailable");
         else {
           if (!origin && !await save()) return;
@@ -1121,6 +1126,27 @@ export function createAssistant({
       control.disabled = Boolean(active.busy) || (currentChapter ? active.dirty || !evidenceMatches(active.chapter, source) : Boolean(work));
     });
     return control;
+  }
+
+  /** What a finished run was given of the book, folded: the chapters it started with, then what it
+      looked up. */
+  function given(execution) {
+    const research = execution?.receipt?.research;
+    const consulted = researchSummary(research);
+    const chapters = suppliedChapters(research, chapterName, binding =>
+      context().chapters?.some(item => item.document_id === binding.document_id && item.revision_id === binding.revision_id));
+    if (!chapters.length) return consulted ? [element("small", consulted, "assistant-research")] : [];
+    const details = element("details", undefined, "assistant-sources"), list = element("ul");
+    details.append(element("summary", t("sources-given")), list);
+    for (const { name, form, isCurrent, source } of chapters) {
+      const row = element("li");
+      row.append(isCurrent ? safeLink(source, name, transcriptChecks, undefined, "text-button") : element("span", name));
+      if (form !== "whole") row.append(element("span", t(`sources-form-${form}`)));
+      if (!isCurrent) row.append(element("span", t("sources-changed")));
+      list.append(row);
+    }
+    if (consulted) list.append(element("li", consulted));
+    return [details];
   }
 
   /** Why the passage of a recommendation cannot be reached or worked on from here, or an empty text. */
@@ -1604,8 +1630,7 @@ export function createAssistant({
       result.append(element("p", reply.text));
       if (reply.execution?.receipt?.outcome === "incomplete") result.append(element("small", t("assistant-answer-cut")));
       if (reply.simulated) result.append(element("small", t("editorial-simulation")));
-      const consulted = researchSummary(reply.execution?.receipt?.research);
-      if (consulted) result.append(element("small", consulted, "assistant-research"));
+      result.append(...given(reply.execution));
       for (const item of reply.references) result.append(safeLink(item.source, item.quote));
     }
     return result;
@@ -1874,8 +1899,7 @@ export function createAssistant({
       parts.push(changed);
     }
     if (simulated) parts.push(element("small", t("editorial-simulation")));
-    const consulted = researchSummary(execution?.receipt?.research);
-    if (consulted) parts.push(element("small", consulted, "assistant-research"));
+    parts.push(...given(execution));
     return parts;
   }
 

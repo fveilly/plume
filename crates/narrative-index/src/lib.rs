@@ -1,9 +1,11 @@
 use narrative_core::{ContentHash, SCHEMA_VERSION, SourceRef};
 use narrative_project::{Manifest, Project, Revision};
-use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, params};
+use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior, params};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
+use std::fs;
 use std::ops::Range;
+use std::path::PathBuf;
 use std::time::Duration;
 use thiserror::Error;
 use unicode_normalization::UnicodeNormalization;
@@ -72,6 +74,10 @@ pub struct SearchHit {
 /// Synchronize with the latest recorded revision of every imported chapter.
 /// Returns the number of chapters whose text was indexed in this call.
 pub fn refresh(project: &Project) -> Result<usize, Error> {
+    or_afresh(project, || refresh_once(project))
+}
+
+fn refresh_once(project: &Project) -> Result<usize, Error> {
     // One index holds every book of a saga, whichever of them is asked for.
     let project = &project.whole();
     let mut connection = open(project)?;
@@ -129,12 +135,23 @@ fn search_scoped(
     if !(1..=MAX_LIMIT).contains(&limit) {
         return Err(Error::InvalidLimit);
     }
+    or_afresh(project, || {
+        search_once(project, expression, limit, scope.as_ref())
+    })
+}
+
+fn search_once(
+    project: &Project,
+    expression: &str,
+    limit: usize,
+    scope: Option<&EarlierScenes<'_>>,
+) -> Result<SearchResults, Error> {
     let view = project;
     let project = &view.whole();
     let mut connection = open(project)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let manifest = project.manifest()?;
-    if let Some(scope) = &scope {
+    if let Some(scope) = scope {
         let valid = manifest
             .chapters
             .iter()
@@ -153,7 +170,7 @@ fn search_scoped(
     synchronize(&transaction, project, &manifest)?;
 
     let span = view.span_in(&manifest);
-    let positions = matches(&transaction, expression, limit, scope.as_ref(), &span)?;
+    let positions = matches(&transaction, expression, limit, scope, &span)?;
     transaction.commit()?;
     let mut hits = materialize_hits(project, &manifest, positions)?;
     for hit in &mut hits {
@@ -163,6 +180,37 @@ fn search_scoped(
         schema_version: SCHEMA_VERSION,
         hits,
     })
+}
+
+/// Does the work again with a new index when the one there is damaged. Everything in it comes from
+/// the project. The damaged file is kept aside, in case it was something else.
+fn or_afresh<T>(project: &Project, work: impl Fn() -> Result<T, Error>) -> Result<T, Error> {
+    let error = match work() {
+        Err(Error::Database(error)) => error,
+        other => return other,
+    };
+    if !matches!(
+        error.sqlite_error_code(),
+        Some(ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt)
+    ) {
+        return Err(error.into());
+    }
+    let path = project.search_database_path()?;
+    let beside = |suffix: &str| {
+        let mut name = path.clone().into_os_string();
+        name.push(suffix);
+        PathBuf::from(name)
+    };
+    if fs::rename(&path, beside("-damaged")).is_err() {
+        return Err(error.into());
+    }
+    for suffix in ["-journal", "-wal", "-shm"] {
+        // What was left of the old index must not be read into the new one.
+        if fs::remove_file(beside(suffix)).is_err() && beside(suffix).exists() {
+            return Err(error.into());
+        }
+    }
+    work()
 }
 
 fn open(project: &Project) -> Result<Connection, Error> {

@@ -4,11 +4,16 @@
 //! Every result is bounded, names the exact revisions it read, and reports a
 //! bad call to the model instead of failing the run.
 
+use narrative_context::{
+    options::{ContextOptions, Reading, ReferenceRef, Treatment},
+    supply::{MIN_TERM_CHARS, Offer, Paragraph, Relevance, Supply, supply},
+};
+use narrative_core::ContentHash;
 use narrative_project::{
     BlockKind, FrozenChapter, NameResolution, Project, RevisionBinding, folded_words,
 };
 use narrative_providers::{
-    Attempt, EditorialRequest, EvidenceRole, RequestEvidence, ToolCall, ToolSpec,
+    Attempt, EditorialRequest, EvidenceRole, Outcome as Ending, RequestEvidence, ToolCall, ToolSpec,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -16,6 +21,7 @@ use std::collections::BTreeMap;
 use uuid::Uuid;
 
 mod bible;
+mod known;
 pub(crate) use bible::find as find_in_bible;
 pub(crate) mod state;
 
@@ -106,12 +112,87 @@ pub(crate) fn saga_books(project: &Project) -> Vec<SagaBook> {
         .collect()
 }
 
+/// The last scene of the open book that a run may read. Of the saga it may read the books before.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub struct Reach {
+    pub chapter: usize,
+    pub scene: usize,
+}
+
+/// A book as a run may read it.
+struct Book<'a> {
+    project: &'a Project,
+    reach: Option<Reach>,
+}
+
+impl Book<'_> {
+    fn ordinals(&self) -> narrative_project::Result<Vec<usize>> {
+        let mut ordinals = present_chapters(self.project)?;
+        if let Some(reach) = self.reach {
+            ordinals.retain(|ordinal| *ordinal <= reach.chapter);
+        }
+        Ok(ordinals)
+    }
+
+    /// The last scene of `chapter` to show, when some of its scenes come after.
+    fn cut(&self, chapter: &FrozenChapter, ordinal: usize) -> Option<usize> {
+        self.reach
+            .filter(|reach| reach.chapter == ordinal)
+            .map(|reach| reach.scene)
+            .filter(|scene| *scene < chapter.revision().scenes.len())
+    }
+
+    fn chapter(&self, ordinal: usize) -> Result<FrozenChapter, String> {
+        let missing = || format!("There is no chapter {ordinal}.");
+        if self.reach.is_some_and(|reach| ordinal > reach.chapter) {
+            return Err(missing());
+        }
+        let chapter = self.project.chapter(ordinal).map_err(|_| missing())?;
+        Ok(match self.cut(&chapter, ordinal) {
+            Some(scene) => chapter.until_scene(scene),
+            None => chapter,
+        })
+    }
+
+    fn shows(&self, chapter: usize, scene: usize) -> bool {
+        self.reach
+            .is_none_or(|reach| (chapter, scene) <= (reach.chapter, reach.scene))
+    }
+
+    /// The hits to ask of the index for `limit` that can be shown. It knows of no reach.
+    fn wide(&self, limit: usize) -> usize {
+        match self.reach {
+            Some(_) => narrative_index::MAX_LIMIT,
+            None => limit,
+        }
+    }
+}
+
 /// A chapter revision of another book that a call read.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct OtherSource {
     pub book: Uuid,
     #[serde(flatten)]
     pub binding: RevisionBinding,
+}
+
+/// A chapter a request carries from the start, in the revision it was read from.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct SuppliedSource {
+    pub chapter: usize,
+    pub form: SuppliedForm,
+    #[serde(flatten)]
+    pub binding: RevisionBinding,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SuppliedForm {
+    Whole,
+    /// Without the scenes after the one worked on.
+    Cut,
+    Summary,
+    Passage,
 }
 
 /// What one call returned and the chapter revisions it read.
@@ -138,25 +219,38 @@ impl ToolProfile {
         matches!(self, Self::Book)
     }
 
-    /// The tools of this profile worth offering for `project` and the
-    /// books of the plan.
-    pub fn tools(self, project: &Project, books: &[SagaBook]) -> Vec<ToolSpec> {
+    /// The tools of this profile worth offering for `project` and what the
+    /// plan lets a run read.
+    pub(crate) fn tools(self, project: &Project, plan: &ResearchPlan) -> Vec<ToolSpec> {
         match self {
-            Self::Book => tools_for(project, books),
+            Self::Book => {
+                let mut tools = tools_for(project, &plan.books, plan.reach);
+                if !plan.references.is_empty() {
+                    tools.extend(crate::library::tools());
+                }
+                tools
+            }
             Self::Files => file_tools(),
         }
     }
 
-    /// Runs one call with this profile's tools. A scene may take up to `room` bytes.
+    /// Runs one call with this profile's tools, on what the plan allows. A scene may take up to
+    /// `room` bytes.
     pub fn call(
         self,
         project: &Project,
-        books: &[SagaBook],
+        plan: &ResearchPlan,
         call: &ToolCall,
         room: usize,
     ) -> ToolResult {
         match self {
-            Self::Book => consult(project, books, call, room),
+            Self::Book if crate::library::is_tool(&call.name) && !plan.references.is_empty() => {
+                let outcome = arguments(call).and_then(|arguments| {
+                    crate::library::call(project, &plan.references, &call.name, arguments)
+                });
+                respond(outcome, Vec::new(), Vec::new())
+            }
+            Self::Book => consult(project, &plan.books, plan.reach, call, room),
             Self::Files => {
                 let mut sources = Vec::new();
                 let outcome = run_files(project, call, &mut sources);
@@ -265,10 +359,16 @@ pub fn research_tools() -> Vec<ToolSpec> {
 /// of a page only when a page or the story has something to tell, so a model does not spend rounds on a bible
 /// that cannot answer.
 pub fn available_tools(project: &Project) -> Vec<ToolSpec> {
-    tools_for(project, &saga_books(project))
+    tools_for(project, &saga_books(project), None)
 }
 
-fn tools_for(project: &Project, books: &[SagaBook]) -> Vec<ToolSpec> {
+/// The story bible has no reliable way yet to say what a reader knows at a given scene: a trait, a
+/// page or a note may come from any chapter. A run that stops at a scene goes without it.
+fn is_of_the_whole_book(tool: &str) -> bool {
+    matches!(tool, "story_state" | "search_story_bible")
+}
+
+fn tools_for(project: &Project, books: &[SagaBook], reach: Option<Reach>) -> Vec<ToolSpec> {
     let is_answerable = |project: &Project| {
         project
             .approved_canon()
@@ -295,6 +395,7 @@ fn tools_for(project: &Project, books: &[SagaBook]) -> Vec<ToolSpec> {
     let told = described || has_story(project);
     let mut tools: Vec<_> = research_tools()
         .into_iter()
+        .filter(|tool| reach.is_none() || !is_of_the_whole_book(tool.name))
         .filter(|tool| match tool.name {
             "search_story_bible" => approved,
             "story_state" => told,
@@ -313,7 +414,7 @@ fn tools_for(project: &Project, books: &[SagaBook]) -> Vec<ToolSpec> {
 /// Runs one call against the project. A call the tools cannot answer
 /// returns an error message for the model rather than an error.
 pub fn call_research_tool(project: &Project, call: &ToolCall) -> ToolResult {
-    consult(project, &saga_books(project), call, MAX_RESULT_BYTES)
+    consult(project, &saga_books(project), None, call, MAX_RESULT_BYTES)
 }
 
 fn respond(
@@ -343,7 +444,13 @@ fn sort_sources(sources: &mut Vec<RevisionBinding>, earlier: &mut Vec<OtherSourc
 /// Answers a call from the open book, or from the one it names. A search also says how often each
 /// other book matches, and when the book searched has nothing it lists the matches of the book
 /// that has the most, so that finding them does not take another round.
-fn consult(project: &Project, books: &[SagaBook], call: &ToolCall, room: usize) -> ToolResult {
+fn consult(
+    project: &Project,
+    books: &[SagaBook],
+    reach: Option<Reach>,
+    call: &ToolCall,
+    room: usize,
+) -> ToolResult {
     let (mut sources, mut other_sources) = (Vec::new(), Vec::new());
     let open = open_place(books);
     let mut read = |place: Option<usize>, from: Vec<RevisionBinding>| match place {
@@ -356,6 +463,9 @@ fn consult(project: &Project, books: &[SagaBook], call: &ToolCall, room: usize) 
         _ => sources.extend(from),
     };
     let mut answer = || -> Outcome {
+        if reach.is_some() && is_of_the_whole_book(&call.name) {
+            return Err(format!("There is no tool named {}.", call.name));
+        }
         let project = &open_view(project, books)?;
         let mut arguments = arguments(call)?;
         let asked = arguments
@@ -363,17 +473,22 @@ fn consult(project: &Project, books: &[SagaBook], call: &ToolCall, room: usize) 
             .filter(|_| !books.is_empty())
             .and_then(|arguments| arguments.remove("book"))
             .filter(|book| !book.is_null());
-        let run =
-            |target: &Project, arguments: Value, sources: &mut Vec<_>| match call.name.as_str() {
-                "list_chapters" => list_chapters(target, sources),
-                "search_manuscript" => search_manuscript(target, decode(arguments)?, sources),
-                "find_mentions" => find_mentions(target, decode(arguments)?, sources),
-                "read_passage" => read_passage(target, decode(arguments)?, sources),
-                "read_scene" => read_scene(target, decode(arguments)?, room, sources),
+        let run = |target: &Project, reach, arguments: Value, sources: &mut Vec<_>| {
+            let book = &Book {
+                project: target,
+                reach,
+            };
+            match call.name.as_str() {
+                "list_chapters" => list_chapters(book, sources),
+                "search_manuscript" => search_manuscript(book, decode(arguments)?, sources),
+                "find_mentions" => find_mentions(book, decode(arguments)?, sources),
+                "read_passage" => read_passage(book, decode(arguments)?, sources),
+                "read_scene" => read_scene(book, decode(arguments)?, room, sources),
                 "story_state" => state::story_state(target, books, decode(arguments)?),
                 "search_story_bible" => bible::search(&target.whole(), books, decode(arguments)?),
                 _ => Err(format!("There is no tool named {}.", call.name)),
-            };
+            }
+        };
         let place = match &asked {
             Some(asked) => Some(
                 asked
@@ -399,8 +514,9 @@ fn consult(project: &Project, books: &[SagaBook], call: &ToolCall, room: usize) 
         let view = |place: usize| project.book(books[place].id).map_err(failed);
         let mut from = Vec::new();
         let value = match place.filter(|place| Some(*place) != open) {
-            Some(place) => run(&view(place)?, arguments.clone(), &mut from),
-            None => run(project, arguments.clone(), &mut from),
+            // The plan of a run that stops at a scene lists only the books before.
+            Some(place) => run(&view(place)?, None, arguments.clone(), &mut from),
+            None => run(project, reach, arguments.clone(), &mut from),
         }?;
         read(place, from);
         let key = match call.name.as_str() {
@@ -418,7 +534,8 @@ fn consult(project: &Project, books: &[SagaBook], call: &ToolCall, room: usize) 
         let mut richest: Option<(usize, Value)> = None;
         for other in (0..books.len()).filter(|other| Some(*other) != place) {
             let mut from = Vec::new();
-            let Ok(found) = view(other).and_then(|view| run(&view, arguments.clone(), &mut from))
+            let Ok(found) =
+                view(other).and_then(|view| run(&view, None, arguments.clone(), &mut from))
             else {
                 continue;
             };
@@ -438,7 +555,8 @@ fn consult(project: &Project, books: &[SagaBook], call: &ToolCall, room: usize) 
         let Some((other, mut found)) = richest else {
             let is_missing = nothing_here && base[key].as_array().is_some_and(Vec::is_empty);
             if key == "hits" && is_missing {
-                return near(project, books, decode(arguments)?, base, &mut read);
+                let book = &Book { project, reach };
+                return near(book, books, decode(arguments)?, base, &mut read);
             }
             return Ok(base);
         };
@@ -478,7 +596,7 @@ fn elsewhere_entry(base: &mut Value, number: usize) -> &mut Value {
 
 /// The paragraphs of every book that share the words of a phrase nobody wrote.
 fn near(
-    project: &Project,
+    book: &Book<'_>,
     books: &[SagaBook],
     args: Search,
     mut base: Value,
@@ -488,22 +606,32 @@ fn near(
     if words.is_empty() {
         return Ok(base);
     }
-    let whole = project.whole();
+    let whole = book.project.whole();
     let manifest = whole.manifest().map_err(failed)?;
-    let results = narrative_index::search_words(&whole, &words, args.checked()?);
+    let limit = args.checked()?;
+    let results = narrative_index::search_words(&whole, &words, book.wide(limit));
     let mut rows = Vec::new();
     for hit in results.map_err(failed)?.hits {
+        if rows.len() == limit {
+            break;
+        }
         let mut row = json!({});
         let (mut place, mut chapter) = (None, hit.chapter);
-        if let Some(book) = whole.book_named(&hit.file_name) {
-            place = books.iter().position(|known| known.id == book.id);
+        let mut is_open = true;
+        if let Some(named) = whole.book_named(&hit.file_name) {
+            place = books.iter().position(|known| known.id == named.id);
             let Some(place) = place else { continue };
-            chapter -= project
-                .book(book.id)
+            chapter -= book
+                .project
+                .book(named.id)
                 .map_err(failed)?
                 .span_in(&manifest)
                 .start;
             row["book"] = json!(place + 1);
+            is_open = books[place].open;
+        }
+        if is_open && !book.shows(chapter, hit.scene) {
+            continue;
         }
         let frozen = whole.chapter(hit.chapter).map_err(failed)?;
         let Some(text) = block_text(&frozen, hit.scene, hit.block) else {
@@ -739,173 +867,6 @@ fn scene_title(chapter: &FrozenChapter, index: usize) -> Option<String> {
         .or_else(|| heading(chapter, scene.blocks.iter()).map(str::to_owned))
 }
 
-/// The chapters of the book a request supplies whole, and the note that
-/// tells the model which, placed before the task's question.
-pub(crate) struct Supply {
-    pub chapters: Vec<RequestEvidence>,
-    pub note: RequestEvidence,
-    /// Every chapter of the book is supplied.
-    pub whole: bool,
-    /// Each supplied chapter's number and text.
-    sources: Vec<(usize, String)>,
-    /// The supplied chapters' numbers, in book order.
-    pub ordinals: Vec<usize>,
-    /// The chapters supplied as their summary, in book order.
-    pub summarized: Vec<usize>,
-}
-
-impl Supply {
-    /// The task's evidence with a passage that is a supplied chapter in
-    /// full replaced by a reference to it, so the chapter is sent once.
-    pub fn refer(&self, evidence: &[RequestEvidence]) -> Vec<RequestEvidence> {
-        evidence
-            .iter()
-            .map(|item| {
-                let supplied = matches!(item.role, EvidenceRole::Selection)
-                    .then(|| {
-                        self.sources
-                            .iter()
-                            .find(|(_, text)| text.trim() == item.text.trim())
-                    })
-                    .flatten();
-                match supplied {
-                    Some((ordinal, _)) => RequestEvidence {
-                        role: EvidenceRole::Selection,
-                        text: format!(
-                            "The passage is chapter {ordinal} in full, as supplied in the first message."
-                        ),
-                    },
-                    None => item.clone(),
-                }
-            })
-            .collect()
-    }
-}
-
-/// What a request is about, to rank the chapters it may get whole.
-pub(crate) struct Relevance<'a> {
-    /// The chapter the task works on, by number: always ranked first.
-    pub anchor: Option<usize>,
-    /// The question, instruction or brief. Names in it count with their
-    /// catalog aliases.
-    pub query: &'a str,
-    /// The passage under work, whose words count half as much as the
-    /// query's.
-    pub passage: &'a str,
-    /// Between 0 and 1: how much nearness to the anchor counts against
-    /// shared words. Chapters just before the anchor are nearest.
-    pub nearness: f64,
-    /// Supply the summaries of the chapters left out, where they exist.
-    pub summaries: bool,
-}
-
-/// Words shorter than this carry too little to rank chapters by.
-const MIN_TERM_CHARS: usize = 3;
-
-impl Relevance<'_> {
-    /// One score per chapter, in book order: the anchor 2, others between
-    /// 0 and 1. Shared words are weighed as BM25 weighs them, so a rare
-    /// name counts far more than a word every chapter uses. The query and
-    /// the passage are scored apart, each against its best chapter, so a
-    /// long passage cannot drown a short question.
-    fn scores(&self, project: &Project, texts: &[&str]) -> Vec<f64> {
-        let words = texts
-            .iter()
-            .map(|text| folded_words(text))
-            .collect::<Vec<_>>();
-        let query = query_terms(project, self.query);
-        let passage = folded_words(self.passage)
-            .into_iter()
-            .map(|word| word.key)
-            .filter(|key| key.chars().count() >= MIN_TERM_CHARS && !query.contains(key))
-            .collect::<Vec<_>>();
-        let by_query = self.normalized(bm25(&words, &query));
-        let by_passage = self.normalized(bm25(&words, &passage));
-        let shared = match (
-            by_query.iter().any(|score| *score > 0.0),
-            passage.is_empty(),
-        ) {
-            (true, false) => by_query
-                .iter()
-                .zip(&by_passage)
-                .map(|(query, passage)| (2.0 * query + passage) / 3.0)
-                .collect(),
-            (true, true) => by_query,
-            (false, _) => by_passage,
-        };
-        shared
-            .iter()
-            .enumerate()
-            .map(|(index, shared)| {
-                let ordinal = index + 1;
-                let near = match self.anchor {
-                    Some(anchor) if ordinal == anchor => return 2.0,
-                    Some(anchor) if ordinal < anchor => 0.5f64.powi((anchor - ordinal - 1) as i32),
-                    Some(anchor) => 0.5f64.powi((ordinal - anchor) as i32 + 1),
-                    None => 0.0,
-                };
-                self.nearness * near + (1.0 - self.nearness) * shared
-            })
-            .collect()
-    }
-
-    /// Scores divided by the best one outside the anchor.
-    fn normalized(&self, scores: Vec<f64>) -> Vec<f64> {
-        let highest = scores
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| Some(index + 1) != self.anchor)
-            .map(|(_, score)| *score)
-            .fold(0.0, f64::max);
-        scores
-            .into_iter()
-            .map(|score| if highest > 0.0 { score / highest } else { 0.0 })
-            .collect()
-    }
-}
-
-/// The BM25 score of every chapter for a set of terms.
-fn bm25(chapters: &[Vec<narrative_project::TermWord>], terms: &[String]) -> Vec<f64> {
-    let terms = terms
-        .iter()
-        .map(String::as_str)
-        .collect::<std::collections::BTreeSet<_>>();
-    let frequencies = chapters
-        .iter()
-        .map(|words| {
-            let mut counts = BTreeMap::<&str, f64>::new();
-            for word in words {
-                if let Some(term) = terms.get(word.key.as_str()) {
-                    *counts.entry(*term).or_default() += 1.0;
-                }
-            }
-            counts
-        })
-        .collect::<Vec<_>>();
-    let count = chapters.len() as f64;
-    let average = (chapters.iter().map(Vec::len).sum::<usize>() as f64 / count.max(1.0)).max(1.0);
-    let (k1, b) = (1.2, 0.75);
-    frequencies
-        .iter()
-        .zip(chapters)
-        .map(|(counts, words)| {
-            let length = words.len() as f64;
-            counts
-                .iter()
-                .map(|(term, frequency)| {
-                    let found = frequencies
-                        .iter()
-                        .filter(|other| other.contains_key(term))
-                        .count() as f64;
-                    let rarity = (1.0 + (count - found + 0.5) / (found + 0.5)).ln();
-                    rarity * frequency * (k1 + 1.0)
-                        / (frequency + k1 * (1.0 - b + b * length / average))
-                })
-                .sum::<f64>()
-        })
-        .collect()
-}
-
 /// The words of a query worth ranking by, with the catalog aliases of the
 /// names in it: a run of capitalized words that resolves to one entity.
 fn query_terms(project: &Project, query: &str) -> Vec<String> {
@@ -949,173 +910,111 @@ fn query_terms(project: &Project, query: &str) -> Vec<String> {
     terms
 }
 
-/// Supplies as much of the book as fits, choosing the chapters most likely
-/// to serve the request: the anchor, then by relevance, each kept when
-/// `fits` still accepts the supply with it. The chapters left out are
-/// supplied as their summaries where the current text has one, and those
-/// summaries count in the ranking with the chapter's own words. Chapters
-/// and then summaries are sent in the order of their latest revision,
-/// oldest first, so an edit only invalidates the cached prompt from the
-/// chapter it changed onward. Each entry starts with the chapter's number
-/// in the book. `None` when nothing fits.
-pub(crate) fn supply_book(
-    project: &Project,
-    relevance: &Relevance<'_>,
-    mut fits: impl FnMut(&Supply) -> crate::Result<bool>,
-) -> crate::Result<Option<Supply>> {
-    let mut chapters = Vec::new();
-    for ordinal in present_chapters(project)? {
-        let chapter = project.chapter(ordinal)?;
-        let summary = if relevance.summaries {
-            crate::summaries::current_summary(project, ordinal)?
+/// Reads what a request may get of the open book, no further than `reach`, and lets the pure
+/// planner choose. A summary tells the whole chapter, so a chapter cut short has none.
+fn supply_book(
+    book: &Book<'_>,
+    task: &Task<'_>,
+    anchor: Option<usize>,
+    fits: impl FnMut(&Supply) -> crate::Result<bool>,
+) -> crate::Result<Option<(Supply, Vec<SuppliedSource>)>> {
+    let options = task.options;
+    let paragraphs = [Treatment::BestParagraph, Treatment::BestPassage]
+        .into_iter()
+        .any(|treatment| options.has(treatment));
+    let (mut offers, mut bindings) = (Vec::new(), Vec::new());
+    for ordinal in book.ordinals()? {
+        let chapter = book.project.chapter(ordinal)?;
+        let recorded_at_unix_ms = chapter.revision().recorded_at_unix_ms;
+        let cut = book.cut(&chapter, ordinal);
+        let summary = if task.summaries && cut.is_none() {
+            crate::summaries::current_summary(book.project, ordinal)?
         } else {
             None
         };
-        chapters.push((
-            chapter.revision().recorded_at_unix_ms,
+        bindings.push((ordinal, binding(&chapter)));
+        let chapter = match cut {
+            Some(scene) => chapter.until_scene(scene),
+            None => chapter,
+        };
+        offers.push(Offer {
+            recorded_at_unix_ms,
             ordinal,
-            chapter.source().to_owned(),
             summary,
-        ));
-    }
-    // Oldest revision first, as the cache wants.
-    let mut stable = (0..chapters.len()).collect::<Vec<_>>();
-    stable.sort_by_key(|index| (chapters[*index].0, chapters[*index].1));
-    let supply = |chosen: &[usize], summarize: bool| {
-        let taken = stable
-            .iter()
-            .filter(|index| chosen.contains(index))
-            .map(|index| &chapters[*index])
-            .collect::<Vec<_>>();
-        let summarized = stable
-            .iter()
-            .filter(|index| summarize && !chosen.contains(index))
-            .map(|index| &chapters[*index])
-            .filter_map(|(_, ordinal, _, summary)| Some((*ordinal, summary.as_deref()?)))
-            .collect::<Vec<_>>();
-        let mut ordinals = taken
-            .iter()
-            .map(|(_, ordinal, ..)| *ordinal)
-            .collect::<Vec<_>>();
-        ordinals.sort_unstable();
-        let mut summarized_ordinals = summarized
-            .iter()
-            .map(|(ordinal, _)| *ordinal)
-            .collect::<Vec<_>>();
-        summarized_ordinals.sort_unstable();
-        Supply {
-            chapters: taken
-                .iter()
-                .map(|(_, ordinal, text, _)| RequestEvidence {
-                    role: EvidenceRole::Manuscript,
-                    text: format!("Chapter {ordinal}\n\n{text}"),
-                })
-                .chain(summarized.iter().map(|(ordinal, summary)| RequestEvidence {
-                    role: EvidenceRole::Manuscript,
-                    text: format!("Summary of chapter {ordinal}\n\n{summary}"),
-                }))
-                .collect(),
-            note: RequestEvidence {
-                role: EvidenceRole::AuthorInstruction,
-                text: supply_note(&ordinals, &summarized_ordinals, chapters.len()),
-            },
-            whole: taken.len() == chapters.len(),
-            sources: taken
-                .iter()
-                .map(|(_, ordinal, text, _)| (*ordinal, text.clone()))
-                .collect(),
-            ordinals,
-            summarized: summarized_ordinals,
-        }
-    };
-    let every = (0..chapters.len()).collect::<Vec<_>>();
-    if every.is_empty() {
-        return Ok(None);
-    }
-    let whole = supply(&every, false);
-    if fits(&whole)? {
-        return Ok(Some(whole));
-    }
-    // The summaries go in only if they fit on their own.
-    let summarize = chapters.iter().any(|chapter| chapter.3.is_some()) && fits(&supply(&[], true))?;
-    let texts = chapters
-        .iter()
-        .map(|(_, _, text, summary)| match summary {
-            Some(summary) => format!("{text}\n\n{summary}"),
-            None => text.clone(),
-        })
-        .collect::<Vec<_>>();
-    let texts = texts.iter().map(String::as_str).collect::<Vec<_>>();
-    let scores = relevance.scores(project, &texts);
-    // Highest score first; ties go to the more stable chapter.
-    let mut ranked = every;
-    ranked.sort_by(|left, right| {
-        scores[*right]
-            .total_cmp(&scores[*left])
-            .then_with(|| chapters[*left].0.cmp(&chapters[*right].0))
-            .then_with(|| left.cmp(right))
-    });
-    let mut chosen = Vec::new();
-    for index in ranked {
-        chosen.push(index);
-        if !fits(&supply(&chosen, summarize))? {
-            chosen.pop();
-        }
-    }
-    Ok((!chosen.is_empty() || summarize).then(|| supply(&chosen, summarize)))
-}
-
-fn supply_note(whole: &[usize], summarized: &[usize], total: usize) -> String {
-    const ORDER: &str =
-        "numbered as the tools number them; the chapters that changed least come first.";
-    if whole.len() == total {
-        return format!(
-            "The whole book is supplied in the first message, one entry per chapter, {ORDER} Work from it directly. Call tools only to count exactly, to list every mention of a name, or to check a detail you are unsure of."
-        );
-    }
-    let list = |ordinals: &[usize], one: &str, many: &str| match ordinals {
-        [single] => format!("{one} {single}"),
-        [rest @ .., last] => format!(
-            "{many} {} and {last}",
-            rest.iter()
-                .map(usize::to_string)
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        [] => String::new(),
-    };
-    let mut note = if whole.is_empty() {
-        format!("No chapter of the book's {total} is supplied whole.")
-    } else {
-        let verb = if whole.len() == 1 { "is" } else { "are" };
-        format!(
-            "{} of the book's {total} {verb} supplied whole in the first message, {ORDER}",
-            list(whole, "Chapter", "Chapters")
-        )
-    };
-    if !summarized.is_empty() {
-        note.push_str(&format!(
-            " {} {}. A model wrote each summary from its chapter: they tell where to look, not the exact wording, numbers or every mention.",
-            if whole.is_empty() {
-                "The first message supplies the summaries of"
+            until_scene: cut,
+            paragraphs: if paragraphs {
+                paragraphs_of(&chapter)
             } else {
-                "Summaries follow for"
+                Vec::new()
             },
-            list(summarized, "chapter", "chapters")
-        ));
+            text: chapter.source().to_owned(),
+        });
     }
-    note.push_str(if whole.is_empty() {
-        " Use the tools to read, search and count in the chapters."
-    } else {
-        " Work from the chapters supplied directly, and use the tools for the other chapters: to search them, count exactly, list every mention of a name, or check a detail."
-    });
-    note
+    let query = query_terms(book.project, task.query);
+    let relevance = Relevance {
+        anchor,
+        query: &query,
+        passage: task.passage,
+        nearness: task.nearness,
+    };
+    let Some(supply) = supply(&offers, &relevance, &options.treatments, fits)? else {
+        return Ok(None);
+    };
+    let sources = offers
+        .iter()
+        .zip(bindings)
+        .filter_map(|(offer, (chapter, binding))| {
+            let form = if supply.ordinals.contains(&chapter) {
+                match offer.until_scene {
+                    Some(_) => SuppliedForm::Cut,
+                    None => SuppliedForm::Whole,
+                }
+            } else if supply.summarized.contains(&chapter) {
+                SuppliedForm::Summary
+            } else {
+                // Only an experiment that quotes a chapter left out.
+                let is_quoted = |passage: &narrative_context::supply::Passage| {
+                    passage.ordinal == chapter
+                        && matches!(passage.evidence.role, EvidenceRole::SupportingExcerpt)
+                };
+                supply
+                    .passage
+                    .as_ref()
+                    .filter(|passage| is_quoted(passage))?;
+                SuppliedForm::Passage
+            };
+            Some(SuppliedSource {
+                chapter,
+                form,
+                binding,
+            })
+        });
+    let sources = sources.collect();
+    Ok(Some((supply, sources)))
 }
 
-fn list_chapters(project: &Project, sources: &mut Vec<RevisionBinding>) -> Outcome {
+fn paragraphs_of(chapter: &FrozenChapter) -> Vec<Paragraph> {
+    let scenes = chapter.revision().scenes.iter().enumerate();
+    scenes
+        .flat_map(|(scene, entry)| {
+            let blocks = entry.blocks.iter().enumerate();
+            blocks.map(move |(paragraph, block)| (scene + 1, paragraph + 1, block))
+        })
+        .filter_map(|(scene, paragraph, block)| {
+            let text = block.byte_range.slice(chapter.source())?.trim();
+            Some(Paragraph {
+                scene,
+                paragraph,
+                text: text.to_owned(),
+            })
+        })
+        .collect()
+}
+
+fn list_chapters(book: &Book<'_>, sources: &mut Vec<RevisionBinding>) -> Outcome {
     let mut chapters = Vec::new();
-    for ordinal in present_chapters(project).map_err(failed)? {
-        let chapter = project.chapter(ordinal).map_err(failed)?;
+    for ordinal in book.ordinals().map_err(failed)? {
+        let chapter = book.chapter(ordinal)?;
         let scenes = (0..chapter.revision().scenes.len())
             .map(|index| json!({"scene": index + 1, "title": scene_title(&chapter, index)}))
             .collect::<Vec<_>>();
@@ -1154,17 +1053,13 @@ impl Search {
 }
 
 /// Counts a text in the book being read, and lists the best passages.
-fn search_manuscript(
-    project: &Project,
-    args: Search,
-    sources: &mut Vec<RevisionBinding>,
-) -> Outcome {
+fn search_manuscript(book: &Book<'_>, args: Search, sources: &mut Vec<RevisionBinding>) -> Outcome {
     let limit = args.checked()?;
     // Counts every occurrence, not only the hits listed below.
     let needle = args.query.trim().to_lowercase();
     let mut occurrences = Vec::new();
-    for ordinal in present_chapters(project).map_err(failed)? {
-        let chapter = project.chapter(ordinal).map_err(failed)?;
+    for ordinal in book.ordinals().map_err(failed)? {
+        let chapter = book.chapter(ordinal)?;
         let count = chapter.source().to_lowercase().matches(&needle).count();
         if count > 0 {
             occurrences.push(json!({"chapter": ordinal, "count": count}));
@@ -1176,11 +1071,14 @@ fn search_manuscript(
         .filter_map(|entry| entry["count"].as_u64())
         .sum::<u64>();
     let base = json!({"query": args.query, "occurrences": total, "by_chapter": occurrences});
+    let project = book.project;
     narrative_index::refresh(project).map_err(failed)?;
-    let results = narrative_index::search(project, &args.query, limit).map_err(failed)?;
+    let results =
+        narrative_index::search(project, &args.query, book.wide(limit)).map_err(failed)?;
     let manifest = project.manifest().map_err(failed)?;
     let mut hits = Vec::new();
-    for hit in results.hits {
+    let shown = |hit: &narrative_index::SearchHit| book.shows(hit.chapter, hit.scene);
+    for hit in results.hits.into_iter().filter(shown).take(limit) {
         if let Some(revision) = manifest
             .chapters
             .iter()
@@ -1189,7 +1087,7 @@ fn search_manuscript(
         {
             sources.push(RevisionBinding::new(hit.source_ref.document_id, revision));
         }
-        let paragraph = project
+        let paragraph = book
             .chapter(hit.chapter)
             .ok()
             .and_then(|chapter| {
@@ -1213,13 +1111,11 @@ struct SceneArgs {
 
 /// The chapter and the zero-based index of one of its scenes.
 fn scene_at(
-    project: &Project,
+    book: &Book<'_>,
     chapter: usize,
     scene: usize,
 ) -> Result<(FrozenChapter, usize), String> {
-    let frozen = project
-        .chapter(chapter)
-        .map_err(|_| format!("There is no chapter {chapter}."))?;
+    let frozen = book.chapter(chapter)?;
     let index = scene
         .checked_sub(1)
         .filter(|index| *index < frozen.revision().scenes.len())
@@ -1228,12 +1124,12 @@ fn scene_at(
 }
 
 fn read_scene(
-    project: &Project,
+    book: &Book<'_>,
     args: SceneArgs,
     room: usize,
     sources: &mut Vec<RevisionBinding>,
 ) -> Outcome {
-    let (chapter, index) = scene_at(project, args.chapter, args.scene)?;
+    let (chapter, index) = scene_at(book, args.chapter, args.scene)?;
     let range = chapter.revision().scenes[index].byte_range;
     let text = range
         .slice(chapter.source())
@@ -1278,16 +1174,12 @@ struct PassageArgs {
     radius: Option<usize>,
 }
 
-fn read_passage(
-    project: &Project,
-    args: PassageArgs,
-    sources: &mut Vec<RevisionBinding>,
-) -> Outcome {
+fn read_passage(book: &Book<'_>, args: PassageArgs, sources: &mut Vec<RevisionBinding>) -> Outcome {
     let radius = args.radius.unwrap_or(1);
     if radius > MAX_RADIUS {
         return Err(format!("Use a radius from 0 to {MAX_RADIUS}."));
     }
-    let (chapter, index) = scene_at(project, args.chapter, args.scene)?;
+    let (chapter, index) = scene_at(book, args.chapter, args.scene)?;
     let blocks = &chapter.revision().scenes[index].blocks;
     let at = args
         .paragraph
@@ -1344,7 +1236,7 @@ struct MentionArgs {
 /// of its aliases. An ambiguous name is counted literally and the entities it
 /// could mean are listed, never merged.
 fn find_mentions(
-    project: &Project,
+    book: &Book<'_>,
     args: MentionArgs,
     sources: &mut Vec<RevisionBinding>,
 ) -> Outcome {
@@ -1354,6 +1246,7 @@ fn find_mentions(
         limit: args.limit,
     }
     .checked()?;
+    let project = book.project;
     let mut names = vec![name.clone()];
     let mut base = json!({"name": name});
     let resolution = project.catalog_resolve(&name, None);
@@ -1393,8 +1286,8 @@ fn find_mentions(
     patterns.sort_by_key(|pattern| std::cmp::Reverse(pattern.len()));
     patterns.dedup();
     let (mut total, mut by_chapter, mut mentions) = (0, Vec::new(), Vec::new());
-    for ordinal in present_chapters(project).map_err(failed)? {
-        let chapter = project.chapter(ordinal).map_err(failed)?;
+    for ordinal in book.ordinals().map_err(failed)? {
+        let chapter = book.chapter(ordinal)?;
         let mut count = 0;
         for (scene_index, scene) in chapter.revision().scenes.iter().enumerate() {
             for (block_index, block) in scene.blocks.iter().enumerate() {
@@ -1523,6 +1416,18 @@ const SHARED_START: &str = "You help an author with their manuscript. The messag
 
 /// The request of a run that may consult the book, as `plan` allows.
 pub(crate) fn consulting(request: &EditorialRequest, plan: &ResearchPlan) -> EditorialRequest {
+    if plan.treatments.contains(&Treatment::SharedStart) && has_book(request) {
+        return rewriting(request, plan);
+    }
+    instructed(request, plan)
+}
+
+fn has_book(request: &EditorialRequest) -> bool {
+    let first = request.evidence.first();
+    first.is_some_and(|item| matches!(item.role, EvidenceRole::Manuscript))
+}
+
+fn instructed(request: &EditorialRequest, plan: &ResearchPlan) -> EditorialRequest {
     let mut request = request.clone();
     request.instruction = format!("{}{}", request.instruction, plan.note()).into();
     request
@@ -1535,7 +1440,7 @@ pub(crate) fn rewriting(request: &EditorialRequest, plan: &ResearchPlan) -> Edit
     let book = request.evidence.iter().take_while(|item| is_book(item));
     let place = book.count();
     if place == 0 {
-        return consulting(request, plan);
+        return instructed(request, plan);
     }
     let mut request = request.clone();
     let start = format!("{SHARED_START}{}", plan.note()).into();
@@ -1587,6 +1492,11 @@ fn saga_overhead(books: &[SagaBook]) -> usize {
     (saga_note(books).len() + BOOK_ARGUMENT_BYTES * research_tools().len()).div_ceil(3)
 }
 
+/// Tokens set aside for the tools that read the author's documents.
+fn reference_overhead(is_offered: bool) -> usize {
+    if is_offered { 500 } else { 0 }
+}
+
 /// Tokens set aside for the tool declarations, the research note and the shared start.
 const TOOL_OVERHEAD: usize = 1_800;
 /// Bytes a lookup may add past the research allowance: one call's
@@ -1627,6 +1537,19 @@ pub struct ResearchPlan {
     /// The books of the saga the tools may read, in reading order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub books: Vec<SagaBook>,
+    /// The scene the run may not read past.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reach: Option<Reach>,
+    /// The author's documents the tools may read, in the versions the author chose.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<ReferenceRef>,
+    /// The experiments the request was built with.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub treatments: Vec<Treatment>,
+    /// Where the chapters supplied come from, for the receipt. The approval already binds their
+    /// text, so it does not name them.
+    #[serde(skip)]
+    pub(crate) origins: Vec<SuppliedSource>,
 }
 
 impl ResearchPlan {
@@ -1659,19 +1582,34 @@ impl ResearchPlan {
             supplied: Vec::new(),
             summarized: Vec::new(),
             books: books.to_vec(),
+            reach: None,
+            references: Vec::new(),
+            treatments: Vec::new(),
+            origins: Vec::new(),
         })
     }
 
     /// What the instruction of the run adds.
     pub(crate) fn note(&self) -> String {
         match self.tools {
-            ToolProfile::Book => format!("{RESEARCH_NOTE}{}", saga_note(&self.books)),
+            ToolProfile::Book => {
+                let documents = if self.references.is_empty() {
+                    ""
+                } else {
+                    crate::library::NOTE
+                };
+                format!("{RESEARCH_NOTE}{}{documents}", saga_note(&self.books))
+            }
             ToolProfile::Files => FILES_NOTE.to_owned(),
         }
     }
 
     pub(crate) fn units(&self, input_units: usize, history: usize) -> usize {
-        Self::request_units(input_units + saga_overhead(&self.books), history)
+        let documents = reference_overhead(!self.references.is_empty());
+        Self::request_units(
+            input_units + saga_overhead(&self.books) + documents,
+            history,
+        )
     }
 
     /// The estimated input of a request carrying `history` bytes of calls
@@ -1704,6 +1642,9 @@ pub struct Consultation {
     pub plan: Option<ResearchPlan>,
     pub requests: u8,
     pub calls: Vec<ConsultedCall>,
+    /// The chapters the first request carried.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub supplied: Vec<SuppliedSource>,
     /// Every chapter revision a lookup read.
     pub sources: Vec<RevisionBinding>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1774,6 +1715,15 @@ pub struct RequestMeasure {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache_write_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
+    /// The part of the output that is reasoning, when the provider says it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_tokens: Option<u64>,
+    /// The estimate the author approved, to use when the provider reports no input.
+    pub estimated_input: usize,
+    /// How the request ended.
+    pub outcome: Ending,
+    /// The digest of the exact bytes sent.
+    pub request_sha256: ContentHash,
     pub latency_ms: u64,
 }
 
@@ -1782,7 +1732,7 @@ impl RequestMeasure {
         number: u8,
         stage: Stage,
         request: &EditorialRequest,
-        wire: &[u8],
+        (wire, units): (&[u8], usize),
         tool_bytes: usize,
         history_bytes: usize,
         attempt: &Attempt,
@@ -1809,6 +1759,10 @@ impl RequestMeasure {
             cached_input_tokens: usage.and_then(|usage| usage.cached_input_tokens),
             cache_write_tokens: usage.and_then(|usage| usage.cache_write_tokens),
             output_tokens: usage.and_then(|usage| usage.output_tokens),
+            reasoning_tokens: usage.and_then(|usage| usage.reasoning_output_tokens),
+            estimated_input: units,
+            outcome: attempt.metadata.outcome,
+            request_sha256: ContentHash::of(wire),
             latency_ms: attempt.metadata.latency_ms,
         }
     }
@@ -1871,7 +1825,7 @@ impl Lookups {
                     let room = left
                         .saturating_sub(call.arguments.len())
                         .clamp(MAX_RESULT_BYTES, MAX_SCENE_BYTES);
-                    let result = plan.tools.call(project, &plan.books, call, room);
+                    let result = plan.tools.call(project, plan, call, room);
                     self.consultation.sources.extend(result.sources);
                     let earlier = &mut self.consultation.other_sources;
                     earlier.extend(result.other_sources);
@@ -2040,60 +1994,169 @@ pub(crate) struct Equipped {
     pub(crate) plan: Option<ResearchPlan>,
 }
 
-/// Supplies the book to a request that changes the text of `document_id`: first, whole or as many
-/// chapters as the connection's allowance takes with room to research. The request may still be
-/// larger than `cap`, without the book.
-pub(crate) fn equip(
-    project: &Project,
-    document_id: uuid::Uuid,
-    connection: &crate::PassageConnection,
-    mut request: EditorialRequest,
-    (query, passage): (&str, &str),
-    cap: usize,
-) -> crate::Result<Equipped> {
-    let (_, output_limit) = connection.limits();
-    let open_book = project.book_of(document_id)?;
-    let books = saga_books(&open_book);
-    let with = |supply: &Supply| EditorialRequest {
+/// The request of a change to the text, with the supplied chapters before it.
+pub(crate) fn before(supply: Option<&Supply>, request: &EditorialRequest) -> EditorialRequest {
+    let Some(supply) = supply else {
+        return request.clone();
+    };
+    let mut evidence = supply.chapters.clone();
+    evidence.extend(supply.tail().cloned());
+    evidence.extend(supply.refer(&request.evidence));
+    EditorialRequest {
         instruction: request.instruction.clone(),
         source_locale: request.source_locale.clone(),
-        evidence: supply
-            .chapters
+        evidence,
+    }
+}
+
+/// What a request that may consult the book is about, and how far it may go.
+pub(crate) struct Task<'a> {
+    pub(crate) document_id: Uuid,
+    /// The end of the passage in its chapter, which says the scene to stop at.
+    pub(crate) passage_end: usize,
+    /// The question, instruction or brief. Names in it count with their catalog aliases.
+    pub(crate) query: &'a str,
+    /// The words of the passage under work.
+    pub(crate) passage: &'a str,
+    /// How much nearness counts against shared words, between 0 and 1.
+    pub(crate) nearness: f64,
+    /// Supply the summaries of the chapters left out, where they exist.
+    pub(crate) summaries: bool,
+    pub(crate) tools: ToolProfile,
+    /// Supply the book, and not only the tools.
+    pub(crate) supply: bool,
+    /// The request changes the passage and nothing else.
+    pub(crate) is_edit: bool,
+    pub(crate) options: &'a ContextOptions,
+}
+
+impl Task<'_> {
+    /// The open book, seen no further than the author lets the request read.
+    fn reach(&self, open_book: &Project, anchor: Option<usize>) -> crate::Result<Option<Reach>> {
+        if !self.options.is_bounded() {
+            return Ok(None);
+        }
+        let chapter = open_book.chapter_by_id(self.document_id)?;
+        let scenes = &chapter.revision().scenes;
+        let last = scenes
             .iter()
-            .chain([&supply.note])
-            .cloned()
-            .chain(supply.refer(&request.evidence))
-            .collect(),
+            .position(|scene| self.passage_end <= scene.byte_range.end)
+            .map_or(scenes.len(), |index| index + 1);
+        Ok(Some(Reach {
+            chapter: anchor.ok_or(crate::Error::ChangedChapter)?,
+            scene: last,
+        }))
+    }
+}
+
+/// Whether no name of the passage looks like another of the book, written otherwise. A book that
+/// cannot be read settles nothing.
+fn names_are_settled(book: &Project, passage: &str) -> bool {
+    let chapters = present_chapters(book).ok().and_then(|ordinals| {
+        let texts = ordinals.into_iter().map(|ordinal| book.chapter(ordinal));
+        texts.collect::<narrative_project::Result<Vec<_>>>().ok()
+    });
+    chapters.is_some_and(|chapters| {
+        let texts = chapters.iter().map(FrozenChapter::source);
+        !narrative_context::options::has_doubtful_name(passage, texts)
+    })
+}
+
+/// Builds a request that may consult the book: `arrange` puts the supplied chapters, when there
+/// are any, before what the task needs. The chapters go whole, or as many as the connection's
+/// allowance takes with room to research: one request then answers what lookups would take several
+/// to find, and the book stays in the connection's cache from one task to the next. The request
+/// may still be larger than `cap`, without the book.
+pub(crate) fn equip(
+    project: &Project,
+    connection: &crate::PassageConnection,
+    cap: usize,
+    task: &Task<'_>,
+    arrange: impl Fn(Option<&Supply>) -> EditorialRequest,
+) -> crate::Result<Equipped> {
+    let (_, output_limit) = connection.limits();
+    let options = task.options;
+    let alone = |request: EditorialRequest| -> crate::Result<Equipped> {
+        Ok(Equipped {
+            encoded: connection.encode(&request)?,
+            request,
+            plan: None,
+        })
     };
+    let open_book = project.book_of(task.document_id)?;
+    if task.is_edit
+        && options.has(Treatment::SkipBoundedEdits)
+        && narrative_context::options::is_bounded_edit(task.query)
+        && names_are_settled(&open_book, task.passage)
+    {
+        return alone(arrange(None));
+    }
     let anchor = open_book
         .manifest()?
         .chapters
         .iter()
-        .position(|entry| entry.document_id == document_id)
+        .position(|entry| entry.document_id == task.document_id)
         .map(|index| index + 1);
-    let relevance = Relevance {
-        anchor,
-        query,
-        passage,
-        nearness: 0.5,
-        summaries: true,
+    let reach = task.reach(&open_book, anchor)?;
+    if let (Some(character), Some(reach)) = (options.known_to, reach) {
+        // No tool can tell what a character knows, so none is offered.
+        let mut request = arrange(None);
+        let known = known::evidence(&open_book, character, reach)?;
+        request.evidence.splice(0..0, known);
+        return alone(request);
+    }
+    let mut books = match task.tools {
+        // The file tools are a baseline on one book.
+        ToolProfile::Files => Vec::new(),
+        ToolProfile::Book => saga_books(&open_book),
     };
-    let supply = supply_book(&open_book, &relevance, |supply| {
-        let units = connection.encode(&with(supply))?.input_units;
-        Ok(units <= connection.book_allowance(cap)
-            && ResearchPlan::new(units, output_limit, cap, &books).is_some())
-    })?;
-    let (mut supplied, mut summarized) = (Vec::new(), Vec::new());
-    if let Some(supply) = supply {
-        request = with(&supply);
-        supplied = supply.ordinals;
-        summarized = supply.summarized;
+    if options.reading == Reading::Here {
+        if !task.tools.is_book() {
+            return Err(crate::Error::InvalidTask(
+                "The file tools read the whole book.",
+            ));
+        }
+        let open = open_place(&books).map_or(0, |place| place + 1);
+        books.truncate(open);
+    }
+    let mut request = arrange(None);
+    let (mut supplied, mut summarized, mut origins) = (Vec::new(), Vec::new(), Vec::new());
+    if task.supply {
+        let book = Book {
+            project: &open_book,
+            reach,
+        };
+        let mut allowance = connection.book_allowance(cap);
+        if task.is_edit && options.has(Treatment::LessForPassages) {
+            allowance /= 2;
+        }
+        let supply = supply_book(&book, task, anchor, |supply| {
+            let units = connection.encode(&arrange(Some(supply)))?.input_units;
+            Ok(units <= allowance && ResearchPlan::new(units, output_limit, cap, &books).is_some())
+        })?;
+        if let Some((supply, sources)) = supply {
+            origins = sources;
+            request = arrange(Some(&supply));
+            supplied = supply.ordinals;
+            summarized = supply.summarized;
+        }
     }
     let encoded = connection.encode(&request)?;
-    let plan = ResearchPlan::new(encoded.input_units, output_limit, cap, &books).map(|mut plan| {
+    let references = if options.has(Treatment::ReferenceTools) && task.tools.is_book() {
+        options.references.clone()
+    } else {
+        Vec::new()
+    };
+    let units = encoded.input_units + reference_overhead(!references.is_empty());
+    let plan = ResearchPlan::new(units, output_limit, cap, &books).map(|mut plan| {
+        plan.references = references;
+        plan.tools = task.tools;
         plan.manuscript = supplied.len();
         plan.supplied = supplied;
         plan.summarized = summarized;
+        plan.reach = reach;
+        plan.treatments.clone_from(&options.treatments);
+        plan.origins = origins;
         plan
     });
     Ok(Equipped {
@@ -2130,18 +2193,31 @@ mod tests {
             project.import(&path).unwrap();
         }
         let two_at_most = |supply: &Supply| Ok(supply.chapters.len() <= 2);
+        let options = ContextOptions::default();
+        let book = Book {
+            project: &project,
+            reach: None,
+        };
+        let task = |query, nearness| Task {
+            document_id: Uuid::nil(),
+            passage_end: 0,
+            query,
+            passage: "",
+            nearness,
+            summaries: true,
+            tools: ToolProfile::Book,
+            supply: true,
+            is_edit: false,
+            options: &options,
+        };
         let ask = |anchor, query, nearness| {
-            let relevance = Relevance {
-                anchor: Some(anchor),
-                query,
-                passage: "",
-                nearness,
-                summaries: true,
-            };
-            supply_book(&project, &relevance, two_at_most)
-                .unwrap()
-                .unwrap()
-                .ordinals
+            let (supply, sources) =
+                supply_book(&book, &task(query, nearness), Some(anchor), two_at_most)
+                    .unwrap()
+                    .unwrap();
+            let named: Vec<_> = sources.iter().map(|source| source.chapter).collect();
+            assert_eq!(named, supply.ordinals);
+            supply.ordinals
         };
         // A question on the book: the open chapter, then the one that
         // holds what it names.
@@ -2149,40 +2225,11 @@ mod tests {
         // A creation after chapter 4: the chapter just before it.
         assert_eq!(ask(4, "La suite du voyage.", 0.7), [3, 4]);
         // Whatever fits whole is supplied whole.
-        let whole = supply_book(
-            &project,
-            &Relevance {
-                anchor: None,
-                query: "",
-                passage: "",
-                nearness: 0.0,
-                summaries: true,
-            },
-            |_| Ok(true),
-        )
-        .unwrap()
-        .unwrap();
+        let (whole, _) = supply_book(&book, &task("", 0.0), None, |_| Ok(true))
+            .unwrap()
+            .unwrap();
         assert!(whole.whole);
         assert_eq!(whole.ordinals, [1, 2, 3, 4]);
-    }
-
-    #[test]
-    fn the_supply_note_says_which_chapters_are_supplied() {
-        assert!(supply_note(&[1, 2, 3], &[], 3).starts_with("The whole book is supplied"));
-        assert!(supply_note(&[2], &[], 5).starts_with("Chapter 2 of the book's 5 is"));
-        let some = supply_note(&[1, 3, 4], &[], 6);
-        assert!(
-            some.starts_with("Chapters 1, 3 and 4 of the book's 6"),
-            "{some}"
-        );
-        assert!(some.contains("use the tools for the other chapters"));
-        let summarized = supply_note(&[1], &[2, 3], 3);
-        assert!(
-            summarized.contains("Summaries follow for chapters 2 and 3."),
-            "{summarized}"
-        );
-        let only = supply_note(&[], &[4], 4);
-        assert!(only.starts_with("No chapter of the book's 4 is supplied whole. The first message supplies the summaries of chapter 4."), "{only}");
     }
 
     #[test]

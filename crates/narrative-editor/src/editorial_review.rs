@@ -1,3 +1,4 @@
+use crate::author_notes::About;
 use crate::{
     ChapterBinding, Editor, Error, PassageConnection, Result, passage_revision::EncodedRevision,
 };
@@ -7,10 +8,11 @@ use crate::{
     length::Length,
     opinion::{self, AFTER_OPINION, OPINION, is_opinion},
     research::{
-        Consultation, LengthRetry, Lookups, RequestMeasure, ResearchPlan, Stage, ToolProfile,
-        state::Bible,
+        Consultation, Equipped, LengthRetry, Lookups, RequestMeasure, ResearchPlan, Stage, Task,
+        ToolProfile, state::Bible,
     },
 };
+use narrative_context::{options::ContextOptions, supply::Supply};
 use narrative_core::{ByteRange, ContentHash};
 use narrative_project::{
     EditorialRules, FrozenChapter, Project, RevisionBinding, SceneCheckRecord,
@@ -265,6 +267,8 @@ pub enum EditorialTurn {
         /// The last reply was an opinion on a version of this selection.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         after_opinion: bool,
+        #[serde(default, skip_serializing_if = "ContextOptions::is_default")]
+        context: ContextOptions,
     },
     /// Whether the author's own version of the selected passage is good, with versions of it
     /// that can be used as they are.
@@ -282,6 +286,9 @@ pub enum EditorialTurn {
         /// Notes of the author's notebook, for this request alone.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         notes: Vec<NoteRef>,
+        /// What the request may read, and how its context is built.
+        #[serde(default, skip_serializing_if = "ContextOptions::is_default")]
+        context: ContextOptions,
     },
     DraftCreation {
         binding: ChapterBinding,
@@ -295,6 +302,9 @@ pub enum EditorialTurn {
         /// Notes of the author's notebook, for this request alone.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         notes: Vec<NoteRef>,
+        /// What the request may read, and how its context is built.
+        #[serde(default, skip_serializing_if = "ContextOptions::is_default")]
+        context: ContextOptions,
     },
     /// Looks for what a draft contradicts in the Story Bible. The draft stays as it is.
     CheckDraft { proposal: ContentHash },
@@ -321,6 +331,9 @@ pub enum EditorialTurn {
         /// Notes of the author's notebook, for this request alone.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         notes: Vec<NoteRef>,
+        /// What the request may read, and how its context is built.
+        #[serde(default, skip_serializing_if = "ContextOptions::is_default")]
+        context: ContextOptions,
     },
     Discuss {
         review: Uuid,
@@ -356,10 +369,52 @@ pub enum EditorialTurn {
         /// Notes of the author's notebook, for this request alone.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         notes: Vec<NoteRef>,
+        /// What the request may read, and how its context is built.
+        #[serde(default, skip_serializing_if = "ContextOptions::is_default")]
+        context: ContextOptions,
     },
 }
 
 impl EditorialTurn {
+    /// What the author, or a benchmark, chose for the context of the request.
+    fn context(&self) -> Option<&ContextOptions> {
+        match self {
+            Self::Opinion { context, .. }
+            | Self::DraftCreation { context, .. }
+            | Self::Evaluate { context, .. }
+            | Self::Ask { context, .. }
+            | Self::Interpret { context, .. } => Some(context),
+            _ => None,
+        }
+    }
+
+    /// The chapter of a task that may get the author's notes and documents, and its words.
+    fn about(&self) -> Option<(&ChapterBinding, String)> {
+        match self {
+            Self::Ask {
+                binding, question, ..
+            } => Some((binding, question.clone())),
+            Self::Opinion {
+                binding, message, ..
+            } => Some((binding, message.clone())),
+            Self::Evaluate {
+                binding,
+                instruction,
+                ..
+            } => Some((binding, instruction.clone().unwrap_or_default())),
+            Self::DraftCreation {
+                binding,
+                instruction,
+                title,
+                ..
+            } => Some((
+                binding,
+                format!("{} {instruction}", title.as_deref().unwrap_or_default()),
+            )),
+            _ => None,
+        }
+    }
+
     /// The notes attached to the request. What only finds out what the author wants, or checks a
     /// text against the story bible, has none.
     fn notes(&self) -> &[NoteRef] {
@@ -1105,10 +1160,11 @@ pub(crate) async fn dispatch_researched(
             cost_micros: None,
         },
     )?;
-    let tools = plan.tools.tools(project, &plan.books);
+    let tools = plan.tools.tools(project, &plan);
     let tool_bytes = serde_json::to_vec(&tools)?.len();
     let mut rounds: Vec<ToolRound> = Vec::new();
     let mut lookups = Lookups::default();
+    lookups.consultation.supplied.clone_from(&plan.origins);
     lookups.consultation.plan = Some(plan.clone());
     let mut simulate = Some(simulate);
     let mut researching = true;
@@ -1158,7 +1214,7 @@ pub(crate) async fn dispatch_researched(
                 Stage::Answer
             },
             research.request,
-            &wire,
+            (&wire, units),
             tool_bytes,
             lookups.used,
             &attempt,
@@ -1189,7 +1245,7 @@ pub(crate) async fn dispatch_researched(
                 number,
                 Stage::WithoutTools,
                 research.request,
-                dispatch.wire,
+                (dispatch.wire, dispatch.input_units),
                 0,
                 0,
                 &attempt,
@@ -1257,7 +1313,7 @@ pub(crate) async fn dispatch_researched(
                 number,
                 Stage::Reformat,
                 &request,
-                &encoded.wire,
+                (&encoded.wire, encoded.input_units),
                 0,
                 0,
                 &attempt,
@@ -1298,7 +1354,7 @@ pub(crate) async fn dispatch_researched(
                 number,
                 Stage::Length,
                 &request,
-                &wire,
+                (&wire, units),
                 tool_bytes,
                 history,
                 &attempt,
@@ -1392,6 +1448,9 @@ pub(crate) fn prepare(
     let mut council_basis = None;
     let mut question_last = None;
     let mut book_question = false;
+    // What was said or found with the whole book in sight stays out of a request that is not.
+    let is_bounded = turn.context().is_some_and(ContextOptions::is_bounded);
+    let mut passage_range = 0..usize::MAX;
     let (_, output_limit) = connection.limits();
     let cap = request_cap(connection);
     let (job, instruction, focus, dependency_scope) = match turn {
@@ -1402,6 +1461,7 @@ pub(crate) fn prepare(
             prior,
             cursor_scene,
             after_opinion,
+            context: _,
         } => {
             let chapter = project.chapter_by_id(binding.document_id)?;
             let resolved = resolve(&chapter, binding, scope)?;
@@ -1426,12 +1486,22 @@ pub(crate) fn prepare(
             } else {
                 chapter.revision().scenes.len()
             };
-            // The names the scene list shows, so a question can use them.
+            // The names the scene list shows, so a question can use them. A request kept to its
+            // scene does not learn the next ones.
+            let named = match active_scene.or(*cursor_scene) {
+                _ if !is_bounded => scenes,
+                Some(id) => {
+                    let mut ids = chapter.revision().scenes.iter();
+                    ids.position(|scene| scene.id == id)
+                        .map_or(0, |index| index + 1)
+                }
+                None => 0,
+            };
             let names: std::collections::BTreeMap<_, _> = chapter
                 .revision()
                 .scenes
                 .iter()
-                .take(scenes)
+                .take(named.min(scenes))
                 .enumerate()
                 .filter_map(|(index, scene)| {
                     let title = chapter.chapter().scene_titles.get(&scene.id).cloned();
@@ -1509,6 +1579,12 @@ pub(crate) fn prepare(
         } => {
             let chapter = project.chapter_by_id(binding.document_id)?;
             let scope = resolve(&chapter, binding, scope)?;
+            passage_range = scope.range.start..scope.range.end;
+            if is_bounded && council.is_some() {
+                return Err(Error::InvalidTask(
+                    "The council read the whole book. Allow the whole book, or review without it.",
+                ));
+            }
             let council_findings = council
                 .as_ref()
                 .map(|plan| {
@@ -1520,7 +1596,7 @@ pub(crate) fn prepare(
                 .range
                 .slice(chapter.source())
                 .ok_or(Error::ChangedChapter)?;
-            include_canon = *requested_canon;
+            include_canon = *requested_canon && !is_bounded;
             if include_canon && let Some(text) = canon_payload(project, &chapter, scope.range)? {
                 canon_sha256 = Some(ContentHash::of(text.as_bytes()));
                 context.push(RequestEvidence {
@@ -1682,6 +1758,7 @@ pub(crate) fn prepare(
             }
             let chapter = project.chapter_by_id(binding.document_id)?;
             let scope = resolve(&chapter, binding, scope)?;
+            passage_range = scope.range.start..scope.range.end;
             book_question = *book;
             let text = scope
                 .range
@@ -1692,6 +1769,7 @@ pub(crate) fn prepare(
             // same from one question to the next.
             question_last = Some(question_evidence(question)?);
             if let Some(prior) = prior
+                && !is_bounded
                 && let Some(text) = crate::assistant::previous_answer(
                     project,
                     prior,
@@ -1728,6 +1806,7 @@ pub(crate) fn prepare(
         } => {
             let chapter = project.chapter_by_id(binding.document_id)?;
             let scope = resolve(&chapter, binding, scope)?;
+            passage_range = scope.range.start..scope.range.end;
             let text = scope.range.slice(chapter.source());
             let text = text.ok_or(Error::ChangedChapter)?;
             // A version takes the place of the passage, so it has to be one that can change.
@@ -1745,6 +1824,7 @@ pub(crate) fn prepare(
             }
             question_last = Some(question_evidence(message)?);
             if let Some(prior) = prior
+                && !is_bounded
                 && let Some(text) = crate::assistant::previous_opinions(
                     project,
                     prior,
@@ -1874,6 +1954,7 @@ pub(crate) fn prepare(
                 _ => return Err(Error::ChangedChapter),
             };
             let scope = resolve(&chapter, binding, &target)?;
+            passage_range = scope.range.start..scope.range.end;
             let scene = matches!(placement.target, EditTarget::NewScene { .. });
             let text = scope
                 .range
@@ -1921,7 +2002,17 @@ pub(crate) fn prepare(
         }
     };
     let attached = turn.notes();
-    let notes = crate::author_notes::evidence(project, attached)?;
+    let notes = match (turn.about(), turn.context()) {
+        (Some((binding, query)), Some(options)) => {
+            let about = About {
+                document_id: binding.document_id,
+                range: passage_range.clone(),
+                query: &query,
+            };
+            crate::author_notes::evidence(project, attached, options, &about)?
+        }
+        _ => crate::author_notes::attached(project, attached, is_bounded)?,
+    };
     if let Some(style) = style.filter(|text| !text.trim().is_empty()) {
         context.push(RequestEvidence {
             role: EvidenceRole::EditorialRules,
@@ -1935,47 +2026,12 @@ pub(crate) fn prepare(
             | EditorialTurn::Opinion { research: true, .. }
             | EditorialTurn::DraftCreation { research: true, .. }
     );
-    // The tools and the supplied chapters show the book the task works in.
-    let open_book = match turn {
-        EditorialTurn::Evaluate { binding, .. }
-        | EditorialTurn::Ask { binding, .. }
-        | EditorialTurn::Opinion { binding, .. }
-        | EditorialTurn::DraftCreation { binding, .. }
-            if researched =>
-        {
-            project.book_of(binding.document_id)?
-        }
-        _ => project.clone(),
-    };
-    // A request that may consult the book gets the book first, whole or as
-    // many chapters as the connection's allowance takes (half the limit
-    // locally, a quarter where cached input is billed) with room to research:
-    // one request then answers what lookups would take several to find,
-    // and the book stays in the connection's cache from one task to the
-    // next. The generic file tools and `tools_only` keep the book out.
-    let books = match turn {
-        // The file tools are a baseline on one book.
-        EditorialTurn::Ask {
-            tools: ToolProfile::Files,
-            ..
-        } => Vec::new(),
-        _ if researched => crate::research::saga_books(&open_book),
-        _ => Vec::new(),
-    };
-    let supply_book = researched
-        && !matches!(
-            turn,
-            EditorialTurn::Ask {
-                tools: ToolProfile::Files,
-                ..
-            } | EditorialTurn::Ask {
-                tools_only: true,
-                ..
-            }
-        );
-    let tail = |supply: Option<&crate::research::Supply>| -> Result<Vec<RequestEvidence>> {
-        let mut tail = Vec::new();
-        tail.extend(supply.map(|supply| supply.note.clone()));
+    let tail = |supply: Option<&Supply>| {
+        let mut tail: Vec<_> = supply
+            .into_iter()
+            .flat_map(|supply| supply.tail())
+            .cloned()
+            .collect();
         if book_question {
             tail.push(RequestEvidence {
                 role: EvidenceRole::AuthorInstruction,
@@ -1990,107 +2046,102 @@ pub(crate) fn prepare(
         // Near the end: they change from one request to the next, and the book does not.
         tail.extend(notes.iter().cloned());
         tail.extend(question_last.clone());
-        Ok(tail)
+        tail
     };
-    let mut evidence = context.clone();
-    evidence.extend(tail(None)?);
-    let mut request = EditorialRequest {
-        instruction: instruction.into(),
-        source_locale: locale.clone(),
-        evidence,
-    };
-    let mut supplied_chapters = Vec::new();
-    let mut summarized_chapters = Vec::new();
-    if supply_book {
-        let with = |supply: &crate::research::Supply| -> Result<EditorialRequest> {
-            let mut evidence = supply.chapters.clone();
-            evidence.extend(supply.refer(&context));
-            evidence.extend(tail(Some(supply))?);
-            Ok(EditorialRequest {
-                instruction: request.instruction.clone(),
-                source_locale: locale.clone(),
-                evidence,
-            })
-        };
-        // The chapter worked on first, then what the task names: a
-        // whole-book question by its words, a creation by the chapters
-        // just before it, a review or a question on a passage by both.
-        let (binding, query, nearness) = match turn {
-            EditorialTurn::Ask {
-                binding,
-                question,
-                book,
-                ..
-            } => (binding, question.clone(), if *book { 0.2 } else { 0.5 }),
-            EditorialTurn::Opinion {
-                binding, message, ..
-            } => (binding, message.clone(), 0.5),
-            EditorialTurn::Evaluate {
-                binding,
-                instruction,
-                ..
-            } => (binding, instruction.clone().unwrap_or_default(), 0.5),
-            EditorialTurn::DraftCreation {
-                binding,
-                instruction,
-                title,
-                ..
-            } => (
-                binding,
-                format!("{} {instruction}", title.as_deref().unwrap_or_default()),
-                0.7,
-            ),
-            EditorialTurn::Interpret { .. }
-            | EditorialTurn::Discuss { .. }
-            | EditorialTurn::CheckDraft { .. }
-            | EditorialTurn::CheckScene { .. } => {
-                unreachable!("only researched tasks supply the book")
-            }
-        };
-        let anchor = open_book
-            .manifest()?
-            .chapters
-            .iter()
-            .position(|entry| entry.document_id == binding.document_id)
-            .map(|index| index + 1);
-        // A question on the whole book is not about the open passage.
-        let passage = context
-            .iter()
-            .filter(|item| matches!(item.role, EvidenceRole::Selection) && !book_question)
-            .map(|item| item.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n");
-        let relevance = crate::research::Relevance {
-            anchor,
-            query: &query,
-            passage: &passage,
-            nearness,
-            summaries: !matches!(
-                turn,
-                EditorialTurn::Ask {
-                    without_summaries: true,
-                    ..
-                }
-            ),
-        };
-        let supplied = crate::research::supply_book(&open_book, &relevance, |supply| {
-            let units = connection.encode(&with(supply)?)?.input_units;
-            Ok(units <= connection.book_allowance(cap)
-                && ResearchPlan::new(units, output_limit, cap, &books).is_some())
-        })?;
-        if let Some(supply) = supplied {
-            request = with(&supply)?;
-            supplied_chapters = supply.ordinals;
-            summarized_chapters = supply.summarized;
+    let arrange = |supply: Option<&Supply>| {
+        let mut evidence = supply.map_or_else(Vec::new, |supply| supply.chapters.clone());
+        evidence.extend(supply.map_or_else(|| context.clone(), |supply| supply.refer(&context)));
+        evidence.extend(tail(supply));
+        EditorialRequest {
+            instruction: instruction.into(),
+            source_locale: locale.clone(),
+            evidence,
         }
-    }
+    };
+    // The chapter worked on first, then what the task names: a
+    // whole-book question by its words, a creation by the chapters
+    // just before it, a review or a question on a passage by both.
+    let subject = match turn {
+        _ if !researched => None,
+        EditorialTurn::Ask {
+            binding,
+            question,
+            book,
+            ..
+        } => Some((binding, question.clone(), if *book { 0.2 } else { 0.5 })),
+        EditorialTurn::Opinion {
+            binding, message, ..
+        } => Some((binding, message.clone(), 0.5)),
+        EditorialTurn::Evaluate {
+            binding,
+            instruction,
+            ..
+        } => Some((binding, instruction.clone().unwrap_or_default(), 0.5)),
+        EditorialTurn::DraftCreation {
+            binding,
+            instruction,
+            title,
+            ..
+        } => Some((
+            binding,
+            format!("{} {instruction}", title.as_deref().unwrap_or_default()),
+            0.7,
+        )),
+        _ => None,
+    };
+    // A question on the whole book is not about the open passage.
+    let passage = context
+        .iter()
+        .filter(|item| matches!(item.role, EvidenceRole::Selection) && !book_question)
+        .map(|item| item.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let Equipped {
+        request,
+        encoded:
+            EncodedRevision {
+                route,
+                model,
+                wire,
+                input_units,
+            },
+        plan: research,
+    } = match (&subject, turn.context()) {
+        (Some((binding, query, nearness)), Some(options)) => {
+            let (tools, tools_only, summaries) = match turn {
+                EditorialTurn::Ask {
+                    tools,
+                    tools_only,
+                    without_summaries,
+                    ..
+                } => (*tools, *tools_only, !without_summaries),
+                _ => (ToolProfile::Book, false, true),
+            };
+            let task = Task {
+                document_id: binding.document_id,
+                passage_end: passage_range.end,
+                query,
+                passage: &passage,
+                nearness: *nearness,
+                summaries,
+                tools,
+                // The generic file tools and `tools_only` keep the book out.
+                supply: tools.is_book() && !tools_only,
+                is_edit: false,
+                options,
+            };
+            crate::research::equip(project, connection, cap, &task, arrange)?
+        }
+        _ => {
+            let request = arrange(None);
+            Equipped {
+                encoded: connection.encode(&request)?,
+                request,
+                plan: None,
+            }
+        }
+    };
     let prompt_sha256 = ContentHash::of(&serde_json::to_vec(&request)?);
-    let EncodedRevision {
-        route,
-        model,
-        wire,
-        input_units,
-    } = connection.encode(&request)?;
     if input_units > cap {
         if let Some(error) = crate::author_notes::too_long(attached, input_units, cap) {
             return Err(error);
@@ -2116,19 +2167,10 @@ pub(crate) fn prepare(
     };
     let dependency_scope = serde_json::to_value(&dependency_scope)?;
     let mut dependency = dependency_of(&dependency_scope, &configuration, output_limit, &wire)?;
-    let research = researched
-        .then(|| ResearchPlan::new(input_units, output_limit, cap, &books))
-        .flatten();
-    let research = research.map(|mut plan| {
-        if let EditorialTurn::Ask { tools, .. } = turn {
-            plan.tools = *tools;
-        }
-        plan.manuscript = supplied_chapters.len();
-        plan.supplied = supplied_chapters;
-        plan.summarized = summarized_chapters;
-        plan
-    });
-    if matches!(turn, EditorialTurn::Ask { book: true, .. }) && research.is_none() {
+    let keeps_to_a_character = turn
+        .context()
+        .is_some_and(|options| options.known_to.is_some());
+    if book_question && research.is_none() && !keeps_to_a_character {
         return Err(Error::InvalidTask(
             "This connection's context window is too small to consult the book.",
         ));

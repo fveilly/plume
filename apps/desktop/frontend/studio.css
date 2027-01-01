@@ -1427,6 +1427,17 @@ dialog p, dialog label { margin: 12px 0; display: block; }
 .note-context-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-context .note-context-warning { padding-top: 6px; border-top: 1px solid var(--line); color: var(--note-ink); }
 .note-context-once { font-weight: 600; }
+#request-sources-note { min-height: 0; padding: 0; }
+.note-context-head h3 { flex: 1; margin: 0; color: var(--ink); }
+.request-reading { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; border: 0; }
+.request-reading legend { float: inline-start; padding: 0; margin-inline-end: 16px; color: var(--muted); }
+.request-reading label { display: inline-flex; align-items: center; gap: 6px; }
+.request-reading input { flex: none; width: auto; min-height: 0; margin: 0; }
+.assistant-sources { color: var(--muted); font-size: 12px; }
+.assistant-sources summary { cursor: pointer; }
+.assistant-sources ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.assistant-sources .text-button { min-height: 0; padding: 1px 0; font-size: inherit; }
+.assistant-sources li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 #note-context-to { overflow-wrap: anywhere; }
 #note-context-to > span + span::before { content: " / "; }
 .note-context details { margin-top: 4px; color: var(--muted); }

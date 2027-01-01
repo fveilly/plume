@@ -115,3 +115,22 @@ pub(super) fn read(archive: &Archive) -> Result<BookFile, BookFileError> {
         chapters,
     })
 }
+
+/// The text of one page of the Web. Its scripts, styles and menus are left out.
+pub(super) fn read_page(source: &str) -> BookFile {
+    let mut reader = Reader::default();
+    reader.read("", source);
+    let mut blocks = reader.blocks;
+    settle(&mut blocks);
+    BookFile {
+        files: 1,
+        is_pdf: false,
+        has_changes: false,
+        title: None,
+        language: None,
+        images: reader.images,
+        blocks,
+        notes: HashMap::new(),
+        chapters: Vec::new(),
+    }
+}

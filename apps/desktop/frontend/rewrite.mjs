@@ -833,7 +833,7 @@ export function createRewrite({ $, element, request, context, showAssistant, sna
 
   const attachedNotes = () => {
     const attached = notes.references();
-    return attached.length ? { notes: attached } : {};
+    return { ...(attached.length ? { notes: attached } : {}), ...notes.context() };
   };
 
   async function prepareTurn(active, target, instruction, afresh) {

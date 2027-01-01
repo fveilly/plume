@@ -228,6 +228,22 @@
                     <button id="note-context-new" type="button" class="text-button" data-l10n="rewrite-new">New conversation</button>
                   </details>
                 </section>
+                <section id="request-sources" class="note-context" aria-labelledby="request-sources-title" hidden>
+                  <div class="note-context-head">
+                    <h3 id="request-sources-title" data-l10n="request-sources">Sources of the request</h3>
+                    <button id="request-sources-close" type="button" class="text-button" data-l10n="close">Close</button>
+                  </div>
+                  <fieldset class="request-reading">
+                    <legend data-l10n="request-reading">Manuscript</legend>
+                    <label><input type="radio" name="request-reading" value="whole" checked><span data-l10n="reading-whole">Whole book</span></label>
+                    <label><input type="radio" name="request-reading" value="here"><span data-l10n="reading-here">Up to this scene</span></label>
+                  </fieldset>
+                  <p id="request-reading-help" class="muted" data-l10n="reading-here-help" hidden>Nothing after this scene is sent: no later chapter, no story bible, and no earlier answer about the whole book.</p>
+                  <p id="request-research-off" class="muted" data-l10n="reading-research-off" hidden>The model may not consult the book: only the passage is sent. The settings decide it.</p>
+                  <p><button id="request-sources-note" type="button" class="text-button" data-l10n="note-join-choose">Attach a note…</button></p>
+                  <p class="muted"><span data-l10n="note-context-to">Sent to:</span> <span id="request-sources-to"></span></p>
+                </section>
+                <button id="reading-chip" type="button" class="button secondary compact rewrite-scope-chip" data-l10n-title="reading-here-remove" title="Allow the whole book again" hidden><span data-l10n="reading-here">Up to this scene</span><span aria-hidden="true">×</span></button>
                 <span id="note-chip" class="rewrite-scope-chip note-chip" hidden><button id="note-chip-count" type="button" aria-expanded="false" aria-controls="note-context"></button><button id="note-chip-clear" type="button" aria-label="Take the notes off this request" title="Take the notes off this request" data-l10n-label="notes-take-off" data-l10n-title="notes-take-off"><span aria-hidden="true">×</span></button></span>
                 <button id="assistant-attached-review" type="button" class="button secondary compact rewrite-scope-chip" hidden></button>
               </div>
@@ -236,6 +252,7 @@
                 <div class="rewrite-action-menu">
                   <button type="button" id="rewrite-reset" data-l10n="rewrite-new">New conversation</button>
                   <button type="button" id="rewrite-note-action" data-l10n="note-join-choose">Attach a note…</button>
+                  <button type="button" id="rewrite-sources-action" data-l10n="request-sources-choose">Sources…</button>
                   <button type="button" id="rewrite-passage-action" data-l10n="revise-passage">Revise passage…</button>
                   <button type="button" id="rewrite-insert-action" data-l10n="insert-here">Insert here…</button>
                   <button type="button" id="rewrite-review-action" data-l10n="editorial-review">Editorial review</button>

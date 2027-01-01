@@ -1,7 +1,11 @@
+use crate::author_notes::About;
 use crate::length::Length;
-use crate::research::{Equipped, ResearchPlan};
+use crate::research::{Equipped, ResearchPlan, Task, ToolProfile};
 use crate::{Editor, Error, LocalPlan, OpenAiPlan, Result, SubscriptionPlan};
-use narrative_context::authoring::{Budget, Role};
+use narrative_context::{
+    authoring::{Budget, Role},
+    options::ContextOptions,
+};
 use narrative_core::ContentHash;
 use narrative_project::{Project, authoring::EditTarget, notebook::NoteRef};
 use narrative_providers::{
@@ -189,6 +193,9 @@ pub struct PassageTurn {
     /// Notes of the author's notebook, for this request alone.
     #[serde(default)]
     pub notes: Vec<NoteRef>,
+    /// What the request may read, and how its context is built.
+    #[serde(default)]
+    pub context: ContextOptions,
 }
 
 impl PassageTurn {
@@ -223,6 +230,8 @@ pub struct PassagePreview {
     /// The attached notes, as they are sent.
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    references: Option<String>,
     /// The approved ceiling when the model may consult the book.
     #[serde(skip_serializing_if = "Option::is_none")]
     research: Option<ResearchPlan>,
@@ -455,8 +464,14 @@ fn prepare(
         .transpose()?
         .map(|context| context.selection);
     let instruction = preview.context.request.author_instruction;
-    let mut evidence = crate::author_notes::evidence(project, &turn.notes)?;
+    let about = About {
+        document_id: base.saved.document_id,
+        range: range.byte_range.start..range.byte_range.end,
+        query: &instruction,
+    };
+    let mut evidence = crate::author_notes::evidence(project, &turn.notes, &turn.context, &about)?;
     let notes = crate::author_notes::sent(&evidence);
+    let references = crate::author_notes::quoted(&evidence);
     evidence.push(RequestEvidence {
         role: EvidenceRole::AuthorInstruction,
         text: instruction.clone(),
@@ -532,15 +547,21 @@ fn prepare(
         } else {
             &passage
         };
-        let about = (instruction.as_str(), around.as_str());
-        crate::research::equip(
-            project,
-            base.saved.document_id,
-            connection,
-            request,
-            about,
-            cap,
-        )?
+        let task = Task {
+            document_id: base.saved.document_id,
+            passage_end: range.byte_range.end,
+            query: &instruction,
+            passage: around,
+            nearness: 0.5,
+            summaries: true,
+            tools: ToolProfile::Book,
+            supply: true,
+            is_edit: !insert,
+            options: &turn.context,
+        };
+        crate::research::equip(project, connection, cap, &task, |supply| {
+            crate::research::before(supply, &request)
+        })?
     } else {
         Equipped {
             encoded: connection.encode(&request)?,
@@ -580,6 +601,7 @@ fn prepare(
             original,
             insertion_context,
             notes,
+            references,
             research,
         },
         session_approval: preview.approval_sha256,

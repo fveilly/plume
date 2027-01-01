@@ -17,6 +17,7 @@ mod editorial_review;
 mod extraction;
 mod knowledge;
 mod length;
+pub mod library;
 mod markdown_preview;
 pub mod merge;
 mod model_trial;

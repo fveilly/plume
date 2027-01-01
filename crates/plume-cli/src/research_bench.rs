@@ -892,6 +892,8 @@ struct ProfileSummary {
     input_bytes: u64,
     input_tokens: u64,
     cached_input_tokens: u64,
+    /// Requests that say nothing of the cache, so that the count above is not all of it.
+    cache_unknown_requests: u64,
     output_tokens: u64,
     seconds: f64,
     /// The mean share of the answers' chapters supplied whole.
@@ -960,6 +962,7 @@ fn summarize(trials: &[Trial]) -> Vec<ProfileSummary> {
             summary.input_bytes += run.input_bytes.values().sum::<u64>();
             summary.input_tokens += run.input_tokens;
             summary.cached_input_tokens += run.cached_input_tokens;
+            summary.cache_unknown_requests += run.cache_unknown_requests;
             summary.output_tokens += run.output_tokens;
             for totals in run.tools.values() {
                 summary.calls += totals.calls;
