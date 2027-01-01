@@ -15,9 +15,15 @@ text = "Soazig est sourde de l’oreille droite depuis le chapitre 2. Au chapitr
 
 [[extra.scenes]]
 image = "write"
-alt = "La page d’écriture, avec les chapitres du livre dans une colonne à gauche, et une note ouverte à côté de la phrase qu’elle concerne"
+alt = "La page d’écriture, avec les chapitres du livre dans une colonne à gauche, et une petite fenêtre pour écrire une note à côté de la phrase qu’elle concerne"
 title = "Une page calme pour écrire"
 text = "Vos chapitres restent à côté du texte, et les outils se font petits. Laissez-vous une note à côté d’une phrase : elle y reste quand vous la reformulez. Choisissez la largeur du texte, de jour comme de nuit. Appuyez sur F11 : il ne reste que vos mots."
+
+[[extra.scenes]]
+image = "notebook"
+alt = "Le carnet, avec les dossiers et les étiquettes à gauche, une longue note au milieu et ses propriétés à droite"
+title = "Un carnet pour tout le reste"
+text = "Des idées pour le prochain tome, des recherches, des doutes à trancher. Notez-les depuis n’importe quelle page avec Ctrl+Alt+N, puis rangez-les et développez-les quand vous avez le temps. Vos notes restent hors du livre exporté, et l’IA n’en lit une que si vous le permettez."
 
 [[extra.scenes]]
 image = "story-bible"

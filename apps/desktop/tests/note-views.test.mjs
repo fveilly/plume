@@ -64,3 +64,8 @@ test("a suggestion says why, and never comes from another volume", () => {
   assert.deepEqual(found[2].reason.words, ["boussole", "clocher"]);
   assert.ok(relatedNotes(note("free", { body: "Camille, boussole, clocher" }), notes, shelves, bookId).length <= 5);
 });
+
+test("everyday words bring no notes together", () => {
+  const notes = [note("one", { body: "Jeanne était seule, et c'était bien." }), note("two", { body: "Jeanne ? Elle n'était jamais bien loin." })];
+  assert.deepEqual(relatedNotes(notes[0], notes, { folders: [], notes: {} }, () => null), []);
+});

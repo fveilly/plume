@@ -15,9 +15,15 @@ text = "Soazig has been deaf in her right ear since chapter 2. In chapter 4, you
 
 [[extra.scenes]]
 image = "write"
-alt = "The writing page, with the chapters of the book in a column on the left, and a note open beside the sentence it is about"
+alt = "The writing page, with the chapters of the book in a column on the left, and a small window to write a note beside the sentence it is about"
 title = "A quiet page to write on"
 text = "Your chapters stay beside the text, and the tools stay small. Leave yourself a note beside a sentence, and it stays there when you reword it. Choose how wide the text runs, by day or by night. Press F11, and only your words are left."
+
+[[extra.scenes]]
+image = "notebook"
+alt = "The notebook, with folders and tags on the left, a long note in the middle and its properties on the right"
+title = "A notebook for everything else"
+text = "Ideas for the next volume, research, doubts to settle. Write one down from any page with Ctrl+Alt+N, then sort and develop it when you have time. Your notes stay out of the exported book, and the AI reads one only if you allow it."
 
 [[extra.scenes]]
 image = "story-bible"

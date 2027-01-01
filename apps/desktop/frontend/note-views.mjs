@@ -87,7 +87,9 @@ export function variantsOf(notes, shelves, id) {
 
 const common = new Set(("avec dans pour plus sans sous leur leurs elle elles nous vous mais cette comme tout tous toute toutes etre avoir fait faire " +
   "encore alors aussi dont meme entre quand apres avant that this with from have they them their there what when which would could about into " +
-  "were been will your para pero como este esta esto estos estas desde cuando donde sobre entre todo todos toda todas").split(" "));
+  "were been will your para pero como este esta esto estos estas desde cuando donde sobre entre todo todos toda todas " +
+  "etait etaient sont sera serait avait avaient peut deux rien jamais toujours puis donc vers chez cela celui celle ceux autre autres tres bien " +
+  "more some than only just also very does estaba estaban habia habian tiene tienen siempre nunca solo otro otra otros otras").split(" "));
 const tellingWords = text => new Set((folded(text).match(/[\p{L}\p{N}]{4,}/gu) ?? []).filter(word => !common.has(word)));
 
 /** Notes that may bear on this one, each with the reason why. It is worked out here, from what is

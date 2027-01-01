@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - The notebook has its own tab, **Notebook**, between the manuscript and the Story Bible. Write long notes there in Markdown, with a preview, a search and a focus mode. Notes save themselves
 - **Ctrl+Alt+N** now always writes a free idea, even when text is selected. It waits under **To sort**. To write about a passage, use **Annotate**, **Ctrl+Alt+M**
