@@ -250,7 +250,7 @@ impl Editor {
             }
             WorldbuildingRequest::RestorePage { id } => output(project.restore_entity(id)?),
             WorldbuildingRequest::ListRetiredPages => {
-                let entities = project.catalog_entities(None)?;
+                let entities = project.pages()?;
                 let name = |id: Uuid| {
                     let page = entities.iter().find(|page| page.id == id);
                     page.map(|page| page.metadata.name.clone())

@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     DecisionStatus, MAX_METADATA_BYTES, MAX_SOURCE_BYTES, Project, ReferenceState, Result, at,
-    check_version, evidence::Evidence, storage, utf8, write_json,
+    check_version, copies::Copies, evidence::Evidence, storage, utf8, write_json,
 };
 use narrative_core::{ContentHash, SCHEMA_VERSION, SourceRef};
 use serde::{Deserialize, Serialize};
@@ -739,6 +739,12 @@ impl Project {
             return Err(CanonError::Unknown(id).into());
         }
         self.decode_canon_history(id, &storage::read(&path, MAX_METADATA_BYTES)?)
+    }
+
+    /// The same for a list of them, which may come from the copies.
+    fn read_canon_copy(&self, id: Uuid, copies: &mut Copies) -> Result<History> {
+        let name = format!("{RECORDS}/{id}.json");
+        self.decode_canon_history(id, &copies.read(&name, MAX_METADATA_BYTES)?)
     }
 
     fn decode_canon_history(&self, id: Uuid, bytes: &[u8]) -> Result<History> {

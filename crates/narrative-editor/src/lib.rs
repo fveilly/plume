@@ -414,6 +414,8 @@ impl Editor {
         project.recover_repair_transaction()?;
         project.recover_manuscript_write()?;
         project.recover_chapter_rename()?;
+        // What stays a file, as on a disk that cannot be written, is read as one.
+        let _ = project.gather_analyses();
         Ok(Self {
             watcher: Mutex::new((ManuscriptWatcher::new(&project), 0)),
             project: RwLock::new(Arc::new(project)),

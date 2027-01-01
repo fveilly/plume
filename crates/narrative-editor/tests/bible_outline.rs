@@ -545,7 +545,7 @@ fn a_text_written_for_a_page_shows_at_once() {
         // The file dates from a moment ago, and then from a while.
         for is_old in [false, true] {
             if is_old {
-                age(&root.join("bible"));
+                age(&root);
             }
             let alix = alix();
             assert_eq!(alix["written"], true);

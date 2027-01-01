@@ -94,11 +94,14 @@ impl RetiredPages {
 impl Project {
     pub fn retired_pages(&self) -> Result<RetiredPages> {
         let mut pages = BTreeMap::new();
-        for (id, head) in self.read_catalog()?.entities {
+        let mut heads = self.read_catalog()?.entities;
+        heads.retain(|_, head| head.retired.is_some());
+        let mut copies = self.copies("retired", heads.len());
+        for (id, head) in heads {
             let Some(retired) = head.retired else {
                 continue;
             };
-            let (_, metadata) = self.read_record(ENTITIES, id, &head.active)?;
+            let (_, metadata) = self.read_copied(ENTITIES, id, &head.active, &mut copies)?;
             pages.insert(
                 id,
                 RetiredPage {
@@ -110,6 +113,7 @@ impl Project {
                 },
             );
         }
+        copies.finish();
         Ok(RetiredPages { pages })
     }
 

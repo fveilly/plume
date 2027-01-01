@@ -34,6 +34,7 @@ use std::{
     cmp::Reverse,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     num::NonZeroU32,
+    sync::Arc,
 };
 use uuid::Uuid;
 
@@ -197,7 +198,7 @@ pub(super) struct Book {
     pub(super) scenes: Vec<BookScene>,
     pub(super) analyses: Vec<Option<SceneAnalysis>>,
     pub(super) review: AnalysisReview,
-    entities: Vec<Entity>,
+    entities: Arc<Vec<Entity>>,
     pub(super) pages: HashMap<String, Vec<Page>>,
     pub(super) retired: RetiredPages,
     found: HashMap<String, (String, NameKind)>,
@@ -312,10 +313,21 @@ const MAX_WITHDRAWN: usize = 500;
 type Slot = (String, ChangeKind, Option<String>, Option<String>);
 
 impl Book {
+    /// To record something: every page is read from its file and checked.
     pub(super) fn open(project: Project) -> Result<Self> {
+        let entities = project.catalog_entities(None)?;
+        Self::with(project, Arc::new(entities))
+    }
+
+    /// To show something: the pages are those read for the current state of the story.
+    pub(super) fn look(project: Project) -> Result<Self> {
+        let entities = project.pages()?;
+        Self::with(project, entities)
+    }
+
+    fn with(project: Project, entities: Arc<Vec<Entity>>) -> Result<Self> {
         let scenes = scenes(&project)?;
         let analyses = readings(&project, &scenes)?;
-        let entities = project.catalog_entities(None)?;
         let noted: HashSet<_> = entities
             .iter()
             .filter(|entity| entity.body().is_ok_and(|body| !body.trim().is_empty()))
@@ -368,7 +380,7 @@ impl Book {
     /// Works out who and what the names of the book mean, given its pages.
     fn read_names(&mut self) -> Result<()> {
         let mut pages: HashMap<String, Vec<Page>> = HashMap::new();
-        for entity in &self.entities {
+        for entity in self.entities.iter() {
             let keys: HashSet<_> = entity.metadata.all_names().map(name_key).collect();
             for key in keys {
                 pages.entry(key).or_default().push(Page {
@@ -433,12 +445,11 @@ impl Book {
 
     /// Keeps the current version of a page, in the order of the catalog.
     fn keep_entity(&mut self, entity: Entity) {
-        self.entities.retain(|known| known.id != entity.id);
+        let entities = Arc::make_mut(&mut self.entities);
+        entities.retain(|known| known.id != entity.id);
         let rank = |entity: &Entity| (name_key(&entity.metadata.name), entity.id);
-        let place = self
-            .entities
-            .partition_point(|known| rank(known) < rank(&entity));
-        self.entities.insert(place, entity);
+        let place = entities.partition_point(|known| rank(known) < rank(&entity));
+        entities.insert(place, entity);
     }
 
     pub(super) fn pages(&self, name: &str) -> &[Page] {
@@ -1271,9 +1282,10 @@ impl Book {
     /// Pages made by the analysis for what the book hardly comes back to. One the author has
     /// written on, or has had a text written for, is never among them.
     fn minor_pages(&self) -> Result<Vec<Uuid>> {
+        let store = self.project.analysis_store();
         let mut minor = Vec::new();
         for (id, presence) in self.presences() {
-            if !presence.is_main && !presence.kept && self.project.article(id)?.is_none() {
+            if !presence.is_main && !presence.kept && store.article(id)?.is_none() {
                 minor.push(id);
             }
         }
@@ -1284,13 +1296,14 @@ impl Book {
     /// be about the same person as another page waits for the author's answer.
     pub(super) fn unwritten(&self) -> Result<Vec<TextPage>> {
         let waiting: HashSet<_> = self.alike.twins.iter().map(|twin| twin.page).collect();
+        let store = self.project.analysis_store();
         let mut found = Vec::new();
         for (page, presence) in self.presences() {
             if !presence.is_main
                 || waiting.contains(&page)
                 || self.noted.contains(&page)
                 || self.review.texts.iter().any(|text| text.page == page)
-                || articles::has_text(&self.project, page)?
+                || articles::has_text(&store, page)?
             {
                 continue;
             }
@@ -2551,7 +2564,7 @@ impl Editor {
     /// What the analysis found in the current text of the book, and what the author has
     /// answered so far. Reads only.
     pub fn story_analysis(&self) -> Result<StoryAnalysis> {
-        Book::open(self.project().reopen()?)?.view()
+        Book::look(self.project().reopen()?)?.view()
     }
 
     /// Records one answer of the author and shows the result.

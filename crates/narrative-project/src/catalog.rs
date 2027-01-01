@@ -1,5 +1,6 @@
 use crate::{
     MAX_METADATA_BYTES, MAX_SOURCE_BYTES, Project, ReferenceState, Result, check_version,
+    copies::Copies,
     evidence::Evidence,
     merge::{MergeSource, Relabel},
     storage, utf8, write_json,
@@ -82,7 +83,7 @@ pub struct CatalogRevision {
     pub sha256: ContentHash,
 }
 
-#[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EntityMetadata {
     pub schema_version: u32,
@@ -98,7 +99,7 @@ pub struct EntityMetadata {
     pub evidence: Vec<SourceRef>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Entity {
     pub id: Uuid,
     pub revision: CatalogRevision,
@@ -171,17 +172,29 @@ struct CandidateHead {
 }
 
 impl Project {
+    /// Reads and checks the file of every page. `pages` is the one to show them.
     pub fn catalog_entities(&self, query: Option<&str>) -> Result<Vec<Entity>> {
         self.require_no_repair_transaction()?;
         let catalog = self.read_catalog()?;
-        let entries = self.entities_of(&catalog, query, |head| head.retired.is_none())?;
+        let is_wanted = |head: &EntityHead| head.retired.is_none();
+        let entries = self.entities_of(&catalog, query, is_wanted, Copies::none(self))?;
+        self.require_no_repair_transaction()?;
+        Ok(entries)
+    }
+
+    /// The same pages, each from its copy while its file is unchanged.
+    pub(crate) fn copied_entities(&self) -> Result<Vec<Entity>> {
+        self.require_no_repair_transaction()?;
+        let catalog = self.read_catalog()?;
+        let copies = self.copies(ENTITIES, catalog.entities.len());
+        let entries = self.entities_of(&catalog, None, |head| head.retired.is_none(), copies)?;
         self.require_no_repair_transaction()?;
         Ok(entries)
     }
 
     /// Every page, with those taken out of the Story Bible: records may still name them.
     pub(crate) fn catalog_entities_for_repair(&self, query: Option<&str>) -> Result<Vec<Entity>> {
-        self.entities_of(&self.read_catalog()?, query, |_| true)
+        self.entities_of(&self.read_catalog()?, query, |_| true, Copies::none(self))
     }
 
     fn entities_of(
@@ -189,11 +202,13 @@ impl Project {
         catalog: &Catalog,
         query: Option<&str>,
         is_wanted: impl Fn(&EntityHead) -> bool,
+        mut copies: Copies,
     ) -> Result<Vec<Entity>> {
         let query = query.map(name_key);
         let mut entries = Vec::new();
         for (&id, head) in catalog.entities.iter().filter(|(_, head)| is_wanted(head)) {
-            let entry = self.read_entity(id, head, &head.active)?;
+            let record = self.read_copied(ENTITIES, id, &head.active, &mut copies)?;
+            let entry = head.view(id, head.active.clone(), record);
             if query.as_ref().is_none_or(|query| {
                 entry
                     .metadata
@@ -203,6 +218,7 @@ impl Project {
                 entries.push(entry);
             }
         }
+        copies.finish();
         entries.sort_by_cached_key(|entry| (name_key(&entry.metadata.name), entry.id));
         Ok(entries)
     }
@@ -260,12 +276,15 @@ impl Project {
 
     pub fn catalog_candidates(&self) -> Result<Vec<Candidate>> {
         self.require_no_repair_transaction()?;
-        let candidates = self
-            .read_catalog()?
-            .candidates
-            .iter()
-            .map(|(&id, head)| self.read_candidate(id, head, &head.current))
-            .collect::<Result<_>>()?;
+        let heads = self.read_catalog()?.candidates;
+        let mut copies = self.copies(CANDIDATES, heads.len());
+        let mut candidates = Vec::with_capacity(heads.len());
+        for (&id, head) in &heads {
+            let (markdown, metadata) =
+                self.read_copied(CANDIDATES, id, &head.current, &mut copies)?;
+            candidates.push(head.view(id, head.current.clone(), metadata, markdown));
+        }
+        copies.finish();
         self.require_no_repair_transaction()?;
         Ok(candidates)
     }
@@ -558,7 +577,7 @@ impl Project {
     }
 
     fn record_path(&self, folder: &str, owner: Uuid, revision: Uuid) -> Result<PathBuf> {
-        self.checked_file_path(&format!("{folder}/{owner}/{revision}.md"))
+        self.checked_file_path(&record_name(folder, owner, revision))
     }
 
     fn write_record(&self, folder: &str, owner: Uuid, bytes: &[u8]) -> Result<CatalogRevision> {
@@ -581,12 +600,23 @@ impl Project {
         owner: Uuid,
         revision: &CatalogRevision,
     ) -> Result<(String, EntityMetadata)> {
-        let path = self.record_path(folder, owner, revision.id)?;
-        let bytes = storage::read(&path, MAX_SOURCE_BYTES)?;
+        self.read_copied(folder, owner, revision, &mut Copies::none(self))
+    }
+
+    /// A record of a list, checked against the hash of its revision wherever it comes from.
+    fn read_copied(
+        &self,
+        folder: &str,
+        owner: Uuid,
+        revision: &CatalogRevision,
+        copies: &mut Copies,
+    ) -> Result<(String, EntityMetadata)> {
+        let name = record_name(folder, owner, revision.id);
+        let bytes = copies.read(&name, MAX_SOURCE_BYTES)?;
         if ContentHash::of(&bytes) != revision.sha256 {
             return Err(CatalogError::CorruptRecord(revision.id).into());
         }
-        let markdown = utf8(&path, &bytes)?;
+        let markdown = utf8(&self.root.join(&name), &bytes)?;
         Ok((markdown.to_owned(), parse_record(markdown)?))
     }
 
@@ -596,14 +626,8 @@ impl Project {
         head: &EntityHead,
         revision: &CatalogRevision,
     ) -> Result<Entity> {
-        let (markdown, metadata) = self.read_record(ENTITIES, id, revision)?;
-        Ok(Entity {
-            id,
-            revision: revision.clone(),
-            history: head.history.clone(),
-            metadata,
-            markdown,
-        })
+        let record = self.read_record(ENTITIES, id, revision)?;
+        Ok(head.view(id, revision.clone(), record))
     }
 
     fn read_candidate(
@@ -679,6 +703,27 @@ impl Catalog {
             return Err(CatalogError::StaleEntity(entity).into());
         }
         Ok(())
+    }
+}
+
+fn record_name(folder: &str, owner: Uuid, revision: Uuid) -> String {
+    format!("{folder}/{owner}/{revision}.md")
+}
+
+impl EntityHead {
+    fn view(
+        &self,
+        id: Uuid,
+        revision: CatalogRevision,
+        (markdown, metadata): (String, EntityMetadata),
+    ) -> Entity {
+        Entity {
+            id,
+            revision,
+            history: self.history.clone(),
+            metadata,
+            markdown,
+        }
     }
 }
 

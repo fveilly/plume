@@ -241,6 +241,7 @@
   "Choose a target language that differs from the source language.": {"fr": "Choisissez une langue cible différente de la langue d’origine.", "es": "Elige un idioma de destino distinto del idioma de origen."},
   "The glossary term changed or its naming decision is unresolved. Reload the pair.": {"fr": "Le terme du glossaire a changé ou sa décision de nommage reste ouverte. Rechargez la traduction.", "es": "El término del glosario ha cambiado o su decisión de nombre sigue abierta. Vuelve a cargar la traducción."},
   "Approve a Story Bible page before exporting the wiki.": {"fr": "Approuvez une page de la bible narrative avant de l’exporter.", "es": "Aprueba una página de la biblia narrativa antes de exportarla."},
+  "the stored scene analyses: {0}": {"fr": "les analyses de scènes enregistrées : {0}", "es": "los análisis de escenas guardados: {0}"},
   "manuscript search database: {0}": {"fr": "base de recherche du manuscrit : {0}", "es": "base de búsqueda del manuscrito: {0}"},
   "unsupported database in .narrative/index.sqlite (application ID {application_id}, version {version})": {"fr": "base non prise en charge dans .narrative/index.sqlite (application {application_id}, version {version})", "es": "base no admitida en .narrative/index.sqlite (aplicación {application_id}, versión {version})"},
   "the manuscript index contains a result outside its recorded source revision": {"fr": "l’index du manuscrit contient un résultat hors de sa version d’origine", "es": "el índice del manuscrito contiene un resultado fuera de su versión de origen"},

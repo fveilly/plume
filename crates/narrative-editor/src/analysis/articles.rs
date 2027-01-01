@@ -23,7 +23,7 @@ use crate::{
 };
 use narrative_core::{ContentHash, SourceRef};
 use narrative_project::{
-    Manifest, Project, RetiredPages,
+    AnalysisStore, Manifest, Project, RetiredPages,
     articles::{
         Article, ArticlePart, AuthorPart, Note, Over, PartKind, SceneNotes, Sentence, carried,
     },
@@ -2341,24 +2341,27 @@ pub(crate) struct Articles<'a> {
     /// The chapters behind the texts read so far.
     passages: RefCell<Passages>,
     told: RefCell<HashMap<Uuid, Option<Rc<ArticleView>>>>,
+    sources: AnalysisStore<'a>,
+    /// The files read so far. Several questions are asked of each.
+    files: RefCell<HashMap<Uuid, Option<Rc<Article>>>>,
 }
 
 /// Whether a model has written the text of a page, even for an earlier state of the book.
-pub(super) fn has_text(project: &Project, page: Uuid) -> Result<bool> {
-    let article = usable(project.article(page)?, true);
+pub(super) fn has_text(store: &AnalysisStore, page: Uuid) -> Result<bool> {
+    let article = usable(store.article(page)?, true);
     Ok(article.is_some_and(|article| !article.seen.is_empty()))
 }
 
 /// The main pages without a text.
 pub(crate) fn unwritten(project: &Project) -> Result<Vec<TextPage>> {
-    super::review::Book::open(project.reopen()?)?.unwritten()
+    super::review::Book::look(project.reopen()?)?.unwritten()
 }
 
 /// The written pages that the book has changed since, by name.
 pub(crate) fn outdated(project: &Project) -> Result<Vec<TextPage>> {
     let articles = Articles::open(project)?;
     let mut found = Vec::new();
-    for entity in project.catalog_entities(None)? {
+    for entity in project.pages()?.iter() {
         let page = entity.id;
         // What the simulation wrote is not worth a request.
         if articles
@@ -2403,6 +2406,8 @@ impl<'a> Articles<'a> {
             names: OnceCell::new(),
             passages: RefCell::default(),
             told: RefCell::default(),
+            sources: project.analysis_store(),
+            files: RefCell::default(),
         })
     }
 
@@ -2431,12 +2436,19 @@ impl<'a> Articles<'a> {
 
     /// The changes of a page that no longer hold.
     pub(crate) fn over(&self, page: Uuid) -> Result<Vec<Over>> {
-        Ok(still_over(&self.manifest, over_of(self.project, page)?))
+        Ok(still_over(&self.manifest, over_of(&self.sources, page)?))
     }
 
-    fn article(&self, page: Uuid) -> Result<Option<Article>> {
-        let article = usable(self.project.article(page)?, false);
-        Ok(article.filter(|article| !article.seen.is_empty()))
+    fn article(&self, page: Uuid) -> Result<Option<Rc<Article>>> {
+        if let Some(known) = self.files.borrow().get(&page) {
+            return Ok(known.clone());
+        }
+        let article = usable(self.sources.article(page)?, false);
+        let article = article
+            .filter(|article| !article.seen.is_empty())
+            .map(Rc::new);
+        self.files.borrow_mut().insert(page, article.clone());
+        Ok(article)
     }
 
     fn scenes(&self) -> Result<&[BookScene]> {
@@ -2495,9 +2507,7 @@ impl<'a> Articles<'a> {
 
     fn names(&self) -> Result<&PageNames> {
         if self.names.get().is_none() {
-            let _ = self
-                .names
-                .set(PageNames::of(&self.project.catalog_entities(None)?));
+            let _ = self.names.set(PageNames::of(&self.project.pages()?));
         }
         Ok(self.names.get().expect("set above"))
     }
@@ -2599,15 +2609,15 @@ impl<'a> Articles<'a> {
 /// The changes of a page that no longer hold, with the passage after which they do not. One whose
 /// passage was rewritten holds again, until the model is asked about it.
 pub(crate) fn over(project: &Project, page: Uuid) -> Result<Vec<Over>> {
-    let over = over_of(project, page)?;
+    let over = over_of(&project.analysis_store(), page)?;
     if over.is_empty() {
         return Ok(over);
     }
     Ok(still_over(&project.manifest()?, over))
 }
 
-fn over_of(project: &Project, page: Uuid) -> Result<Vec<Over>> {
-    let article = usable(project.article(page)?, false);
+fn over_of(store: &AnalysisStore, page: Uuid) -> Result<Vec<Over>> {
+    let article = usable(store.article(page)?, false);
     Ok(article.map_or_else(Vec::new, |article| article.over))
 }
 

@@ -9,8 +9,10 @@
 - Your notes show beside the page they are about, and you can write one from a page or an event
 - Read the Story Bible only up to a chapter or a scene. Nothing of what comes later shows, not even a name or a count. The assistant can be kept to the same point
 - Compare what is recorded about a page at two moments of the book, and see what a character knows at the point you read to
+- The Story Bible of a long book opens sooner, above all the first time in a day. Plume keeps one file with a copy of its many small ones, and makes it again by itself if it is lost
 - The state of the analysis is at the top of the Story Bible, and the other commands are under **⋯**
-- Plume 0.4.0 still opens these projects. It does not show what you put first, nor your categories
+- What the AI found in your scenes and wrote for the pages is now in one file, `readings.sqlite`, and no longer in one file for each scene and page. Plume moves it there the first time you open a project
+- Plume 0.4.0 still opens these projects. It does not show what you put first, nor your categories, and it shows the book as not analyzed
 
 ## 0.4.0
 

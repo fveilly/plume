@@ -64,6 +64,11 @@ impl Project {
         }
         found.sort_unstable_by_key(|(id, _)| *id);
         let mut known = self.canon.known().clone();
+        let is_kept = |(id, stamp): &&(Uuid, Option<Stamp>)| {
+            known.get(id).is_some_and(|kept| kept.stamp == *stamp)
+        };
+        let missing = found.len() - found.iter().filter(is_kept).count();
+        let mut copies = self.copies(RECORDS, missing);
         let mut histories = Vec::with_capacity(found.len());
         for (id, stamp) in found {
             let kept = known.remove(&id).filter(|kept| kept.stamp == stamp);
@@ -71,10 +76,13 @@ impl Project {
                 Some(kept) => kept,
                 None => Arc::new(Known {
                     stamp,
-                    history: self.read_canon_history(id)?,
+                    history: self.read_canon_copy(id, &mut copies)?,
                     active: OnceLock::new(),
                 }),
             });
+        }
+        if missing == histories.len() {
+            copies.finish();
         }
         let now = SystemTime::now();
         let settled = histories

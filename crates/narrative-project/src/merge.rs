@@ -9,10 +9,12 @@
 use crate::{
     AnalysisReview, Book, CONFIG, CatalogRevision, Chapter, Error, MANIFEST, Project, Result,
     SNAPSHOTS,
+    analysis::ANALYSIS,
     articles::ARTICLES,
     book, check_metadata_size,
     images::{self, IMAGES},
     name_key,
+    readings::READINGS,
     storage::{self, MAX_METADATA_BYTES, MAX_SOURCE_BYTES, at},
     write_json,
 };
@@ -46,13 +48,9 @@ const REPLACED: [&str; 13] = [
     ".narrative/patch-locks.json",
     CONFIG,
 ];
+const SUMMARIES: &str = ".narrative/summaries";
 /// Files named after the text or the scene they belong to, which an import does not change.
-const BY_CONTENT: [&str; 4] = [
-    SNAPSHOTS,
-    ".narrative/analysis",
-    ".narrative/summaries",
-    crate::checks::DISMISSALS,
-];
+const BY_CONTENT: [&str; 4] = [SNAPSHOTS, ANALYSIS, SUMMARIES, crate::checks::DISMISSALS];
 const RULES: [&str; 2] = ["BOOK.md", "STYLE.md"];
 /// How many kinds of records are counted before and after an import.
 const COUNTS: usize = 10;
@@ -688,9 +686,10 @@ impl Project {
             }
         }
         for (source, places) in sources[1..].iter().zip(&own_places) {
-            for directory in &BY_CONTENT[1..] {
+            for directory in [SUMMARIES, crate::checks::DISMISSALS] {
                 staged.copy_records(&source.project, directory)?;
             }
+            staged.absorb_scene_analyses(self, &source.project)?;
             staged.absorb_notes(&source.project, places, &relabel.ids)?;
             staged.absorb_bible_view(&source.project, &relabel.ids)?;
         }
@@ -767,7 +766,10 @@ impl Project {
             return Err(error);
         }
         at(&journal, fs::remove_file(&journal))?;
-        storage::sync_parent(&journal)
+        storage::sync_parent(&journal)?;
+        // The import is done. What stays a file is read as one.
+        let _ = self.gather_analyses_locked();
+        Ok(())
     }
 
     pub(crate) fn has_pending_import(&self) -> Result<bool> {
@@ -936,7 +938,8 @@ impl Project {
             "bible/analysis-review.json",
             "bible/canon/records",
             "bible/decisions/index.json",
-            ".narrative/analysis",
+            ANALYSIS,
+            READINGS,
         ]
         .into_iter()
         .map(|part| self.path(part))

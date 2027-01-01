@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use uuid::Uuid;
 
-const ANALYSIS: &str = ".narrative/analysis";
+pub(crate) const ANALYSIS: &str = ".narrative/analysis";
 const NAMES: &str = ".narrative/analysis/names.json";
 const PLACES: &str = ".narrative/analysis/places.json";
 const TRAITS: &str = ".narrative/analysis/traits.json";
@@ -584,41 +584,20 @@ impl Project {
 
     /// Keeps the analysis of one scene text, replacing an earlier one of the same text.
     pub fn record_scene_analysis(&self, analysis: &SceneAnalysis) -> Result<()> {
-        storage::mkdir(&self.path(ANALYSIS)?)?;
-        let path = self.path(&format!("{ANALYSIS}/{}.json", analysis.scene_sha256))?;
-        write_json(&path, analysis, true)?;
-        storage::sync_parent(&path)
+        let id = analysis.scene_sha256.as_str();
+        self.write_reading::<SceneAnalysis>(id, &serde_json::to_vec(analysis)?)
     }
 
     /// The scene texts that have an analysis.
     pub fn analyzed_texts(&self) -> Result<HashSet<ContentHash>> {
-        let directory = self.path(ANALYSIS)?;
-        if storage::metadata(&directory)?.is_none() {
-            return Ok(HashSet::new());
-        }
-        let mut texts = HashSet::new();
-        for entry in storage::at(&directory, std::fs::read_dir(&directory))? {
-            let name = storage::at(&directory, entry)?.file_name();
-            let text = name.to_str().and_then(|name| name.strip_suffix(".json"));
-            texts.extend(text.and_then(|text| text.parse().ok()));
-        }
-        Ok(texts)
+        let ids = self.analysis_store().ids::<SceneAnalysis>()?;
+        Ok(ids.into_iter().collect())
     }
 
     /// The analysis kept for a scene text. An unreadable one counts as missing, since it
     /// can be asked for again.
     pub fn scene_analysis(&self, scene_sha256: &ContentHash) -> Result<Option<SceneAnalysis>> {
-        let path = self.checked_file_path(&format!("{ANALYSIS}/{scene_sha256}.json"))?;
-        if storage::metadata(&path)?.is_none() {
-            return Ok(None);
-        }
-        let bytes = match storage::read(&path, MAX_METADATA_BYTES) {
-            Err(Error::TooLarge { .. }) => return Ok(None),
-            read => read?,
-        };
-        Ok(serde_json::from_slice::<SceneAnalysis>(&bytes)
-            .ok()
-            .filter(|analysis| analysis.scene_sha256 == *scene_sha256))
+        self.analysis_store().scene(scene_sha256)
     }
 }
 

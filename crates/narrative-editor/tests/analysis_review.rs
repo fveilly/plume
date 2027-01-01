@@ -2471,12 +2471,13 @@ fn told_trait(subject: &str, kind: &str, value: &str, quote: &str) -> Value {
 
 /// Makes every analysis one of the version before traits.
 fn read_before_traits(root: &Path) {
-    for entry in fs::read_dir(root.join(".narrative/analysis")).unwrap() {
-        let path = entry.unwrap().path();
-        let mut saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let project = Project::open(root).unwrap();
+    for text in project.analyzed_texts().unwrap() {
+        let mut saved = json!(project.scene_analysis(&text).unwrap());
         saved["prompt_version"] = json!(5);
         saved.as_object_mut().unwrap().remove("traits");
-        fs::write(&path, saved.to_string()).unwrap();
+        let saved = serde_json::from_value(saved).unwrap();
+        project.record_scene_analysis(&saved).unwrap();
     }
 }
 
@@ -2944,11 +2945,9 @@ async fn a_page_is_written_from_passages_and_only_what_changed_is_written_again(
     ];
     let now = sheet();
     assert_eq!(told_parts(&now), lines);
-    let path = root.join(format!(
-        ".narrative/analysis/articles/{}.json",
-        camille.as_str().unwrap()
-    ));
-    let stored = || -> Value { serde_json::from_slice(&fs::read(&path).unwrap()).unwrap() };
+    let project = Project::open(&root).unwrap();
+    let page = camille.as_str().unwrap().parse().unwrap();
+    let stored = || json!(project.article(page).unwrap().unwrap());
     let notes = stored();
     let scenes = notes["notes"].as_array().unwrap();
     assert!(scenes.iter().all(|scene| scene["checked"] == true));
@@ -3136,7 +3135,8 @@ async fn a_page_is_written_from_passages_and_only_what_changed_is_written_again(
     for scene in old["notes"].as_array_mut().unwrap() {
         scene.as_object_mut().unwrap().remove("rules");
     }
-    fs::write(&path, serde_json::to_vec(&old).unwrap()).unwrap();
+    let old = serde_json::from_value(old).unwrap();
+    project.record_article(&old).unwrap();
     let plan = write_page(&editor, &camille, false, vec![]).await;
     assert_eq!(
         (&plan["up_to_date"], &plan["scenes"]),
@@ -3163,7 +3163,7 @@ async fn a_page_is_written_from_passages_and_only_what_changed_is_written_again(
     assert_eq!(plan["up_to_date"], true);
 
     // One connection checks the notes and another one writes the text from them.
-    fs::write(&path, serde_json::to_vec(&old).unwrap()).unwrap();
+    project.record_article(&old).unwrap();
     let (reader, reading) = script(vec![json!({ "wrong": [] })]);
     let written = json!({ "lead": [said("Camille quitte la gare.", &[1])] });
     let (writer, writing) = script(vec![written, json!({ "wrong": [] })]);

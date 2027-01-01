@@ -85,7 +85,7 @@ impl Project {
 
     /// Every page of the Story Bible, read once for each state of the story.
     pub fn pages(&self) -> Result<Arc<Vec<Entity>>> {
-        self.remembered(|| self.catalog_entities(None))
+        self.remembered(|| self.copied_entities())
     }
 
     fn remembered_while<T, E>(

@@ -15,7 +15,7 @@ use super::{
 use crate::Result;
 use narrative_core::{ByteRange, ContentHash};
 use narrative_project::{
-    Project,
+    AnalysisStore, Project,
     analysis::{FoundEvent, SceneTime},
     folded_words,
 };
@@ -58,6 +58,7 @@ pub(super) struct Readings<'a> {
     project: &'a Project,
     /// Whether an answer of the simulation gives way.
     real: bool,
+    files: AnalysisStore<'a>,
     /// The texts that have been read. Most scenes need no list of them.
     texts: OnceCell<HashSet<ContentHash>>,
 }
@@ -67,12 +68,13 @@ impl<'a> Readings<'a> {
         Self {
             project,
             real,
+            files: project.analysis_store(),
             texts: OnceCell::new(),
         }
     }
 
     pub(super) fn of(&self, item: &BookScene) -> Result<Standing> {
-        if let Some(analysis) = super::current(self.project, &item.scene.sha256, self.real)? {
+        if let Some(analysis) = super::current(&self.files, &item.scene.sha256, self.real)? {
             return Ok(Standing::Read(analysis));
         }
         Ok(match self.carried(item)? {
@@ -106,7 +108,7 @@ impl<'a> Readings<'a> {
             let Some(scene) = scenes.find(|scene| scene.id == item.scene.id) else {
                 continue;
             };
-            let Some(known) = super::current(self.project, &scene.sha256, true)? else {
+            let Some(known) = super::current(&self.files, &scene.sha256, true)? else {
                 continue;
             };
             if known.prompt_version < FIRST_VERSION_WITH_TRAITS {

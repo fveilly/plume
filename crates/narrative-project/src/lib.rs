@@ -9,6 +9,7 @@ mod catalog;
 pub mod change_impact;
 mod checks;
 pub mod chronology;
+mod copies;
 pub mod council;
 mod creation;
 mod decision;
@@ -31,6 +32,7 @@ pub mod merge;
 pub mod notebook;
 mod organization;
 mod patch;
+mod readings;
 mod removal;
 mod scene_layout;
 pub mod specialist;
@@ -77,6 +79,7 @@ pub use patch::{
     PatchOperation, PatchReview, PinnedRange, Proposal as PatchProposal, RangeBuffer, RangeReview,
     utf16_source_offset,
 };
+pub use readings::AnalysisStore;
 pub use scene_layout::SceneLayoutEdit;
 pub use translation::drafts::{
     DraftRevision, RevisionBinding, TranslationArtifact, TranslationDraftError,
@@ -274,6 +277,8 @@ pub enum Error {
     InvalidManuscriptTitle,
     #[error("the manuscript properties changed on disk; reopen the properties and try again")]
     StaleManuscriptSettings,
+    #[error("the stored scene analyses: {0}")]
+    Readings(#[from] rusqlite::Error),
     #[error("project JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
@@ -455,6 +460,7 @@ impl Project {
             "/notebook-drafts/",
             "/library/",
             "/bible-view.json",
+            "/analysis/readings.sqlite-*",
         ] {
             if bytes[..original_len]
                 .split(|byte| *byte == b'\n')

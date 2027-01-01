@@ -1008,6 +1008,7 @@ version = "0.4.0"
 dependencies = [
  "narrative-core",
  "pulldown-cmark",
+ "rusqlite",
  "same-file",
  "serde",
  "serde_json",

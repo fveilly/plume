@@ -52,7 +52,7 @@ use update::{Carried, Readings, Standing};
 
 use narrative_core::{ByteRange, ContentHash, SourceRef};
 use narrative_project::{
-    BlockKind, FrozenChapter, Project, Scene,
+    AnalysisStore, BlockKind, FrozenChapter, Project, Scene,
     analysis::{
         ChangeKind, Delay, FIRST_VERSION_WITH_TRAITS, FoundChange, FoundDate, FoundEvent,
         FoundName, FoundTrait, NameKind, NameVerdict, PlaceVerdict, RecordedEvent, SceneAnalysis,
@@ -1140,8 +1140,8 @@ impl BookScene {
 
 /// The analysis of the text of a scene, if it answers the current instructions.
 /// A simulated one gives way to a real connection.
-fn current(project: &Project, text: &ContentHash, real: bool) -> Result<Option<SceneAnalysis>> {
-    Ok(project.scene_analysis(text)?.filter(|analysis| {
+fn current(files: &AnalysisStore, text: &ContentHash, real: bool) -> Result<Option<SceneAnalysis>> {
+    Ok(files.scene(text)?.filter(|analysis| {
         (OLDEST_VERSION..=ANALYSIS_VERSION).contains(&analysis.prompt_version)
             && !(real && analysis.simulated)
     }))

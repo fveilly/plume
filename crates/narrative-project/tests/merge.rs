@@ -526,6 +526,49 @@ fn what_the_author_dismissed_in_a_scene_follows_it_into_the_saga() {
     assert!(kept[0].covers("muette", &["Deux".into()]));
 }
 
+/// Keeps what a model found in a text and wrote for a page.
+fn read_by(project: &Project, model: &str, text: &str, page: Uuid) {
+    let sha256 = ContentHash::of(text.as_bytes());
+    let analysis = json!({ "schema_version": 1, "scene_sha256": sha256, "prompt_version": 8,
+        "model": model, "run_id": Uuid::nil(), "names": [], "events": [], "dropped": 0 });
+    let analysis = serde_json::from_value(analysis).unwrap();
+    project.record_scene_analysis(&analysis).unwrap();
+    let article = json!({ "schema_version": 1, "page": page, "prompt_version": 1, "model": model,
+        "notes": [], "seen": [sha256], "quotes": [], "over": [], "parts": [] });
+    let article = serde_json::from_value(article).unwrap();
+    project.record_article(&article).unwrap();
+}
+
+#[test]
+fn what_a_model_read_follows_its_book_and_the_open_one_keeps_its_own() {
+    let shelf = ready();
+    let page_of = |project: &Project| project.catalog_entities(None).unwrap()[0].id;
+    let [one, two] = ["Un", "Deux"].map(|name| Project::open(&shelf.path(name)).unwrap());
+    let both = "Un texte des deux livres.";
+    read_by(&one, "one", both, page_of(&one));
+    read_by(&two, "two", "Un autre texte.", page_of(&two));
+    read_by(&two, "two", both, page_of(&two));
+    let alone = page(&two, "Le bac", "", "");
+    read_by(&two, "two", "Un dernier.", alone);
+    let source = files(&shelf.path("Deux"));
+
+    let saga = shelf.merge(&["Un", "Deux"], &PageAnswers::new()).unwrap();
+    assert_eq!(files(&shelf.path("Deux")), source);
+    let model = |text: &str| {
+        let found = saga.scene_analysis(&ContentHash::of(text.as_bytes()));
+        found.unwrap().unwrap().model
+    };
+    assert_eq!(model(both), "one");
+    assert_eq!(model("Un autre texte."), "two");
+    assert_eq!(saga.analyzed_texts().unwrap().len(), 3);
+    let writer = |page| saga.article(page).unwrap().unwrap().model;
+    assert_eq!(writer(page_of(&one)), "one");
+    assert_eq!(writer(alone), "two");
+    let kept = fs::read_dir(saga.folder().join(".narrative/analysis")).unwrap();
+    let kept: Vec<_> = kept.map(|entry| entry.unwrap().file_name()).collect();
+    assert_eq!(kept, ["readings.sqlite"]);
+}
+
 #[test]
 fn the_images_of_a_page_follow_it_into_the_other_project() {
     let shelf = ready();
@@ -557,6 +600,11 @@ fn an_import_that_stops_half_way_is_taken_back_when_the_project_opens() {
     let shelf = ready();
     let root = shelf.path("Un");
     let host = Project::open(&root).unwrap();
+    for name in ["Un", "Deux"] {
+        let project = Project::open(&shelf.path(name)).unwrap();
+        let page = project.catalog_entities(None).unwrap()[0].id;
+        read_by(&project, name, name, page);
+    }
     let before = files(&root);
     let catalog = root.join("bible/catalog.json");
     // Another program that only lets others read: the file cannot be replaced or put back.
@@ -577,7 +625,9 @@ fn an_import_that_stops_half_way_is_taken_back_when_the_project_opens() {
     assert_eq!(files(&root), before);
     assert!(!root.join("manuscript/Deux").exists());
     host.import_books(&books, &PageAnswers::new(), "").unwrap();
-    assert_eq!(Project::open(&root).unwrap().books().len(), 2);
+    let saga = Project::open(&root).unwrap();
+    assert_eq!(saga.books().len(), 2);
+    assert_eq!(saga.analyzed_texts().unwrap().len(), 2);
 }
 
 #[test]

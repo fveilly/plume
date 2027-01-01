@@ -6,16 +6,14 @@ use crate::{
     Manifest, Project, Result,
     artifact::FormatVersion,
     knowledge::carry_span,
-    merge::{MergeSource, Relabel, names_in},
-    storage::{self, MAX_METADATA_BYTES},
-    write_json,
+    merge::{MergeSource, Relabel},
 };
 use narrative_core::{ByteRange, ContentHash, SourceRef};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use uuid::Uuid;
 
-const ANALYSIS: &str = ".narrative/analysis";
-/// One file for each page.
+/// Where versions before the database keep one file for each page.
 pub(crate) const ARTICLES: &str = ".narrative/analysis/articles";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -130,39 +128,27 @@ impl Project {
     /// The text kept for a page. An unreadable one counts as missing, since it can be written
     /// again.
     pub fn article(&self, page: Uuid) -> Result<Option<Article>> {
-        let path = self.checked_file_path(&format!("{ARTICLES}/{page}.json"))?;
-        if storage::metadata(&path)?.is_none() {
-            return Ok(None);
-        }
-        let bytes = match storage::read(&path, MAX_METADATA_BYTES) {
-            Err(crate::Error::TooLarge { .. }) => return Ok(None),
-            read => read?,
-        };
-        let article = serde_json::from_slice::<Article>(&bytes).ok();
-        Ok(article.filter(|article| article.page == page))
+        self.analysis_store().article(page)
     }
 
     pub fn record_article(&self, article: &Article) -> Result<()> {
-        storage::mkdir(&self.path(ANALYSIS)?)?;
-        storage::mkdir(&self.path(ARTICLES)?)?;
-        let path = self.path(&format!("{ARTICLES}/{}.json", article.page))?;
-        write_json(&path, article, true)?;
-        storage::sync_parent(&path)
+        self.write_reading::<Article>(&article.page.to_string(), &serde_json::to_vec(article)?)
     }
 
     /// Takes the texts of the pages of several books. For a page they share, the first one stays,
-    /// and the scenes of the other book count as new.
+    /// and the scenes of the other book count as new. The first source is the project that takes
+    /// them, which keeps its own.
     pub(crate) fn absorb_articles(&self, sources: &[MergeSource], relabel: &Relabel) -> Result<()> {
-        for source in sources {
-            for name in names_in(&source.project.path(ARTICLES)?)? {
-                let page = name.strip_suffix(".json").and_then(|id| id.parse().ok());
-                let Some(page) = page else { continue };
-                let Some(article) = source.project.article(page)? else {
+        let mut known = HashSet::new();
+        for (index, source) in sources.iter().enumerate() {
+            let store = source.project.analysis_store();
+            for page in store.ids::<Article>()? {
+                let Some(article) = store.article(page)? else {
                     continue;
                 };
                 let article: Article = relabel.item(&article)?;
-                if self.article(article.page)?.is_none() {
-                    self.record_article(&article)?;
+                if known.insert(article.page) && index > 0 {
+                    self.stage_reading::<Article>(&article.page.to_string(), &article)?;
                 }
             }
         }
