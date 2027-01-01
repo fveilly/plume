@@ -194,7 +194,7 @@ fn compose(project: &Project) -> Result<StorylineView> {
     let events = project.storyline()?.events;
     let shown: BTreeSet<_> = events.iter().map(|event| event.id).collect();
     let facts = project.approved_facts()?;
-    let entities = project.catalog_entities(None)?;
+    let entities = project.pages()?;
     let retired = project.retired_pages()?;
     let revisions: BTreeMap<_, _> = entities
         .iter()
@@ -289,9 +289,9 @@ fn compose(project: &Project) -> Result<StorylineView> {
         }
     }
     let names = entities
-        .into_iter()
+        .iter()
         .filter(|entity| named.contains(&entity.id))
-        .map(|entity| (entity.id, entity.metadata.name))
+        .map(|entity| (entity.id, entity.metadata.name.clone()))
         .collect();
     let moments = crate::analysis::moments(project, &events)?
         .into_iter()

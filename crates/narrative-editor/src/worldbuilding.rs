@@ -2,7 +2,7 @@ use crate::{Editor, Error, Result, markdown_preview::image_source};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use narrative_project::{
     CandidateStatus, CatalogError, CatalogRevision, DecisionDependency, DecisionRevision,
-    DecisionStatus, ImageEdit, ImageSource, normalize_catalog_name,
+    DecisionStatus, ImageEdit, ImageSource, bible_view::BibleViewChange, normalize_catalog_name,
 };
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -40,6 +40,10 @@ pub enum WorldbuildingRequest {
         id: Uuid,
     },
     ListRetiredPages,
+    /// What the author puts first, their favourites and their own categories. No page changes.
+    ArrangeBible {
+        changes: Vec<BibleViewChange>,
+    },
     /// The images of a page, without their bytes.
     PageImages {
         id: Uuid,
@@ -265,6 +269,9 @@ impl Editor {
                     .collect();
                 rows.sort_by_cached_key(|row| normalize_catalog_name(&row.entry.name));
                 output(rows)
+            }
+            WorldbuildingRequest::ArrangeBible { changes } => {
+                output(project.arrange_bible(changes)?)
             }
             WorldbuildingRequest::PageImages { id } => output(project.page_images(id)?),
             WorldbuildingRequest::PageImage { file } => output(

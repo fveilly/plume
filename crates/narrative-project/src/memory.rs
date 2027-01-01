@@ -1,7 +1,7 @@
 //! Keeps what was worked out from the story bible while none of its files changes. A long book
 //! takes a second to put its timeline together, and each page and each move of the caret needs it.
 
-use crate::{CONFIG, Error, Project, Result, at, storage};
+use crate::{CONFIG, Entity, Error, Project, Result, articles::ARTICLES, at, storage};
 use std::{
     any::{Any, TypeId},
     collections::HashMap,
@@ -62,9 +62,44 @@ impl Project {
         T: Any + Send + Sync,
         E: From<Error>,
     {
+        self.remembered_while(Self::story_files, build)
+    }
+
+    /// As `remembered`, for what also reads the texts that a model wrote for the pages.
+    pub fn remembered_with_articles<T, E>(
+        &self,
+        build: impl FnOnce() -> std::result::Result<T, E>,
+    ) -> std::result::Result<Arc<T>, E>
+    where
+        T: Any + Send + Sync,
+        E: From<Error>,
+    {
+        let files = |project: &Self| {
+            let mut files = project.story_files()?;
+            list(&project.path(ARTICLES)?, false, &mut files)?;
+            files.sort_unstable();
+            Ok(files)
+        };
+        self.remembered_while(files, build)
+    }
+
+    /// Every page of the Story Bible, read once for each state of the story.
+    pub fn pages(&self) -> Result<Arc<Vec<Entity>>> {
+        self.remembered(|| self.catalog_entities(None))
+    }
+
+    fn remembered_while<T, E>(
+        &self,
+        files: impl FnOnce(&Self) -> Result<Files>,
+        build: impl FnOnce() -> std::result::Result<T, E>,
+    ) -> std::result::Result<Arc<T>, E>
+    where
+        T: Any + Send + Sync,
+        E: From<Error>,
+    {
         self.require_no_repair_transaction()?;
         // Read first: a change that comes while the value is made shows the next time.
-        let files = self.story_files()?;
+        let files = files(self)?;
         let key = (TypeId::of::<T>(), self.current_book().map(|book| book.id));
         let kept = self.memory.kept().get(&key).and_then(|kept| {
             let is_current = kept.files == files;

@@ -69,6 +69,8 @@ export function createRequestSources({ $, context, notify }) {
 
   return {
     localize: draw,
+    /** Keeps the next requests to what the book says up to the scene at the cursor. */
+    keepToScene() { draw(); choose("here"); },
     context() { draw(); return contextOf(reading); },
     /** Says why a task cannot start with the reading chosen. False when it can. */
     stops(intent) {

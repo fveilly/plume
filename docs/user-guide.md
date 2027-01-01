@@ -274,7 +274,35 @@ Open **Usage** from the assistance settings or from the header of the assistant 
 
 ## Story Bible
 
-Open **Story Bible** for the category index and collapsible list of notes, then open a page or search by name or alias. The note outline jumps to headings, and backlinks and outgoing links show related approved pages. Use **New page** or **Edit page** to write Markdown and `[[Page name]]` links. Saving publishes your text at once, and **Source and revision history** keeps every earlier version. Decisions about the book are listed under the index, and those that name a page appear on it. **To check** gathers what waits for an answer, and nothing else depends on it. [Obsidian’s linked-note navigation](https://obsidian.md/help/link-notes)
+**Story Bible** opens on an overview of the book: the main characters, who is in the chapter you are writing, then the places, objects and groups. Select a name to open its page, or the title of a list to see all of it. The side list has the same groups, and an arrow folds each one. Search by name or by another name, with or without accents. The arrows at the top, or **Alt+Left** and **Alt+Right**, go back and forward, and each page comes back where you left it. The whole workspace works with the AI off.
+
+Use **+** or **Edit page** to write Markdown and `[[Page name]]` links. Saving publishes your text at once, and **Source and revision history** keeps every earlier version. Decisions that name a page appear on it. **To check** gathers what waits for an answer, and nothing else depends on it.
+
+### Follow a page through the chapters
+
+The marks on a card or a page stand for the chapters. The darker a mark, the more often its chapter names the page. Plume counts the words of the text itself: a character who is named may well be away. In a long book a mark stands for a few neighbouring chapters of one volume.
+
+Select a mark, or move along them with the arrow keys and press **Enter**, to read each passage and the events of the chapter. They say who takes part, and what is only planned or remembered. Select a passage to go to it in the manuscript. **Back to where I was writing** then returns to your chapter, cursor and selection.
+
+Under **In this chapter**, those who take part in an event are apart from those who are only named.
+
+### Arrange the overview
+
+Right-click a page, or open its **⋯** menu, to put it first in the overview, move it, add it to your favorites, or stop suggesting it. **Back to the suggestions**, with a right-click on the title of the first list, undoes your choices. **Show under…** puts a page in a category of your own. This changes only where it is listed: its text, its links and the analysis stay the same. Deleting a category asks where its pages go.
+
+### Your notes beside a page
+
+A small mark says that you have written notes about a page. Select it, or **Notes** at the top, to read them beside the page. **Add a note** there, or on an event, writes one in your [notebook](#notebook), linked to the page. A linked note stays an idea: nothing of it enters the story, and a link lets no model read it.
+
+### Read only up to a point
+
+**Whole story**, at the top, limits the Story Bible to what the text has said by the start or the end of a chapter or scene. Later names, events, counts and chapter titles are left out. So are your notes, the written articles and **To check**, which know the whole book. The choice stays until you change it. If the chapter or scene is deleted, nothing shows until you choose again.
+
+At the end of a scene or chapter, **Keep the assistant to this point** limits your next requests in the same way. Nothing is sent before you write one.
+
+**Compare two moments…**, in the **⋯** menu of a page, sets what is recorded at two points of the book side by side, each line with its passage. On a character, **What … knows** lists only what a passage proves. Being named in a chapter does not mean knowing what happens there.
+
+### Export the pages
 
 Choose **Export wiki** to save approved pages, links, categories, and an index as a local [MediaWiki XML import file](https://www.mediawiki.org/wiki/Help:Import). Pending drafts and decision histories stay in Plume.
 
@@ -282,11 +310,11 @@ Choose **Export wiki** to save approved pages, links, categories, and an index a
 
 Choose **Tools → Analyze the book**, or **Analyze the book** in the Story Bible. The model connected for questions reads each scene once and fills the Story Bible with its characters, places, groups, objects and events, with their order and what they change. You can keep writing while it runs, and stopping keeps the scenes already read. Later runs read only new and changed scenes. The text of those scenes goes to the connected provider, and a metered connection asks for approval first. The analysis runs in the background: the status bar shows its progress, a button to see it and one to stop it. Plume never starts the model by itself.
 
-When you change the manuscript, the line above the pages counts the scenes to update. From that moment the assistant no longer uses what rested on the rewritten words. Choose **Update** when you want the Story Bible to follow: the model reads only what changed. [Analysis rules](design-notes.md#story-analysis-in-the-desktop)
+When you change the manuscript, the status at the top of the Story Bible counts the scenes to update. From that moment the assistant no longer uses what rested on the rewritten words. Choose **Update** when you want the Story Bible to follow: the model reads only what changed. [Analysis rules](design-notes.md#story-analysis-in-the-desktop)
 
-When the run ends, Plume adds what leaves no doubt to the Story Bible, marked **found by AI**, and uses it from then on. You have nothing to confirm: remove what is wrong, and Plume does not add it again. **Confirm** on the timeline protects an event from later readings. **Advanced → Analysis in detail** shows what was found scene by scene, with every name and passage. There, **Undo** removes an event, and **Remove them all** takes back everything you have not confirmed. Pages stay.
+When the run ends, Plume adds what leaves no doubt to the Story Bible, marked **found by AI**, and uses it from then on. You have nothing to confirm: remove what is wrong, and Plume does not add it again. **Confirm** on the timeline protects an event from later readings. **⋯ → Analysis in detail** shows what was found scene by scene, with every name and passage. There, **Undo** removes an event, and **Remove them all** takes back everything you have not confirmed. Pages stay.
 
-What Plume cannot settle appears in **To check** at the top of the Story Bible. Similar names such as "Mr. Fogg" and "Phileas Fogg" are compared by the model and joined when they mean one person. Another name joined to a page is listed on it as an alias, with **Separate** beside it. When the model cannot tell or several people fit, **Who is who?** asks you, and the events that use the name follow your answer. Two changes that contradict each other wait until you remove the wrong one with **×**. For the other events, select **Accept** or **Refuse**. Plume creates the missing pages, records the event in its place in the story, and records what it changes, each with its passage. In **Analysis in detail**, you can also choose when a scene happens. Select a name with a dashed border to create its page, make it another name of an existing one, or ignore it. If you rewrite the passage of an accepted event, Plume asks you to confirm it. [Acceptance rules](design-notes.md#answers-to-the-story-analysis)
+What Plume cannot settle appears in **To check**, in the side list of the Story Bible. Similar names such as "Mr. Fogg" and "Phileas Fogg" are compared by the model and joined when they mean one person. Another name joined to a page is listed on it as an alias, with **Separate** beside it. When the model cannot tell or several people fit, **Who is who?** asks you, and the events that use the name follow your answer. Two changes that contradict each other wait until you remove the wrong one with **×**. For the other events, select **Accept** or **Refuse**. Plume creates the missing pages, records the event in its place in the story, and records what it changes, each with its passage. In **Analysis in detail**, you can also choose when a scene happens. Select a name with a dashed border to create its page, make it another name of an existing one, or ignore it. If you rewrite the passage of an accepted event, Plume asks you to confirm it. [Acceptance rules](design-notes.md#answers-to-the-story-analysis)
 
 ### See where each character stands
 
@@ -300,9 +328,9 @@ To remove a mistake, choose **Edit page**, point at the line and select **×**. 
 
 **Write this page** asks the model for an article about the page, from the scenes that name it. The model takes notes, checks them against the scenes, writes the text and compares it with the book. Each passage has a number: point at it to read the words of the book, or select it to go there. The work runs in the background, and what was read is kept if it stops.
 
-**Write these pages…** above the list writes the main pages in one go, the most present first. Choose how many, and Plume shows the number of requests and an estimate of the time first. With a local model, a long list can take several hours.
+**Write these pages…**, in the status at the top, writes the main pages in one go, the most present first. Choose how many, and Plume shows the number of requests and an estimate of the time first. With a local model, a long list can take several hours.
 
-After a change in the book, a text that may be outdated says so. **Update the text** on the page, or **Update the texts** above the list, writes it again when you decide. With **Edit page** you can change the title and the words of each part. What you change stays yours, and **Let Plume write it** gives the part back. [Writing rules](design-notes.md#story-analysis-in-the-desktop)
+After a change in the book, a text that may be outdated says so. **Update the text** on the page, or **Update the texts** in the status at the top, writes it again when you decide. With **Edit page** you can change the title and the words of each part. What you change stays yours, and **Let Plume write it** gives the part back. [Writing rules](design-notes.md#story-analysis-in-the-desktop)
 
 ### Add images to a page
 
@@ -312,13 +340,13 @@ Choose **Edit page**, then **+ Add an image**, or paste a copied image. PNG, JPE
 
 ### Work with proposals and decisions
 
-Open a project, then choose **Story Bible** in the top bar. The side list searches approved pages by name and alias. **Advanced → Candidates** shows proposed Markdown and its revision history, with actions to defer, reject, or approve the current candidate. Choose **Advanced → Import Markdown** to start from a file. Pages proposed by an import, the CLI or an MCP client wait there for your approval, and appear in **To check**.
+Open a project, then choose **Story Bible** in the top bar. The side list searches approved pages by name and alias. **⋯ → Candidates** shows proposed Markdown and its revision history, with actions to defer, reject, or approve the current candidate. Choose **⋯ → Import Markdown** to start from a file. Pages proposed by an import, the CLI or an MCP client wait there for your approval, and appear in **To check**.
 
-**Advanced → Decisions** lists active approvals and open candidates. Choose **Advanced → Propose a decision (JSON)** to start from a definition. Reopen an approved decision to create a candidate, revise it from JSON, and choose **Preview direct references** to see pinned references before approval. The history picker opens exact older revisions for inspection. [Decision and reference format](design-notes.md#decision-registry-and-explicit-impact-preview)
+**⋯ → Decisions** lists active approvals and open candidates. Choose **⋯ → Propose a decision (JSON)** to start from a definition. Reopen an approved decision to create a candidate, revise it from JSON, and choose **Preview direct references** to see pinned references before approval. The history picker opens exact older revisions for inspection. [Decision and reference format](design-notes.md#decision-registry-and-explicit-impact-preview)
 
 ### Inspect facts and link passages
 
-Open **Advanced → Fact inspector** in the Story Bible. Search by subject or property, then open a fact to see its evidence, known uses, and candidates. **Go to passage** opens the exact source in the manuscript. To work in the other direction, select text within one manuscript block and right-click **Inspect fact references**.
+Open **⋯ → Fact inspector** in the Story Bible. Search by subject or property, then open a fact to see its evidence, known uses, and candidates. **Go to passage** opens the exact source in the manuscript. To work in the other direction, select text within one manuscript block and right-click **Inspect fact references**.
 
 With a passage attached, choose a fact, a literary relation, and a reason, then select **Stage link**. Review the pending link before approving it. Links are private by default. Choose **Reader-visible from this scene** to set a disclosure boundary for the link.
 
@@ -336,7 +364,7 @@ The timeline also checks that the recorded dates, order and delays can all hold.
 
 ## Change something across the book
 
-Choose **Tools → Review story changes**, or **Advanced → Review story changes** in the Story Bible, to open **Change Impact**. A pending successor also has a **Review change impact** button. Select one or more eligible candidates for a rename, attribute change or rule change, choose the manuscript scan scope, and click **Preview change impact**. The report shows the original and proposed values, dependency paths, exact name mentions and gaps in coverage. Filter findings by change or chapter, or show only ambiguous mentions.
+Choose **Tools → Review story changes**, or **⋯ → Review story changes** in the Story Bible, to open **Change Impact**. A pending successor also has a **Review change impact** button. Select one or more eligible candidates for a rename, attribute change or rule change, choose the manuscript scan scope, and click **Preview change impact**. The report shows the original and proposed values, dependency paths, exact name mentions and gaps in coverage. Filter findings by change or chapter, or show only ambiguous mentions.
 
 Pending canon successors created with `canon propose` also appear in **Change Impact** for event timing and revelation edits. The **Continuity** section compares registered event order and foreshadowing, with separate manuscript-order and story-time results for individual audiences.
 

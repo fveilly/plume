@@ -19,12 +19,14 @@ mod knowledge;
 mod length;
 pub mod library;
 mod markdown_preview;
+mod mentions;
 pub mod merge;
 mod model_trial;
 mod naming;
 mod note_turn;
 mod notebook;
 mod opinion;
+mod outline;
 mod passage_revision;
 pub mod research;
 mod rewrite;
@@ -173,6 +175,8 @@ pub struct Editor {
     composer_runs: composer_runs::ComposerRuns,
     council_drafts: council::Drafts,
     diagnostic_engine: Mutex<diagnostics::Engine>,
+    /// What each chapter names, for the Story Bible.
+    mentions: Mutex<mentions::Kept>,
 }
 
 #[derive(Debug, Serialize)]
@@ -417,6 +421,7 @@ impl Editor {
             composer_runs: composer_runs::ComposerRuns::default(),
             council_drafts: council::Drafts::default(),
             diagnostic_engine: Mutex::default(),
+            mentions: Mutex::default(),
         })
     }
 

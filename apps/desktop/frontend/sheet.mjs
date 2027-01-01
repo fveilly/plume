@@ -370,7 +370,8 @@ export function createSheet({ element, jump, notify, chapterTitle, call, chapter
 
   /** How much of the book the page takes part in. */
   function drawPresence(sheet) {
-    const { first, present, of } = presence(sheet, chapters());
+    // Up to a point of the book, the rest of it does not count.
+    const { first, present, of } = presence(sheet, chapters().slice(0, sheet.reach));
     if (!first) return [];
     const list = element("dl", undefined, "sheet-lines");
     const start = element("dd");
@@ -378,6 +379,31 @@ export function createSheet({ element, jump, notify, chapterTitle, call, chapter
     list.append(element("dt", label("first-seen")), start, element("dt", label("present")),
       element("dd", label("chapters-of").replace("%count%", formatNumber(present)).replace("%total%", formatNumber(of))));
     return [element("h3", label("in-book")), list];
+  }
+
+  /** What someone knows, takes for true and was there for, each from the passage that says so. What
+      no passage says stays unknown: being named somewhere proves nothing. */
+  function drawMind({ knows, believes, events }, id, name, data) {
+    const seen = events.filter(event => event.state === "occurred" && !event.recalled && event.participants?.includes(id));
+    if (!knows.length && !believes.length && !seen.length) return null;
+    const box = element("details", undefined, "sheet-fold");
+    box.dataset.fold = "mind";
+    box.append(element("summary", t("bible-mind").replace("%name%", () => name)));
+    const list = (title, items) => {
+      if (!items.length) return;
+      const rows = element("ul");
+      for (const { text, since } of items) {
+        const item = element("li");
+        item.append(passageLink(text, since, data.passages));
+        rows.append(item);
+      }
+      box.append(element("h4", title), rows);
+    };
+    list(label("knows"), knows);
+    list(label("believes"), believes);
+    list(t("bible-mind-seen"), seen.map(event => ({ text: data.passages[event.id].title, since: event.id })));
+    box.append(element("p", t("bible-mind-help"), "sheet-foot"));
+    return box;
   }
 
   /** The page as a reader sees it: a box of facts, the article, and the full lists the author
@@ -410,8 +436,10 @@ export function createSheet({ element, jump, notify, chapterTitle, call, chapter
     if (sheet.article?.model) body.push(element("p", `${label("written-by")} ${sheet.article.model}`, "sheet-foot"));
     const { lines, knows, believes } = standingLines(standing.filter(row => !isShort(row)), id, sheet.names);
     const author = lines.map(({ name: title, items }) => fold(title, items, null, sheet, title));
-    if (knows.length) author.push(fold("knows", knows, null, sheet));
-    if (believes.length) author.push(fold("believes", believes, null, sheet));
+    const mind = kind === "character" && drawMind({ knows, believes, events }, id, name, sheet);
+    if (mind) author.push(mind);
+    if (!mind && knows.length) author.push(fold("knows", knows, null, sheet));
+    if (!mind && believes.length) author.push(fold("believes", believes, null, sheet));
     for (const node of author) remember(node, `${id}|${node.dataset.fold}`, false);
     if (events.length) {
       const all = element("details", undefined, "sheet-fold");

@@ -1,4 +1,11 @@
 {
+  "the arrangement of the Story Bible cannot be read; its file was left as it is": {"fr": "l’arrangement de la bible narrative ne peut pas être lu ; son fichier est resté tel quel", "es": "no se puede leer la disposición de la biblia narrativa; su archivo se ha dejado como está"},
+  "this page is not in the Story Bible any more": {"fr": "cette fiche n’est plus dans la bible narrative", "es": "esta página ya no está en la biblia narrativa"},
+  "this category does not exist any more": {"fr": "cette catégorie n’existe plus", "es": "esta categoría ya no existe"},
+  "the name of a category is a single line of up to 120 bytes": {"fr": "le nom d’une catégorie tient sur une seule ligne de 120 octets au plus", "es": "el nombre de una categoría es una sola línea de hasta 120 bytes"},
+  "another category has this name": {"fr": "une autre catégorie porte ce nom", "es": "otra categoría tiene este nombre"},
+  "choose where the pages of this category go first": {"fr": "choisissez d’abord où vont les fiches de cette catégorie", "es": "elige primero adónde van las páginas de esta categoría"},
+  "there is no room for more in the arrangement of the Story Bible": {"fr": "il n’y a plus de place dans l’arrangement de la bible narrative", "es": "no queda sitio en la disposición de la biblia narrativa"},
   "authoring context requires the active project and a nonempty instruction": {"fr": "la session demande le projet ouvert et une consigne", "es": "la sesión necesita el proyecto abierto y una instrucción"},
   "the authoring profile requires a matching range, caret or creation grant": {"fr": "le profil d’écriture demande un passage, un point d’insertion ou une création autorisés correspondants", "es": "el perfil de escritura necesita un pasaje, un punto de inserción o una creación autorizados que coincidan"},
   "authorize reading this exact pinned target separately from the edit grant": {"fr": "autorisez la lecture de cette sélection exacte, en plus de sa modification", "es": "autoriza la lectura de esta selección exacta, además de su edición"},

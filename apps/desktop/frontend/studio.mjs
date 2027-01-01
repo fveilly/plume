@@ -506,7 +506,7 @@ function updateControls() {
   for (const control of $("recent-projects").querySelectorAll("button")) control.disabled = state.busy;
   for (const control of document.querySelectorAll("#worldbuilding-view button, #worldbuilding-view input, #worldbuilding-view select")) {
     // The analysis runs in the background and locks its own controls.
-    if (!control.closest("[data-own-controls]")) control.disabled = state.busy;
+    if (!control.closest("[data-own-controls]")) control.disabled = state.busy || control.dataset.unavailable === "true";
   }
   $("open-manuscript-view").disabled = state.busy;
   $("open-notebook-view").disabled = state.busy || !state.project;
@@ -518,7 +518,7 @@ function updateControls() {
   translation.updateControls();
   changeImpact.updateControls();
   extraction.updateControls();
-  $("world-analysis").hidden = $("world-index").hidden = !assisted();
+  $("world-analysis").hidden = $("world-status").hidden = !assisted();
   $("rewrite-review-action").disabled = state.busy || !state.chapter?.layout_resolved;
   editorialReview.updateControls();
   diagnostics.updateControls();
@@ -712,7 +712,7 @@ async function openWorkspace(project) {
   gitComparison.openProject(project?.project_id);
   state.diskGeneration = null;
   state.view = "manuscript";
-  worldbuilding.reset(project?.name);
+  worldbuilding.reset();
   extraction.reset();
   analysis.reset();
   carnet.reset();
@@ -1902,46 +1902,8 @@ const editRange = () => action(async () => {
 /** The style the author chose for the images of each book. */
 const imageStyles = () => { try { return JSON.parse(localStorage.getItem("plume.image-styles")) ?? {}; } catch { return {}; } };
 
-const worldbuilding = createWorldbuilding({
-  copy: text => navigator.clipboard.writeText(text),
-  imageStyle: {
-    read: () => imageStyles()[state.project.project_id] ?? "",
-    keep: style => localStorage.setItem("plume.image-styles", JSON.stringify({ ...imageStyles(), [state.project.project_id]: style })),
-  },
-  request: (operation, values = {}) => request("worldbuilding", { command: { operation, ...values } }),
-  action, confirmAction, element, button, detail,
-  openImpact: (candidate) => switchWorkspace("change-impact", candidate),
-  exportWiki: () => invoke("export_wiki", { projectId: state.project.project_id }),
-  format: (kind, editor) => formatText(kind, editor),
-  separateName: async name => { if (assisted()) await analysis.separate(name); },
-  readSheet: id => request("knowledge", { command: { operation: "page_sheet", id } }),
-  drawSheet: (data, id, edit) => sheet.drawPage(data, id, edit),
-  drawArticle: (data, id, about) => sheet.drawArticle(data, id, about),
-  searchBible: query => request("knowledge", { command: { operation: "search_bible", query } }),
-  passageLink: (text, source) => sheet.passageLink(text, "found", { found: { title: text, source } }),
-  correctStory: values => request("knowledge", { command: { operation: "correct_story", ...values } }),
-  writer: {
-    isAvailable: assisted,
-    stateOf: id => pageWriter.stateOf(id),
-    halt: id => pageWriter.halt(id),
-    write: (id, name, again) => pageWriter.write(state.project.project_id, id, name, again),
-  },
-  story: {
-    scenes: async () => (await request("knowledge", { command: { operation: "narrative_overview" } })).scenes.map(row => ({
-      document_id: row.at.source.document_id, scene_id: row.at.scene_id, byte_range: row.byte_range,
-      name: `${place(row.chapter)} · ${row.title || `${t("scene")} ${formatNumber(row.number)}`}`, book: bookOf(state.project, row.chapter)?.id })),
-    passages: (document_id, scene_id) => request("knowledge", { command: { operation: "scene_passages", document_id, scene_id } }),
-  },
-  pagesChanged: async () => {
-    scenePeople.refresh();
-    bookCheck.refresh();
-    if (assisted()) await analysis.refresh();
-  },
-});
-
-const sheet = createSheet({
-  element, notify,
-  call: (operation, values) => request("knowledge", { command: { operation, ...values } }),
+/** The chapters as the Story Bible names them. */
+const chapterNames = {
   chapterTitle: id => {
     const chapter = state.project?.chapters.find(item => item.document_id === id);
     return chapter ? place(chapter.file_name) : "";
@@ -1954,11 +1916,13 @@ const sheet = createSheet({
     const chapter = state.project?.chapters.find(item => item.document_id === id);
     return chapter && bookOf(state.project, chapter.file_name)?.title || null;
   },
+};
+const sheet = createSheet({
+  element, notify,
+  call: (operation, values) => request("knowledge", { command: { operation, ...values } }),
+  ...chapterNames,
   chapters: () => (state.project?.chapters ?? []).map(({ document_id }) => document_id),
-  jump: async source => {
-    if (state.view !== "manuscript") await switchWorkspace("manuscript");
-    if (state.view === "manuscript") await jumpToEditorialSource(source, true);
-  },
+  jump: source => jumpFromBible(source),
 });
 
 const scenePeople = createScenePeople({
@@ -2208,6 +2172,114 @@ const carnet = createCarnet({
   },
   layout: () => renderWorkspaceChrome(),
 });
+
+/** The passage of a source as a note can keep it, or null once its chapter has changed. */
+async function passageAt(source) {
+  const chapter = source.document_id === chapterId() ? state.chapter : await request("chapter", { document_id: source.document_id });
+  if (!evidenceMatches(chapter, source)) return null;
+  const { document_id, revision_id, revision_sha256: sha256 } = chapter.binding;
+  const range = editorRange(chapter.text, source.byte_range);
+  return { buffer: { saved: { document_id, revision_id, sha256 }, scene_id: null, text: chapter.text }, range, text: editorText(chapter.text).slice(range.start, range.end) };
+}
+
+/** Shows a passage in the text. Coming from the bible, the author keeps the way to where they wrote. */
+async function jumpFromBible(source) {
+  if (state.view === "manuscript") { await jumpToEditorialSource(source, true); return; }
+  const project = state.project?.project_id;
+  await switchWorkspace("manuscript");
+  if (state.view !== "manuscript") return;
+  const spot = state.chapter && { document: chapterId(), scene: state.editScene, mode: state.editorMode,
+    start: manuscript.selectionStart, end: manuscript.selectionEnd, way: manuscript.selectionDirection, top: manuscript.scrollTop };
+  await jumpToEditorialSource(source, true);
+  if (spot) notice.show(t("bible-jumped"), () => void action(async () => {
+    if (state.project?.project_id !== project || !await saveDraft()) return;
+    if (chapterId() !== spot.document) await showChapter(spot.document, spot.scene);
+    else if (state.editScene !== spot.scene) { setChapter(state.chapter, spot.scene); render(); }
+    if (spot.mode === "preview") { showEditorMode("preview", false); return; }
+    manuscript.focus({ preventScroll: true });
+    manuscript.setSelectionRange(spot.start, spot.end, spot.way);
+    manuscript.scrollTop = spot.top;
+  }), true, t("bible-jump-back"));
+}
+
+/** Places the cursor at the end of a scene, or of a chapter, and keeps the next requests to what the
+    book says by there. Nothing is sent: the author still writes the request. */
+async function keepAssistantTo({ document_id, scene_id }) {
+  await switchWorkspace("manuscript");
+  if (state.view !== "manuscript") return;
+  await action(async () => {
+    if (!await saveDraft()) return;
+    if (chapterId() !== document_id) await showChapter(document_id);
+    else if (state.editScene) { setChapter(state.chapter); render(); }
+    const scene = scene_id ? state.chapter.scenes.find(({ id }) => id === scene_id) : state.chapter.scenes.at(-1);
+    if (!scene) { notify(t("reading-needs-scene")); return; }
+    showEditorMode("assisted", false);
+    const { start, end } = onPage(editorRange(state.chapter.text, scene.byte_range));
+    const at = Math.max(start, end - 1);
+    manuscript.focus({ preventScroll: true });
+    manuscript.setSelectionRange(at, at);
+    state.cursorPlaced = true;
+    revealMatch(manuscript, { start: at, end: at });
+    requestSources.keepToScene();
+    notice.show(t("bible-scope-sent"), null, true);
+  });
+}
+
+const worldbuilding = createWorldbuilding({
+  copy: text => navigator.clipboard.writeText(text),
+  imageStyle: {
+    read: () => imageStyles()[state.project.project_id] ?? "",
+    keep: style => localStorage.setItem("plume.image-styles", JSON.stringify({ ...imageStyles(), [state.project.project_id]: style })),
+  },
+  request: (operation, values = {}) => request("worldbuilding", { command: { operation, ...values } }),
+  action, confirmAction, element, button, detail,
+  openImpact: (candidate) => switchWorkspace("change-impact", candidate),
+  exportWiki: () => invoke("export_wiki", { projectId: state.project.project_id }),
+  format: (kind, editor) => formatText(kind, editor),
+  separateName: async name => { if (assisted()) await analysis.separate(name); },
+  knowledge: (operation, values) => request("knowledge", { command: { operation, ...values } }),
+  book: {
+    ...chapterNames,
+    project: () => state.project?.project_id,
+    title: () => state.project?.name ?? "",
+    chapters: () => state.project?.chapters ?? [],
+    here: () => chapterId() ? { document_id: chapterId(), scene_id: state.chapter.layout_resolved ? state.editScene ?? cursorScene() : null } : null,
+    scenesOf: async id => (id === chapterId() ? state.chapter : await request("chapter", { document_id: id })).scenes.map(scene => scene.id),
+  },
+  jump: jumpFromBible,
+  storage: localStorage, offer: offerUndo, hint: notify,
+  menu: trigger => contextMenu.openFrom(trigger),
+  isAnalyzed: id => !assisted() || analysis.hasRead(id),
+  notes: {
+    store: noteStore, parts: noteParts, edit: id => notebook.edit(id), openWorkspace: openCarnet,
+    addAbout: page => notebook.addAbout(page),
+    addAt: async (source, page) => notebook.addAt(await passageAt(source), page).catch(notify),
+  },
+  transfer: { isAvailable: assisted, run: keepAssistantTo },
+  drawSheet: (data, id, edit) => sheet.drawPage(data, id, edit),
+  drawArticle: (data, id, about) => sheet.drawArticle(data, id, about),
+  searchBible: query => request("knowledge", { command: { operation: "search_bible", query } }),
+  passageLink: (text, source) => sheet.passageLink(text, "found", { found: { title: text, source } }),
+  correctStory: values => request("knowledge", { command: { operation: "correct_story", ...values } }),
+  writer: {
+    isAvailable: assisted,
+    stateOf: id => pageWriter.stateOf(id),
+    halt: id => pageWriter.halt(id),
+    write: (id, name, again) => pageWriter.write(state.project.project_id, id, name, again),
+  },
+  story: {
+    scenes: async () => (await request("knowledge", { command: { operation: "narrative_overview" } })).scenes.map(row => ({
+      document_id: row.at.source.document_id, scene_id: row.at.scene_id, byte_range: row.byte_range,
+      name: `${place(row.chapter)} · ${row.title || `${t("scene")} ${formatNumber(row.number)}`}`, book: bookOf(state.project, row.chapter)?.id })),
+    passages: (document_id, scene_id) => request("knowledge", { command: { operation: "scene_passages", document_id, scene_id } }),
+  },
+  pagesChanged: async () => {
+    scenePeople.refresh();
+    bookCheck.refresh();
+    if (assisted()) await analysis.refresh();
+  },
+});
+
 $("carnet-body").addEventListener("wheel", event => preferences.zoomText(event), { passive: false });
 $("carnet-preview").addEventListener("wheel", event => preferences.zoomText(event), { passive: false });
 $("carnet-formats").addEventListener("change", event => {
@@ -2923,6 +2995,7 @@ const analysis = createAnalysis({
   },
   isOpen: () => state.view === "worldbuilding",
   onCheck: (count, minor) => worldbuilding.setChecks(count, minor),
+  onStatus: status => worldbuilding.setStatus(status),
   onPages: () => {
     scenePeople.refresh();
     bookCheck.refresh();
@@ -3287,6 +3360,7 @@ const changeImpact = createChangeImpact({
 });
 
 function switchWorkspace(view, candidate) {
+  const from = state.view;
   return action(async () => {
     if (state.view === view) {
       if (view === "manuscript") gitComparison.close();
@@ -3314,6 +3388,9 @@ function switchWorkspace(view, candidate) {
       showOutdatedTexts();
     }
     if (view === "translation") await translation.enter(state.project, chapterId(), candidate);
+  }).then(() => {
+    // The page takes its place, and the focus, once the window is free again.
+    if (view === "worldbuilding" && from !== view && state.view === view) worldbuilding.arrive();
   });
 }
 
@@ -3323,7 +3400,7 @@ $("editor-settings").addEventListener("close", () => void aiStatus.check(true));
 window.addEventListener("focus", () => {
   assistant.reloadCouncils();
   // The notes are plain files: another program may have written one meanwhile.
-  if (state.project && (state.view === "notebook" || state.notebookOpen)) void noteStore.reload();
+  if (state.project && (["notebook", "worldbuilding"].includes(state.view) || state.notebookOpen)) void noteStore.reload();
 });
 $("open-manuscript-view").addEventListener("click", () => switchWorkspace("manuscript"));
 $("open-notebook-view").addEventListener("click", () => switchWorkspace("notebook"));
@@ -4311,6 +4388,7 @@ const contextMenu = editContextMenu({ menu: $("editor-context-menu"), reportErro
     const listed = target.closest("[data-note-id]")?.dataset.noteId ?? (target.closest("#carnet-more") && carnet.current()?.id);
     return listed ? carnet.commands(listed) : folder ? carnet.folderCommands(folder) : [];
   }
+  if (state.view === "worldbuilding") return worldbuilding.commands(target);
   if (state.view !== "manuscript") return [];
   const note = target.closest("[data-note-id]")?.dataset.noteId;
   if (note) return notebook.commands(note);

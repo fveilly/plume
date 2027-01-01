@@ -186,12 +186,27 @@ pub(crate) fn until_in(
 }
 
 pub(crate) fn page(project: &Project, id: Uuid) -> Result<PageSheet> {
+    let story = crate::storyline::read(project)?;
+    let ranks = project.story_ranks(&project.manifest()?);
+    let over = analysis::over(project, id)?;
+    let article = analysis::article(project, id)?;
+    Ok(page_of(&story, &ranks, &over, id, article))
+}
+
+/// The same from a story that was already read, or from the part of it a reader has come to.
+pub(crate) fn page_of(
+    story: &Arc<StorylineView>,
+    ranks: &HashMap<Uuid, usize>,
+    over: &[Over],
+    id: Uuid,
+    article: Option<ArticleView>,
+) -> PageSheet {
     let Until {
         story,
         standing,
         events,
         later: _,
-    } = until(project, id, Point::End)?;
+    } = until_in(story, ranks, over, id, Point::End, None);
     let mut mentions = Mentions::default();
     mentions.add(id, &standing, &events);
     let traits = traits(&story, id);
@@ -203,11 +218,10 @@ pub(crate) fn page(project: &Project, id: Uuid) -> Result<PageSheet> {
             mentions.pages.push(entity.entity_id);
         }
     }
-    let article = analysis::article(project, id)?;
     let parts = article.iter().flat_map(|article| &article.parts);
     mentions.pages.extend(parts.filter_map(|part| part.about));
     let (names, passages) = mentions.resolve(&story);
-    Ok(PageSheet {
+    PageSheet {
         traits,
         standing,
         stays,
@@ -215,7 +229,26 @@ pub(crate) fn page(project: &Project, id: Uuid) -> Result<PageSheet> {
         names,
         passages,
         article,
-    })
+    }
+}
+
+/// Where the story last puts someone, with the passage that says so.
+pub(crate) fn last_place(
+    story: &Arc<StorylineView>,
+    ranks: &HashMap<Uuid, usize>,
+    over: &[Over],
+    id: Uuid,
+) -> Option<(Value, Option<SourceRef>)> {
+    let mut held = standing(story, &story.events, id);
+    drop_over(ranks, over, None, &mut held);
+    let is_place = |row: &&Standing| {
+        row.change.subject_id == id
+            && row.change.predicate == "place"
+            && row.change.believed_by.is_none()
+    };
+    let row = held.iter().find(is_place)?;
+    let event = story.events.iter().find(|event| event.id == row.since)?;
+    Some((row.change.value.clone(), event.evidence.first().cloned()))
 }
 
 /// Leaves out what stopped holding without an event that says so, as the text of the page tells.

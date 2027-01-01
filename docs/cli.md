@@ -618,7 +618,7 @@ Coverage shows `partial` when individual records are rejected, with their record
 
 ## Review extraction evidence
 
-When the project has saved extraction plans, open **Story Bible → Advanced → Other suggestions** in the desktop to inspect one, jump to an exact source passage and queue dispositions. Preview the group before recording the review. The CLI provides the same review and source checks.
+When the project has saved extraction plans, open **Story Bible → ⋯ → Other suggestions** in the desktop to inspect one, jump to an exact source passage and queue dispositions. Preview the group before recording the review. The CLI provides the same review and source checks.
 
 ```sh
 plume --project target/demo-book extract generate --chapter 1

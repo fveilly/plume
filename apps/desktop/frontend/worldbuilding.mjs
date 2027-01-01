@@ -3,6 +3,12 @@ import { predicateName } from "./knowledge.mjs";
 import { createPageEditor, sameWords } from "./page-editor.mjs";
 import { createPageImages } from "./page-images.mjs";
 import { createStoryEditor } from "./sheet-edit.mjs";
+import { createBibleNotes } from "./bible-notes.mjs";
+import { createCompare } from "./bible-compare.mjs";
+import { createOverview } from "./bible-overview.mjs";
+import { createScope } from "./bible-scope.mjs";
+import { counted, createStrips } from "./bible-strip.mjs";
+import { createTrail, findPages, groupsOf, recentPages, sortRows } from "./bible-model.mjs";
 
 const pages = {
   catalog: { title: "pages", read: "wiki_page" },
@@ -59,6 +65,12 @@ export function reviewTarget(record, page) {
   return null;
 }
 
+/** How many pages of a group the side list shows. Its name leads to all of them. */
+const NEAR = { character: 8 };
+const NEAR_OTHERS = 5;
+/** How long the pointer rests on the name of a page before Plume says what it is. */
+const ABOUT_DELAY = 350;
+
 const revisionOf = (record) => record?.version?.revision ?? record?.revision;
 const short = (id) => id.slice(0, 8);
 const label = (name) => {
@@ -72,9 +84,12 @@ function markdownBody(markdown) {
   return lines.slice(lines.indexOf("+++", 1) + 1).join("\n").trim();
 }
 
-export function createWorldbuilding({ request, action, confirmAction, element, button, detail, openImpact, exportWiki, separateName, readSheet, drawSheet, drawArticle, correctStory, story: passagesOf, pagesChanged, format, searchBible, passageLink, writer, copy, imageStyle }) {
+export function createWorldbuilding({ request, action, confirmAction, element, button, detail, openImpact, exportWiki, separateName, knowledge, drawSheet, drawArticle, correctStory, story: passagesOf, pagesChanged, format, searchBible, passageLink, writer, copy, imageStyle,
+  book, jump, notes: notebook, menu: openMenu, offer, hint, transfer, storage, isAnalyzed }) {
   const $ = (id) => document.getElementById(id);
-  const state = { page: "catalog", query: "", rows: [], candidates: [], decisions: [], retired: [], hits: null, checks: 0, record: null, wiki: null, back: [], collapsed: new Set(), minor: new Set(), whole: new Set(), preview: null };
+  const fresh = () => ({ page: "catalog", query: "", group: null, filter: "all", outline: null, rows: [], candidates: [], decisions: [], retired: [], hits: null,
+    checks: 0, record: null, wiki: null, withheld: false, minor: new Set(), preview: null });
+  const state = fresh();
   /** What the story says about the open page. It arrives after the page. */
   const story = { id: null, data: null, ready: null };
   /** The page last taken away: `{ id, name, joined, shown }`, with the page open right after. */
@@ -84,25 +99,173 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
   const pictures = createPageImages({ element, button, request, action, copy, style: imageStyle });
   /** The images being changed with the page. */
   let images = null;
+  const view = $("worldbuilding-view"), scroll = $("world-scroll");
+  const trail = createTrail();
+  /** Each reading of the lists and of a page. An answer that comes after the next one is dropped. */
+  let turn = 0;
+  /** Where the page on screen was scrolled, which a hidden page forgets, and what had the focus. */
+  let top = 0, focused = null;
+  /** The place to come back to once the page is drawn: `{ top, focus, isSettled }`. */
+  let landing = null;
+  let drawnPlace = "";
 
+  /** What this computer remembers of each project: folded lists, the last pages, the order. */
+  const PREFS = "plume.bible";
+  const everyPref = () => { try { return JSON.parse(storage.getItem(PREFS)) ?? {}; } catch { return {}; } };
+  let prefs = {};
+  function keepPrefs(change) {
+    prefs = { ...prefs, ...change };
+    try { storage.setItem(PREFS, JSON.stringify({ ...everyPref(), [book.project()]: prefs })); } catch { /* It lasts until Plume closes. */ }
+  }
+  function remember(box, key, isOpen) {
+    box.open = prefs.open?.[key] ?? isOpen;
+    box.addEventListener("toggle", () => { if (box.isConnected && (prefs.open?.[key] ?? isOpen) !== box.open) keepPrefs({ open: { ...prefs.open, [key]: box.open } }); });
+  }
+
+  const scope = createScope({ $, element, notify: hint, storage, project: book.project, chapters: book.chapters, scenesOf: book.scenesOf, chapterTitle: book.chapterTitle,
+    here: book.here, canLeave, transfer, changed: rescope });
+  const chapterIds = () => (state.outline?.chapters ?? []);
+  const strips = createStrips({ element, notify: hint, jump, chapterTitle: book.chapterTitle, shortTitle: book.shortTitle, bookOf: book.bookOf, isAnalyzed,
+    here: () => book.here()?.document_id, read: (id, chapters) => knowledge("page_mentions", { id, chapters, ...within() }),
+    annotate: ({ title, source }, page, before) => {
+      if (scope.until) return element("span");
+      return notebook.parts.tool("note", `${t("bible-note-event")} « ${title} »`, () => { before(); void notebook.addAt(source, page); });
+    } });
+  const notes = createBibleNotes({ $, element, store: notebook.store, tool: notebook.parts.tool, icon: notebook.parts.icon, edit: notebook.edit,
+    add: page => notebook.addAbout(page), openWorkspace: notebook.openWorkspace, offer, notify: hint, changed: () => { if (!view.hidden && !editor.isOpen()) render(); } });
+  const overview = createOverview({ element, button, groupName: group => group.name ?? groupTitle(group.kind), strips, nameLink, remember,
+    noteMark: row => notes.mark(row, () => navigate(async () => { await selectRecord(row.id); notes.show(true); })), chapterTitle: book.chapterTitle,
+    openGroup: (group, more = {}) => navigate(() => visit({ page: "catalog", group: group ?? "all", ...more })) });
+  const compare = createCompare({ $, element, notify: hint, chapterTitle: book.chapterTitle, passageLink, readSheet: (id, until) => knowledge("page_sheet", { id, until }),
+    chapters: () => chapterIds().map(({ id }) => id), until: () => scope.until, scopeName: scope.words });
+
+  /** What every reading is told of the point where it stops. */
+  const within = () => scope.until ? { until: scope.until } : {};
   const read = (page, id, revision) => request(pages[page].read, { id, revision });
+  const groupTitle = kind => {
+    const title = t(`bible-group-${kind}`, kindName(kind));
+    return title[0].toUpperCase() + title.slice(1);
+  };
 
-  async function showPage(page, id, revision, query = state.query) {
+  /** Runs what leads to another page, then puts the reader where they expect to be. */
+  const navigate = work => Promise.resolve(action(work)).then(land);
+
+  const placeOf = ({ page, record, query, group, filter }) => [page, record?.id ?? "", page === "catalog" && !record ? [query, group ?? "", filter].join("|") : ""].join("|");
+  const placeNow = () => ({ page: state.page, id: state.record?.id, revision: state.record && state.page === "catalog" ? null : revisionOf(state.record)?.id ?? null,
+    isOld: Boolean(state.wiki && !sameRevision(state.record.revision, state.record.history.at(-1))), old: state.record?.revision?.id,
+    query: state.query, group: state.group, filter: state.filter, top, focus: focused, key: placeOf(state) });
+
+  /** Goes somewhere else in the bible, and keeps the way back. */
+  async function visit(to) {
     if (!await canLeave()) return;
+    const from = placeNow();
+    if (!await open({ query: "", group: null, filter: "all", ...to })) return;
+    if (from.key !== placeOf(state)) trail.leave(from);
+    landing = { top: 0, focus: focused, isSettled: false };
+    render();
+  }
+  async function retrace(way) {
+    if (!await canLeave()) return;
+    const from = placeNow(), to = trail[way](from);
+    if (!to) return;
+    try { await open({ ...to, revision: to.isOld ? to.old : to.revision }); }
+    catch (error) { trail[way === "back" ? "forward" : "back"](to); throw error; }
+    landing = { top: to.top, focus: to.focus, isBack: true, isSettled: false };
+    render();
+  }
+
+  /** Reads what a place shows. The lists are read again only for other words to look for, or when
+      something may have changed them. Nothing of the page on screen changes before all is there. */
+  async function open({ page, id = null, revision = null, query = state.query, group = null, filter = "all" }, isFresh = false) {
+    const asked = ++turn;
+    strips.close();
+    const lists = isFresh || !state.outline && !state.rows.length || query !== state.query ? await listsFor(query) : {};
+    if (asked !== turn) return false;
+    const until = scope.until;
+    let record = null, wiki = null, sheet = null, withheld = Boolean(until) && page !== "catalog";
+    if (id && !withheld && until) {
+      sheet = await knowledge("page_sheet", { id, until });
+      if (sheet.outcome === "no_boundary") scope.lose();
+      if (sheet.outcome !== "found") withheld = true;
+      else record = { id, metadata: sheet.bounded, isBounded: true };
+    } else if (id && !withheld) {
+      const view = await read(page, id, revision);
+      record = view?.entry ?? view;
+      wiki = page === "catalog" ? view : null;
+    }
+    if (asked !== turn) return false;
     closeEditor();
-    story.id = null;
-    await readLists(query);
-    const view = id ? await read(page, id, revision) : null;
-    Object.assign(state, { page, record: view?.entry ?? view, wiki: page === "catalog" ? view : null, query, back: [], preview: null });
+    compare.close();
+    Object.assign(story, { id: sheet && record ? id : null, data: sheet && record ? sheet : null });
+    Object.assign(state, lists, { page, record, wiki, query, group, filter, withheld, preview: null });
+    if (record && page === "catalog") keepPrefs({ recent: recentPages(prefs.recent ?? [], id) });
+    return true;
+  }
+
+  /** Another point of the book: nothing read before it stays, on screen or on the way back. */
+  async function rescope() {
+    turn += 1;
+    strips.close();
+    about.hide();
+    compare.close();
+    trail.clear();
+    const { page, record, group, filter } = state;
+    const place = editor.isOpen() ? { page: "catalog" } : { page, id: page === "catalog" ? record?.id : null, group, filter };
+    Object.assign(state, fresh(), { checks: state.checks, minor: state.minor });
+    Object.assign(story, { id: null, data: null });
+    gone = null;
+    top = 0;
+    render();
+    // Another task of Plume may hold the window for a moment.
+    for (let isRead = false; !isRead;) {
+      await action(async () => {
+        isRead = true;
+        if (!await open(place, true)) return;
+        landing = null;
+        render();
+      });
+      if (!isRead) await new Promise(done => setTimeout(done, 100));
+    }
+  }
+
+  /** Puts the page where it was left, and the focus on what led there. */
+  function land() {
+    if (view.hidden || !landing || editor.isOpen()) return;
+    const { top: wanted, focus, isBack } = landing;
+    scroll.scrollTop = top = wanted;
+    const current = document.activeElement;
+    if (!landing.isSettled && (!current || current === document.body || !view.contains(current) || !current.isConnected)) {
+      const same = focus && view.querySelector(`[data-focus="${CSS.escape(focus)}"]`);
+      // A list keeps the focus while the author goes through it. A link leads to the page it opens.
+      const node = same && (isBack || focus.startsWith("side:")) ? same : isBack ? null : $("world-detail").querySelector("h2");
+      if (node && !node.matches("button, a")) node.tabIndex = -1;
+      node?.focus({ preventScroll: true });
+    }
+    landing.isSettled = true;
+  }
+  // From here on the page is where the author puts it.
+  for (const name of ["wheel", "pointerdown", "keydown"]) scroll.addEventListener(name, () => { if (landing?.isSettled) landing = null; }, { passive: true, capture: true });
+  scroll.addEventListener("scroll", () => { if (!view.hidden && scroll.offsetParent) top = scroll.scrollTop; }, { passive: true });
+  view.addEventListener("focusin", event => { focused = event.target.closest("[data-focus]")?.dataset.focus ?? focused; });
+
+  /** Shows a place after something changed: the lists are read again. */
+  async function showPage(page, id, revision, query = state.query, more = {}) {
+    if (!await canLeave()) return;
+    const from = placeNow();
+    if (!await open({ page, id, revision, query, ...more }, true)) return;
+    if (from.key !== placeOf(state)) {
+      trail.leave(from);
+      landing = { top: 0, focus: focused, isSettled: false };
+    }
     render();
   }
 
   /** The page is readable before the whole story has been read. */
   async function readStory() {
-    const { id } = state.record;
+    const { id } = state.record, asked = turn;
     Object.assign(story, { id, data: null });
-    const data = await readSheet(id).catch(() => null);
-    if (story.id !== id || state.record?.id !== id || !data) return;
+    const data = await knowledge("page_sheet", { id, ...within() }).catch(() => null);
+    if (story.id !== id || state.record?.id !== id || asked !== turn || !data || data.outcome && data.outcome !== "found") return;
     story.data = data;
     showStory();
   }
@@ -113,11 +276,15 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     if (!box || !story.data || story.id !== state.record?.id) return;
     const draw = () => {
       if (lines) return box.replaceChildren(...drawSheet(story.data, story.id, lines));
-      const { box: facts, body, author } = drawArticle(story.data, story.id, state.record.metadata);
+      const { metadata } = state.record;
+      const { box: facts, body, author } = drawArticle(scope.until ? { ...story.data, reach: chapterIds().length } : story.data, story.id, metadata);
+      if (story.data.strip && state.outline) facts.push(element("h3", t("bible-chapters")), strips.draw({ id: story.id, name: metadata.name }, story.data.strip, chapterIds(), { most: 40 }));
       page.querySelector(".article-facts").replaceChildren(...facts);
       page.querySelector(".article-lists").replaceChildren(...author);
       box.replaceChildren(...body);
+      if (scope.until && !body.length && !story.data.standing.length) box.append(element("p", t("bible-nothing-known"), "world-empty"));
       showWriting();
+      if (landing?.isSettled) land();
     };
     // The field the author is in stays as it is until they leave it.
     if (lines) lines.whenIdle(() => { if (box.isConnected && lines && story.data) draw(); });
@@ -128,7 +295,7 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
   function showWriting() {
     const page = $("world-detail");
     const line = page.querySelector(".article-writing");
-    if (!line || !writer.isAvailable()) return;
+    if (!line || scope.until || !writer.isAvailable()) return;
     const { id, metadata } = state.record;
     const active = writer.stateOf(id);
     const article = story.id === id && story.data ? story.data.article ?? {} : null;
@@ -154,13 +321,35 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     else story.ready = readStory();
   }
 
-  /** The pages stay in the side list whatever is open. */
-  async function readLists(query = state.query) {
-    const [rows, candidates, decisions, retired, hits] = await Promise.all([
-      request("list_entities", { query: query.trim() || null }), request("list_candidates"), request("list_decisions"), request("list_retired_pages"),
+  /** The pages, in one reading, with what identifies each of them. Without it the names still show. */
+  async function readOutline() {
+    try {
+      const outline = await knowledge("bible_outline", { here: book.here()?.document_id ?? null, ...within() });
+      if (outline.outcome !== "no_boundary") return { outline, rows: outline.pages };
+      scope.lose();
+    } catch (error) {
+      hint(error);
+      if (!scope.until) return { outline: null, rows: (await request("list_entities", { query: null })).map(row => ({ ...row, mentions: 0, chapters: 0 })) };
+    }
+    return { outline: null, rows: [] };
+  }
+
+  /** The pages stay in the side list whatever is open. Up to a point of the book, nothing else is
+      read: the proposals, the decisions and the lines found know what comes after it. */
+  async function listsFor(query) {
+    const words = query.trim();
+    if (scope.until) return { ...await readOutline(), candidates: [], decisions: [], retired: [], hits: null };
+    const [pagesRead, candidates, decisions, retired, hits] = await Promise.all([
+      readOutline(), request("list_candidates"), request("list_decisions"), request("list_retired_pages"),
       // Words too short to look for find no line, and the names still answer.
-      query.trim() ? searchBible(query.trim()).catch(() => null) : null]);
-    Object.assign(state, { rows, candidates, decisions, retired, hits });
+      words ? searchBible(words).catch(() => null) : null]);
+    return { ...pagesRead, candidates, decisions, retired, hits };
+  }
+  async function readLists() {
+    const asked = ++turn;
+    const lists = await listsFor(state.query);
+    if (asked === turn) Object.assign(state, lists);
+    return asked === turn;
   }
 
   const openCount = () => {
@@ -168,20 +357,9 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     return state.checks + candidates.length + decisions.length;
   };
 
-  async function selectRecord(id, revision = null, remember = true) {
-    if (!await canLeave()) return;
-    closeEditor();
-    const view = await read(state.page, id, revision);
-    if (state.page === "catalog") {
-      if (remember && state.record && state.record.id !== id) state.back.push({ id: state.record.id, revision: state.record.revision.id });
-      state.wiki = view;
-    }
-    state.record = view.entry ?? view;
-    state.preview = null;
-    render();
-  }
+  const selectRecord = (id, revision = null) => visit({ page: state.page, id, revision });
 
-  const control = (text, work, kind) => button(text, () => action(work), kind);
+  const control = (text, work, kind) => button(text, () => navigate(work), kind);
 
   function badge(status) {
     const node = element("span", t(`world-status-${status}`, label(status)), "record-state");
@@ -220,7 +398,10 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
       pick.append(option);
     }
     pick.value = revisionOf(record).id;
-    pick.addEventListener("change", () => action(() => selectRecord(record.id, pick.value)));
+    pick.addEventListener("change", () => navigate(async () => {
+      // Another state of the same page is not another place.
+      if (await canLeave() && await open({ page: state.page, id: record.id, revision: pick.value })) render();
+    }));
     field.append(caption, pick);
     return field;
   }
@@ -250,6 +431,8 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
 
   /** Turns the open page into a form, or opens an empty one. */
   async function editWikiPage(page = null, written = null) {
+    // Writing a page needs the names and the lines of the whole book.
+    if (scope.until) { hint(t("bible-scope-write")); scope.open(); return; }
     await action(async () => {
       if (!await canLeave()) return;
       const rows = await request("list_entities", { query: null });
@@ -402,8 +585,6 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     }
   }
 
-  const allPages = () => control(t("all-pages"), () => showPage("catalog", null, null, ""), "wiki-link");
-
   /** Links to proposals or decisions, with what is still open about each. */
   function recordLinks(page, rows) {
     const list = element("ul", undefined, "world-references");
@@ -415,14 +596,6 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
       list.append(item);
     }
     return list;
-  }
-
-  /** A way back to the pages from the records behind them. */
-  function crumbs(card, page) {
-    const trail = element("nav", undefined, "wiki-crumbs");
-    trail.setAttribute("aria-label", t("page-trail"));
-    trail.append(allPages(), control(t(pages[page].title), () => showPage(page), "wiki-link"));
-    card.append(trail);
   }
 
   /** What waits for an answer: the analysis draws its part above this one. */
@@ -458,15 +631,6 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     if (actions.childElementCount) card.append(actions);
   }
 
-  function categories(rows) {
-    const groups = new Map();
-    for (const row of rows) {
-      if (!groups.has(row.kind)) groups.set(row.kind, []);
-      groups.get(row.kind).push(row);
-    }
-    return [...groups].sort(([left], [right]) => left.localeCompare(right));
-  }
-
   /** The lines of the bible that have the words looked for, each with its page and its passage. */
   function searchHits({ entries, more, every_word }) {
     const section = element("section", undefined, "world-hits");
@@ -475,7 +639,7 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     const list = element("ul");
     for (const { page, name, predicate, text, source, outdated } of entries) {
       const item = element("li");
-      if (page) item.append(control(name, () => selectRecord(page), "wiki-link"), predicate ? ` · ${predicateName(predicate)} : ` : " · ");
+      if (page) item.append(nameLink({ id: page, name }, "line"), predicate ? ` · ${predicateName(predicate)} : ` : " · ");
       item.append(source ? passageLink(text, source) : element("span", text));
       if (outdated) item.append(" ", element("small", t("analysis-outdated"), "muted"));
       list.append(item);
@@ -485,76 +649,120 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     return section;
   }
 
-  /** The pages of a kind, with a button for those the book says little about. A search and an
-      unfolded kind show everything. */
-  function pagesOf(category, rows, kept = null) {
-    const { shown, more } = mainPages(rows, state.minor, kept);
-    if (!more || state.query.trim()) return { shown: rows, toggle: null };
-    const isWhole = state.whole.has(category);
-    const toggle = button(isWhole ? t("minor-pages-less") : `+ ${formatNumber(more)} ${t("minor-pages-more")}`, () => {
-      if (isWhole) state.whole.delete(category);
-      else state.whole.add(category);
-      const place = toggle.closest("#world-list") ? "#world-list" : "#world-detail";
-      render();
-      document.querySelector(`${place} [data-fold="${CSS.escape(category)}"]`)?.focus();
-    }, "text-button wiki-minor");
-    toggle.title = t("minor-pages-help");
-    toggle.dataset.fold = category;
-    toggle.setAttribute("aria-expanded", String(isWhole));
-    return { shown: isWhole ? rows : shown, toggle };
+  /** The name of a page that opens it. `region` tells apart the places that name it twice. */
+  function nameLink(row, region, className = "wiki-link") {
+    const link = button(row.name, () => navigate(() => visit({ page: "catalog", id: row.id })), className);
+    link.dataset.page = row.id;
+    link.dataset.focus = `${region}:${row.id}`;
+    return link;
   }
+  const groups = () => groupsOf(state.rows, state.outline?.view);
 
-  function wikiIndex(card, rows) {
-    const hits = state.query.trim() && state.hits?.entries.length ? searchHits(state.hits) : null;
-    card.append(...goneNotice(null));
-    card.append(element("h2", t(state.query.trim() ? "search-results" : "all-pages")));
-    if (!rows.length && hits) { card.append(hits); return; }
-    if (!rows.length) {
-      card.append(element("p", t(state.query.trim() ? "no-matching-pages" : "wiki-empty"), "world-empty"));
-      if (state.retired.length && !state.query.trim()) card.append(retiredPages());
-      return;
-    }
-    const index = element("div", undefined, "wiki-index");
-    for (const [category, entries] of categories(rows)) {
-      const group = element("section");
-      group.append(element("h3", kindName(category)));
-      const list = element("ul");
-      const { shown, toggle } = pagesOf(category, entries);
-      for (const row of shown) {
-        const item = element("li");
-        item.append(control(row.name, () => selectRecord(row.id), "wiki-link"));
+  /** What the words looked for lead to: the pages by name, then the lines of the bible. */
+  function results(card) {
+    const { rows, same, by } = findPages(state.rows, state.query);
+    const { hits } = state, lines = hits?.entries.length ? searchHits(hits) : null;
+    card.append(element("h2", t("search-results")));
+    if (same.length > 1) card.append(element("p", t("bible-same-name").replace("%name%", () => state.query.trim()), "sheet-foot"));
+    if (rows.length) {
+      const list = element("ul", undefined, "bible-directory");
+      for (const row of sortFound(rows, same)) {
+        const item = overview.entry(row, "found");
+        item.append(element("small", [kindName(row.kind), by.has(row.id) && `${t("bible-also")} ${by.get(row.id)}`].filter(Boolean).join(" · "), "muted"));
         list.append(item);
       }
-      group.append(list);
-      if (toggle) group.append(toggle);
-      index.append(group);
+      card.append(list);
     }
-    card.append(index);
-    if (hits) card.append(hits);
-    const decisions = state.query.trim() ? [] : state.decisions.filter(({ status }) => status !== "rejected");
-    if (decisions.length) card.append(element("h3", t("decisions")), recordLinks("decisions", decisions));
-    if (state.retired.length && !state.query.trim()) card.append(retiredPages());
+    if (lines) card.append(lines);
+    if (!rows.length && !lines) {
+      const empty = element("p", `${t("no-matching-pages")} `, "world-empty");
+      empty.append(control(t("bible-search-clear"), () => visit({ page: "catalog" }), "text-button"));
+      if (!scope.until) empty.append(" ", button(t("bible-create-named").replace("%name%", () => state.query.trim()), () => void editWikiPage(null, { name: state.query.trim(), body: "" }), "text-button"));
+      card.append(empty);
+    }
+    if (scope.until) card.append(element("p", t("bible-scope-search"), "sheet-foot"));
+  }
+  const sortFound = (rows, same) => [...same, ...sortRows(rows.filter(row => !same.includes(row)))];
+
+  function wikiIndex(card) {
+    const { rows, group: id, filter } = state;
+    card.append(...goneNotice(null));
+    if (scope.isGone) { card.append(element("h2", book.title()), lostScope()); return; }
+    if (state.query.trim()) return results(card);
+    const all = groups(), group = all.find(other => other.id === id);
+    const here = book.here()?.document_id;
+    const hasHere = Boolean(here && chapterIds().some(chapter => chapter.id === here));
+    if (id) {
+      card.append(...overview.directory({ title: group ? group.name ?? groupTitle(group.kind) : t("all-pages"), category: group && !group.kind ? group.id : null,
+        rows: group ? group.rows : id === "all" ? rows : [], sort: prefs.sort, filter, hasHere, isBounded: Boolean(scope.until),
+        change: ({ sort, filter: next = filter }) => { if (sort) keepPrefs({ sort }); void navigate(() => visit({ page: "catalog", group: id, filter: next })).then(() => { if (sort) render(); }); } }));
+      return;
+    }
+    if (!rows.length || !state.outline) {
+      card.append(element("h2", book.title()), element("p", t(scope.until ? "bible-nobody-yet" : writer.isAvailable() ? "wiki-empty" : "bible-empty-manual"), "world-empty"));
+      if (!scope.until && !rows.length) card.append(button(t("bible-create"), () => void editWikiPage(), "button secondary"));
+      for (const group of state.outline ? [] : all) {
+        const list = element("ul", undefined, "bible-directory");
+        list.append(...group.rows.map(row => overview.entry(row, group.id)));
+        card.append(overview.heading(group.name ?? groupTitle(group.kind)), list);
+      }
+    } else card.append(...overview.home({ title: book.title(), outline: state.outline, groups: all, rows, minor: state.minor, here: hasHere ? here : null, isBounded: Boolean(scope.until) }));
+    const decisions = state.decisions.filter(({ status }) => status !== "rejected");
+    if (decisions.length) card.append(overview.heading(t("decisions")), recordLinks("decisions", decisions));
+    if (state.retired.length) card.append(retiredPages());
   }
 
-  function wikiPage(card, record) {
-    const crumbs = element("nav", undefined, "wiki-crumbs");
-    crumbs.setAttribute("aria-label", t("page-trail"));
-    crumbs.append(allPages());
-    if (state.back.length) crumbs.append(control(t("previous-page"), async () => {
-      const previous = state.back.at(-1);
-      await selectRecord(previous.id, previous.revision, false);
-      state.back.pop();
-      render();
-    }, "wiki-link"));
-    crumbs.append(element("span", kindName(record.metadata.kind)));
+  /** The point the author had chosen is not in the book any more. */
+  function lostScope() {
+    const line = element("p", `${t("bible-scope-lost")} `, "world-empty");
+    line.append(button(t("bible-scope-choose"), () => scope.open(), "text-button"));
+    return line;
+  }
+  /** What the chosen point of the book does not show. */
+  function withheldPage(card) {
+    card.append(element("h2", t("bible-withheld")));
+    if (scope.isGone) { card.append(lostScope()); return; }
+    const line = element("p", `${t("bible-withheld-help")} `, "world-empty");
+    line.append(button(t("bible-scope-choose"), () => scope.open(), "text-button"));
+    card.append(line);
+  }
+
+  const withMenu = (head, id) => {
+    const more = notebook.parts.more(t("bible-page-actions"), openMenu);
+    more.dataset.page = id;
+    more.dataset.head = "";
+    head.append(more);
+  };
+
+  /** A page as the story has it at the chosen point. What was written for it knows the whole book. */
+  function boundedPage(card, { id, metadata }) {
     const note = element("article", undefined, "wiki-note");
-    // Names lead to their pages, in the text of the author as in what the story says.
+    followNames(note);
+    const head = element("div", undefined, "article-head");
+    head.append(element("h2", metadata.name));
+    withMenu(head, id);
+    const box = element("aside", undefined, "article-box");
+    box.setAttribute("aria-label", t("page-facts"));
+    if (metadata.aliases?.length) box.append(info([[t("aliases"), metadata.aliases.join(", ")]]));
+    box.append(element("div", undefined, "article-facts"));
+    const author = element("section", undefined, "article-author");
+    author.append(element("h3", t("sheet-for-author")), element("div", undefined, "article-lists"));
+    note.append(head, element("p", t("bible-scope-page"), "sheet-foot"), box, element("section", undefined, "world-sheet"), author);
+    card.append(note);
+  }
+  /** Names lead to their pages, in the text of the author as in what the story says. */
+  function followNames(note) {
     note.addEventListener("click", event => {
       const link = event.target.closest("[data-wiki-page]");
       if (!link) return;
       event.preventDefault();
-      void action(() => selectRecord(link.dataset.wikiPage));
+      void navigate(() => selectRecord(link.dataset.wikiPage));
     });
+  }
+
+  function wikiPage(card, record) {
+    const note = element("article", undefined, "wiki-note");
+    followNames(note);
     const current = sameRevision(record.revision, record.history.at(-1));
     // One that joined another page or was removed can still be read through an old link.
     const isRetired = current && state.retired.some(page => page.id === record.id);
@@ -565,8 +773,9 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
       const edit = button(t("edit-page"), () => void editWikiPage(state.wiki));
       edit.dataset.edit = "";
       head.append(element("span", undefined, "article-start"), edit);
+      withMenu(head, record.id);
     }
-    note.append(crumbs, ...goneNotice(record.id), head);
+    note.append(...goneNotice(record.id), head);
     if (current && !isRetired) {
       const line = element("p", undefined, "article-writing");
       line.setAttribute("role", "status");
@@ -613,8 +822,7 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
       const list = element("ul");
       for (const entry of links) {
         const item = element("li");
-        const link = control(entry.name, () => selectRecord(entry.id), "wiki-link");
-        link.title = kindName(entry.kind);
+        const link = nameLink(entry, key);
         item.append(link);
         list.append(item);
       }
@@ -770,44 +978,120 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     ]));
   }
 
-  function render() {
-    const { page, rows, record } = state;
-    $("world-section").textContent = t(pages[page].title);
-    $("world-query").value = state.query;
-    const list = $("world-list");
+  /** The way back to what holds the open page. */
+  function drawCrumbs() {
+    const { page, record, group, query, withheld } = state;
+    const nodes = [];
+    const step = (text, place) => place ? control(text, () => visit(place)) : element("span", text);
+    const all = groups();
+    const isHome = page === "catalog" && !record && !group && !query.trim() && !editor.isOpen() && !withheld;
+    nodes.push(step(t("bible-overview"), isHome ? null : { page: "catalog" }));
+    if (editor.isOpen() && !editor.page) nodes.push(step(t("new-wiki-page")));
+    else if (page !== "catalog") {
+      const title = t(pages[page].title);
+      nodes.push(step(title, record ? { page } : null));
+      if (record) nodes.push(step(record.metadata?.name ?? firstLine(record.definition.decision)));
+    } else if (record) {
+      const own = all.find(other => other.rows.some(({ id }) => id === record.id));
+      if (own) nodes.push(step(own.name ?? groupTitle(own.kind), { page: "catalog", group: own.id }));
+      nodes.push(step(record.metadata.name));
+    } else if (query.trim()) nodes.push(step(t("search-results")));
+    else if (group) {
+      const own = all.find(({ id }) => id === group);
+      nodes.push(step(own ? own.name ?? groupTitle(own.kind) : t("all-pages")));
+    }
+    nodes.at(-1).setAttribute("aria-current", "page");
+    nodes.forEach((node, index) => { if (node.matches("button")) { node.className = ""; node.dataset.focus = `crumb:${index}`; } });
+    $("world-crumbs").replaceChildren(...nodes);
+    for (const [id, can] of [["world-back", trail.canBack], ["world-forward", trail.canForward]]) {
+      $(id).disabled = !can;
+      // The window gives every button back once a task ends, but for these.
+      $(id).dataset.unavailable = String(!can);
+    }
+    return isHome;
+  }
+
+  function sideRow(row, region) {
+    const entry = button(row.name, () => navigate(() => visit({ page: "catalog", id: row.id })), "");
+    entry.className = "world-row";
+    entry.dataset.page = row.id;
+    entry.dataset.focus = `side:${region}:${row.id}`;
+    if (state.page === "catalog" && state.record?.id === row.id) entry.setAttribute("aria-current", "page");
+    return entry;
+  }
+  /** A list whose name and arrow do two different things: one shows it all, the other folds it. */
+  function sideGroup(key, title, rows, { total = null, run = null } = {}) {
+    const box = element("section", undefined, "wiki-nav-group");
+    const isFolded = Boolean(prefs.folded?.includes(key));
+    const head = element("header");
+    const fold = element("button", undefined, "bible-fold");
+    fold.type = "button";
+    fold.dataset.focus = `side:fold:${key}`;
+    fold.setAttribute("aria-expanded", String(!isFolded));
+    fold.setAttribute("aria-label", `${t(isFolded ? "bible-unfold" : "bible-fold")} · ${title}`);
+    fold.addEventListener("click", () => {
+      keepPrefs({ folded: isFolded ? prefs.folded.filter(other => other !== key) : [...prefs.folded ?? [], key] });
+      drawSide();
+      $("world-list").querySelector(`[data-focus="${CSS.escape(fold.dataset.focus)}"]`)?.focus({ preventScroll: true });
+    });
+    const name = run ? button(title, run, "") : element("span", title);
+    name.className = "bible-group-name";
+    if (run) name.dataset.focus = `side:group:${key}`;
+    if (run && state.group === key && !state.record) name.setAttribute("aria-current", "page");
+    head.append(name);
+    if (total !== null) head.append(element("span", formatNumber(total), "world-count"));
+    head.append(fold);
+    box.append(head);
+    const isOpen = row => state.page === "catalog" && row.id === state.record?.id;
+    // The open page stays in sight in a folded list.
+    for (const row of isFolded ? rows.filter(isOpen) : rows) box.append(sideRow(row, key));
+    return box;
+  }
+
+  function drawSide() {
+    const { page, rows, record, group, query } = state;
+    const isBounded = Boolean(scope.until), open = openCount();
+    view.toggleAttribute("data-bounded", isBounded);
+    $("world-query").value = query;
+    $("world-sum").textContent = counted(rows.length, "page");
+    const mark = (id, isHere) => isHere ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
+    mark("world-home", page === "catalog" && !record && !group && !query.trim() && !editor.isOpen());
+    mark("world-check", page === "review");
+    $("world-check-count").textContent = open ? formatNumber(open) : "";
+    $("world-notes-all-count").textContent = notes.count ? formatNumber(notes.count) : "";
+    const list = $("world-list"), { scrollTop } = list;
     list.replaceChildren();
+    const byId = new Map(rows.map(row => [row.id, row]));
+    const known = ids => (ids ?? []).map(id => byId.get(id)).filter(Boolean);
+    const favorites = known(state.outline?.view?.favorites);
+    if (favorites.length) list.append(sideGroup("favorites", t("bible-favorites"), favorites));
+    const recents = known(prefs.recent).filter(row => !favorites.includes(row) && row.id !== record?.id).slice(0, 4);
+    if (recents.length) list.append(sideGroup("recent", t("bible-recent"), recents));
+    for (const { id, kind, name, rows: entries } of groups()) {
+      if (!entries.length && kind) continue;
+      const kept = page === "catalog" ? record?.id : null;
+      const near = sortRows(mainPages(entries, state.minor, kept).shown).slice(0, NEAR[kind] ?? NEAR_OTHERS);
+      const current = entries.find(row => row.id === kept);
+      if (current && !near.includes(current)) near.push(current);
+      const box = sideGroup(id, name ?? groupTitle(kind), near, { total: entries.length, run: () => navigate(() => visit({ page: "catalog", group: id })) });
+      if (!kind) box.querySelector("header").dataset.category = id;
+      list.append(box);
+    }
+    list.scrollTop = scrollTop;
+  }
+
+  function render() {
+    const { page, record } = state;
     const open = openCount();
-    if (open || page === "review") {
-      const check = element("button", undefined, "world-row");
-      check.type = "button";
-      check.dataset.check = "";
-      if (page === "review") check.setAttribute("aria-current", "true");
-      check.append(element("span", t("world-review"), "world-row-title"), element("span", formatNumber(open), "world-count"));
-      check.addEventListener("click", () => action(() => showPage("review")));
-      list.append(check);
-    }
-    for (const [category, entries] of categories(rows)) {
-      const isOpen = row => page === "catalog" && row.id === record?.id;
-      const group = element("details", undefined, "wiki-nav-group");
-      group.open = !state.collapsed.has(category) || entries.some(isOpen);
-      group.append(element("summary", kindName(category)));
-      group.addEventListener("toggle", () => {
-        if (!group.isConnected) return;
-        if (group.open) state.collapsed.delete(category);
-        else state.collapsed.add(category);
-      });
-      const { shown, toggle } = pagesOf(category, entries, page === "catalog" ? record?.id : null);
-      for (const row of shown) {
-        const entry = element("button", undefined, "world-row");
-        entry.type = "button";
-        if (isOpen(row)) entry.setAttribute("aria-current", "true");
-        entry.append(element("span", row.name, "world-row-title"));
-        entry.addEventListener("click", () => action(() => page === "catalog" ? selectRecord(row.id) : showPage("catalog", row.id)));
-        group.append(entry);
-      }
-      if (toggle) group.append(toggle);
-      list.append(group);
-    }
+    const place = placeOf(state), isSame = place === drawnPlace;
+    const held = document.activeElement?.closest?.("#worldbuilding-view [data-focus]")?.dataset.focus;
+    drawnPlace = place;
+    about.hide();
+    strips.close();
+    scope.label();
+    drawCrumbs();
+    drawSide();
+    notes.follow(page === "catalog" && record && !record.isBounded && !editor.isOpen() ? { id: record.id, name: record.metadata.name } : null, !scope.until, state.outline?.joined);
     const card = $("world-detail");
     if (editor.isOpen()) {
       $("world-review").hidden = $("world-impact").hidden = true;
@@ -824,14 +1108,18 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     $("world-review").hidden = page !== "review" || !state.checks;
     card.replaceChildren();
     card.hidden = page === "review" && state.checks > 0 && open === state.checks;
-    if (page === "review") reviewPage(card);
+    card.dataset.kind = page === "catalog" && !record ? "index" : "record";
+    if (state.withheld) {
+      card.hidden = false;
+      $("world-review").hidden = true;
+      withheldPage(card);
+    } else if (page === "review") reviewPage(card);
     else if (page === "catalog") {
       if (record) {
-        wikiPage(card, record);
+        (record.isBounded ? boundedPage : wikiPage)(card, record);
         drawStory();
-      } else wikiIndex(card, rows);
+      } else wikiIndex(card);
     } else {
-      crumbs(card, page);
       if (record) (page === "decisions" ? decisionDetail : entityDetail)(card, record);
       else {
         card.append(element("h2", t(pages[page].title)));
@@ -840,43 +1128,241 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
       }
     }
     renderImpact();
+    if (view.hidden) return;
+    // The same page drawn again stays where it was, with the focus where it was.
+    if (isSame && !landing) scroll.scrollTop = top;
+    if (held && isSame && !document.activeElement?.closest?.("#worldbuilding-view")) view.querySelector(`[data-focus="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** Says what a page is while the pointer, or the focus, rests on its name. It holds nothing to
+      click, so that no card opens another. */
+  const about = (() => {
+    let card, timer, shown = null;
+    const nameOf = node => node?.closest?.("#world-detail [data-wiki-page], #world-detail .wiki-link[data-page]:not(.bible-entry > *)");
+    function hide() {
+      clearTimeout(timer);
+      shown?.removeAttribute("aria-describedby");
+      shown = null;
+      if (card?.matches(":popover-open")) card.hidePopover();
+    }
+    function show(link) {
+      const row = state.rows.find(({ id }) => id === (link.dataset.wikiPage ?? link.dataset.page));
+      if (!row || !link.isConnected) return;
+      if (!card) {
+        card = element("div", undefined, "bible-tip bible-about");
+        card.id = "bible-about";
+        card.setAttribute("role", "tooltip");
+        card.popover = "manual";
+        document.body.append(card);
+      }
+      const counts = row.mentions ? t(row.chapters === 1 ? "bible-strip-mentions-one" : "bible-strip-mentions").replace("%count%", formatNumber(row.chapters)).replace("%total%", formatNumber(chapterIds().length)) : "";
+      card.replaceChildren(element("strong", row.name), element("small", [kindName(row.kind), counts].filter(Boolean).join(" · "), "muted"), ...row.line ? [element("p", row.line)] : []);
+      card.showPopover();
+      const box = link.getBoundingClientRect();
+      card.style.left = `${Math.max(8, Math.min(box.left, innerWidth - card.offsetWidth - 8))}px`;
+      card.style.top = `${box.bottom + card.offsetHeight + 12 < innerHeight ? box.bottom + 6 : box.top - card.offsetHeight - 6}px`;
+      link.setAttribute("aria-describedby", card.id);
+      shown = link;
+    }
+    const point = event => {
+      const link = nameOf(event.target);
+      if (link === shown) return;
+      hide();
+      if (link) timer = setTimeout(() => show(link), ABOUT_DELAY);
+    };
+    view.addEventListener("pointerover", event => { if (event.pointerType !== "touch") point(event); });
+    view.addEventListener("pointerleave", hide);
+    view.addEventListener("focusin", event => { if (event.target.matches(":focus-visible")) point(event); else hide(); });
+    view.addEventListener("pointerdown", hide);
+    document.addEventListener("scroll", hide, true);
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !shown) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+    }, true);
+    return { hide };
+  })();
+
+  /** Arranges the pages. Their text and what the story says of them stay as they are. */
+  async function arrange(changes, undo = null, said = "") {
+    await request("arrange_bible", { changes });
+    Object.assign(state, await readOutline());
+    render();
+    if (undo) offer(said, t("cancel"), () => void navigate(() => arrange(undo)));
+  }
+
+  /** Asks under which category a page shows, with a new one if need be. */
+  async function classify(row) {
+    const { categories = [], members = {} } = state.outline.view;
+    const content = element("div", undefined, "world-join");
+    const pick = element("select"), name = element("input");
+    pick.id = "bible-category";
+    const caption = element("label", t("bible-category"));
+    caption.htmlFor = pick.id;
+    pick.append(new Option(groupTitle(row.kind), ""), ...categories.map(({ id, name }) => new Option(name, id, false, members[row.id] === id)), new Option(t("bible-category-new"), "new"));
+    if (!categories.length) pick.value = "new";
+    name.maxLength = 60;
+    name.setAttribute("aria-label", t("bible-category-name"));
+    name.placeholder = t("bible-category-name");
+    const show = () => { name.hidden = pick.value !== "new"; };
+    pick.addEventListener("change", () => { show(); if (!name.hidden) name.focus(); });
+    show();
+    content.append(element("p", t("bible-category-help")), caption, pick, name);
+    if (!await confirmAction(`${t("bible-classify-title")} « ${row.name} »`, content, t("bible-classify-confirm"))) return;
+    const before = members[row.id] ?? null;
+    let category = pick.value || null;
+    const changes = [];
+    if (category === "new") {
+      if (!name.value.trim()) return;
+      category = crypto.randomUUID();
+      changes.push({ change: "add_category", id: category, name: name.value.trim() });
+    }
+    if (category === before) return;
+    await arrange([...changes, { change: "classify", page: row.id, category }],
+      [{ change: "classify", page: row.id, category: before }, ...changes.length ? [{ change: "remove_category", id: category }] : []], t("bible-classified"));
+  }
+  async function renameCategory({ id, name }) {
+    const field = element("input");
+    field.value = name;
+    field.maxLength = 60;
+    field.setAttribute("aria-label", t("bible-category-name"));
+    if (!await confirmAction(t("bible-category-rename"), field, t("bible-category-rename-confirm")) || field.value.trim() === name) return;
+    await arrange([{ change: "rename_category", id, name: field.value }], [{ change: "rename_category", id, name }], t("bible-category-renamed"));
+  }
+  /** Its pages first get another place. Nothing of them is deleted. */
+  async function removeCategory({ id, name }) {
+    const { categories, members = {} } = state.outline.view;
+    const pagesIn = Object.keys(members).filter(page => members[page] === id);
+    const content = element("div", undefined, "world-join");
+    const pick = element("select");
+    pick.id = "bible-category";
+    pick.append(new Option(t("bible-category-apart"), ""), ...categories.filter(other => other.id !== id).map(other => new Option(other.name, other.id)));
+    if (pagesIn.length) {
+      const caption = element("label", t("bible-category-move"));
+      caption.htmlFor = pick.id;
+      content.append(element("p", t("bible-category-has").replace("%count%", formatNumber(pagesIn.length))), caption, pick);
+    } else content.append(element("p", t("bible-category-none")));
+    if (!await confirmAction(`${t("bible-category-delete")} « ${name} »`, content, t("bible-category-delete-confirm"))) return;
+    const change = { change: "remove_category", id, ...pick.value ? { into: pick.value } : { apart: true } };
+    const undo = [{ change: "add_category", id, name }, ...pagesIn.map(page => ({ change: "classify", page, category: id }))];
+    if (state.group === id) await visit({ page: "catalog" });
+    await arrange([change], undo, t("bible-category-deleted"));
+  }
+
+  /** What can be done with what was right-clicked, or with the page whose menu is open. */
+  function commands(target) {
+    const command = (key, run, disabled = false) => ({ label: t(key), run: () => navigate(run), disabled });
+    const { outline } = state, arrangement = outline?.view, isBounded = Boolean(scope.until);
+    const id = target.closest("[data-page]")?.dataset.page;
+    const row = state.rows.find(other => other.id === id);
+    if (row) {
+      const isOpen = state.page === "catalog" && state.record?.id === id;
+      const items = isOpen ? [] : [command("bible-open", () => visit({ page: "catalog", id }))];
+      if (isOpen && ["character", "location", "object", "institution"].includes(row.kind)) items.push({ label: t("bible-compare"), run: () => compare.open(row) });
+      if (isBounded) return items;
+      items.push({ label: t("bible-note-add"), run: () => notebook.addAbout(row) });
+      if (!arrangement) return items;
+      const { pins = [], favorites = [] } = arrangement, at = pins.indexOf(id);
+      const isFavorite = favorites.includes(id), isFirst = outline.featured.some(card => card.id === id);
+      const pin = at => ({ change: "pin", page: id, ...at === undefined ? {} : { at } });
+      items.push({},
+        at < 0 ? command("bible-pin", () => arrange([pin()], [{ change: "unpin", page: id }], t("bible-pinned-done")))
+          : command("bible-unpin", () => arrange([{ change: "unpin", page: id }], [pin(at)], t("bible-unpinned"))),
+        ...at < 0 ? [] : [command("bible-pin-earlier", () => arrange([pin(at - 1)]), at === 0), command("bible-pin-later", () => arrange([pin(at + 1)]), at === pins.length - 1)],
+        ...isFirst && at < 0 ? [command("bible-hide", () => arrange([{ change: "hide", page: id }], [pin(), { change: "unpin", page: id }], t("bible-hidden")))] : [],
+        command(isFavorite ? "bible-favorite-remove" : "bible-favorite-add", () => arrange([{ change: "favorite", page: id, favorite: !isFavorite }])),
+        { label: t("bible-classify"), run: () => navigate(() => classify(row)) });
+      return items;
+    }
+    if (isBounded || !arrangement) return [];
+    const category = arrangement.categories?.find(other => other.id === target.closest("[data-category]")?.dataset.category);
+    if (category) return [command("bible-category-rename", () => renameCategory(category)), command("bible-category-delete", () => removeCategory(category))];
+    if (target.closest("[data-featured]") && (arrangement.pins?.length || arrangement.hidden?.length)) {
+      const { pins = [], hidden = [] } = arrangement;
+      return [command("bible-reset", () => arrange([{ change: "reset_featured" }], [...hidden.map(page => ({ change: "hide", page })), ...pins.map(page => ({ change: "pin", page }))], t("bible-reset-done")))];
+    }
+    return [];
   }
 
   $("world-detail").addEventListener("paste", event => images?.paste(event));
 
-  const menu = $("world-advanced");
-  const closeMenu = () => { menu.open = false; };
-  menu.addEventListener("click", event => { if (event.target.closest(".world-menu-items button")) closeMenu(); });
-  document.addEventListener("pointerdown", event => { if (menu.open && !menu.contains(event.target)) closeMenu(); });
-  menu.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || !menu.open) return;
-    event.preventDefault();
-    closeMenu();
-    menu.querySelector("summary").focus();
-  });
+  for (const menu of view.querySelectorAll(".world-menu")) {
+    const closeMenu = () => { menu.open = false; };
+    menu.addEventListener("click", event => { if (event.target.closest(".world-menu-items button")) closeMenu(); });
+    document.addEventListener("pointerdown", event => { if (menu.open && !menu.contains(event.target)) closeMenu(); });
+    menu.addEventListener("focusout", event => { if (event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenu(); });
+    menu.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !menu.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+      menu.querySelector("summary").focus();
+    });
+  }
 
+  const search = $("world-query");
   $("world-search").addEventListener("submit", (event) => {
     event.preventDefault();
-    void action(() => showPage("catalog", null, null, $("world-query").value));
+    void navigate(() => visit({ page: "catalog", query: search.value }));
+  });
+  // The cross of the field gives the overview back.
+  search.addEventListener("search", () => { if (!search.value && state.query) void navigate(() => visit({ page: "catalog" })); });
+  $("world-home").addEventListener("click", () => navigate(() => visit({ page: "catalog" })));
+  $("world-check").addEventListener("click", () => navigate(() => visit({ page: "review" })));
+  $("world-notes-all").addEventListener("click", () => notes.showAll());
+  $("world-back").addEventListener("click", () => navigate(() => retrace("back")));
+  $("world-forward").addEventListener("click", () => navigate(() => retrace("forward")));
+  const drawer = open => {
+    view.toggleAttribute("data-drawer", open);
+    $("world-drawer").setAttribute("aria-expanded", String(open));
+  };
+  $("world-drawer").addEventListener("click", () => { drawer(!view.hasAttribute("data-drawer")); if (view.hasAttribute("data-drawer")) search.focus(); });
+  view.addEventListener("click", event => { if (view.hasAttribute("data-drawer") && !event.target.closest("#world-drawer, #world-search, .bible-fold")) drawer(false); });
+  view.addEventListener("keydown", event => {
+    if (event.isComposing || event.defaultPrevented) return;
+    if (event.key === "Escape" && view.hasAttribute("data-drawer")) { drawer(false); $("world-drawer").focus(); return; }
+    const way = event.altKey && !event.ctrlKey && !event.shiftKey && { ArrowLeft: "back", ArrowRight: "forward" }[event.key];
+    if (!way || editor.isOpen() || event.target.matches("input:not([type=radio]), textarea, select")) return;
+    event.preventDefault();
+    void navigate(() => retrace(way));
   });
   $("world-propose").addEventListener("click", () => void editWikiPage());
-  $("world-candidates").addEventListener("click", () => action(() => showPage("candidates")));
-  $("world-decisions").addEventListener("click", () => action(() => showPage("decisions")));
+  $("world-candidates").addEventListener("click", () => navigate(() => visit({ page: "candidates" })));
+  $("world-decisions").addEventListener("click", () => navigate(() => visit({ page: "decisions" })));
   $("world-import").addEventListener("click", () => action(() => proposeEntity()));
   $("world-decide").addEventListener("click", () => action(proposeDecision));
   $("world-changes").addEventListener("click", () => openImpact());
   $("world-export").addEventListener("click", () => action(exportWiki));
 
+  /** Reads everything again, and stays on the open page. */
   const reload = async () => {
-    if (!editor.isOpen()) return showPage(state.page, state.record?.id, revisionOf(state.record)?.id);
-    await readLists();
+    if (editor.isOpen()) {
+      await readLists();
+      render();
+      return;
+    }
+    const { isOld, old, ...place } = placeNow();
+    if (!await open({ ...place, revision: isOld ? old : place.revision }, true)) return;
+    landing = { top: place.top, focus: place.focus, isBack: true, isSettled: false };
     render();
   };
-  $("world-reload").addEventListener("click", () => action(reload));
+  $("world-reload").addEventListener("click", () => navigate(reload));
   return {
-    reload, showWriting,
+    reload, showWriting, commands,
+    /** The bible is on screen again: it is as the author left it. */
+    arrive: land,
+    /** What the analysis says of itself in a few words, which open the rest. */
+    setStatus(status) {
+      const box = $("world-status"), summary = box.querySelector("summary");
+      box.toggleAttribute("data-silent", !status);
+      if (!status) { box.open = false; return; }
+      box.dataset.state = status.id;
+      const key = `bible-status-${status.id}${status.id === "stale" && status.count === 1 ? "-one" : ""}`;
+      summary.textContent = t(key).replace("%count%", formatNumber(status.count ?? 0)).replace("%total%", formatNumber(status.total ?? 0));
+    },
     /** Whether this page is in view, and not being edited. */
-    isShown: id => state.page === "catalog" && state.record?.id === id && !editor.isOpen(),
+    isShown: id => state.page === "catalog" && state.record?.id === id && !state.record.isBounded && !editor.isOpen(),
     exportWiki,
     canLeave,
     isEditing: editor.isOpen,
@@ -888,35 +1374,45 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
       if (count === state.checks && minor.length === state.minor.size && minor.every(id => state.minor.has(id))) return;
       state.checks = count;
       state.minor = new Set(minor);
-      render();
+      if (!view.hidden || state.outline) render();
     },
     /** Shows the pages another part of Plume has just changed, and stays on the open one. */
     async refresh() {
       const { page, record } = state;
-      const latest = page !== "catalog" || !record || sameRevision(record.revision, record.history.at(-1));
-      await readLists();
-      if (page === "catalog" && record && latest) {
-        const view = await request("wiki_page", { id: record.id, revision: null });
+      if (!await readLists()) return;
+      if (record?.isBounded) { await reload(); return; }
+      if (page === "catalog" && record && sameRevision(record.revision, record.history.at(-1))) {
+        const asked = turn;
+        const wiki = await request("wiki_page", { id: record.id, revision: null });
         // The author may have opened another page meanwhile.
-        if (state.record?.id === record.id) Object.assign(state, { wiki: view, record: view.entry });
+        if (asked !== turn) return;
+        Object.assign(state, { wiki, record: wiki.entry });
         story.id = null;
       }
       render();
     },
     /** Reads the story of the open page again, and leaves the page where it is. */
     refreshStory: () => { if (state.page === "catalog" && state.record) return readStory(); },
-    openPage: id => showPage("catalog", id, null, ""),
+    openPage: id => visit({ page: "catalog", id }),
     /** Starts a page with a text from elsewhere. Nothing is saved before the author says so. */
     compose: written => editWikiPage(null, written),
     /** Opens one decision, as proposed from a council finding. */
     showDecision: (id, revision) => showPage("decisions", id, revision.id),
     refreshLabels: render,
-    reset(projectName) {
-      $("world-project").textContent = projectName ?? "";
+    reset() {
+      turn += 1;
       closeEditor();
+      strips.close();
+      about.hide();
+      compare.close();
+      trail.clear();
       Object.assign(story, { id: null, data: null });
-      gone = null;
-      Object.assign(state, { page: "catalog", query: "", rows: [], candidates: [], decisions: [], retired: [], hits: null, checks: 0, record: null, wiki: null, back: [], collapsed: new Set(), minor: new Set(), whole: new Set(), preview: null });
+      gone = landing = focused = null;
+      top = 0;
+      drawnPlace = "";
+      prefs = everyPref()[book.project()] ?? {};
+      Object.assign(state, fresh());
+      scope.load();
       render();
     },
   };

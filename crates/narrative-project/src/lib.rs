@@ -2,6 +2,7 @@ pub mod analysis;
 pub mod articles;
 mod artifact;
 pub mod authoring;
+pub mod bible_view;
 mod book;
 pub mod canon;
 mod catalog;
@@ -264,6 +265,8 @@ pub enum Error {
     #[error(transparent)]
     Notebook(#[from] notebook::NotebookError),
     #[error(transparent)]
+    BibleView(#[from] bible_view::BibleViewError),
+    #[error(transparent)]
     Library(library::LibraryError),
     #[error("say which book of the saga this chapter belongs to")]
     BookRequired,
@@ -451,6 +454,7 @@ impl Project {
             "/notebook-trash/",
             "/notebook-drafts/",
             "/library/",
+            "/bible-view.json",
         ] {
             if bytes[..original_len]
                 .split(|byte| *byte == b'\n')

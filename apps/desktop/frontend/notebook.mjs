@@ -524,9 +524,9 @@ export function createNotebook({
     control.scrollTop = top;
   }
 
-  function openForm({ note = null, chosen = null, scope = { kind: "free" }, message = "" }) {
+  function openForm({ note = null, chosen = null, scope = { kind: "free" }, message = "", about = null }) {
     const { project, document, isText, scenes, here } = context(), spot = here();
-    writing = { id: note?.id ?? crypto.randomUUID(), note, passage: chosen, project: project.project_id, apart: false, saving: false, back: placeNow() };
+    writing = { id: note?.id ?? crypto.randomUUID(), note, about, passage: chosen, project: project.project_id, apart: false, saving: false, back: placeNow() };
     const current = note ? note.scope.kind === "passage" ? "keep" : parts.scopeValue(note.scope) : chosen ? "passage" : parts.scopeValue(scope);
     const isHere = note && isText && noteDocument(note) === document;
     const name = current === "passage" || current === "keep" && isHere ? t("note-this-passage")
@@ -539,7 +539,8 @@ export function createNotebook({
     body.value = note?.body ?? "";
     $("note-name").textContent = note?.title ?? "";
     $("note-name").hidden = !note?.title;
-    writing.range = chosen ? onPage(chosen.range) : isHere ? rangeOf(note) : null;
+    // A passage from the Story Bible can be in a chapter that is not open: its words are quoted.
+    writing.range = about ? null : chosen ? onPage(chosen.range) : isHere ? rangeOf(note) : null;
     writing.quote = excerptOf(chosen?.text ?? note?.scope.anchor?.quote ?? "", 220);
     writing.start = typed();
     $("note-message").textContent = message;
@@ -656,6 +657,17 @@ export function createNotebook({
   function add(scope) {
     if (context().project && !dialog.open) openForm({ scope });
   }
+  /** Writes a note about a page of the Story Bible. It stays a note of the author. */
+  const addAbout = ({ id, name }, more = {}) => {
+    if (context().project && !dialog.open) openForm({ about: { id, name }, message: `${t("bible-note-linked")} « ${name} »`, ...more });
+  };
+  /** Writes a note on the passage of an event, about this page. */
+  async function addAt(chosen, page) {
+    if (!chosen) { addAbout(page, { message: t("bible-note-no-passage") }); return; }
+    const { outcome } = await ask("passage", { buffer: chosen.buffer, selection_utf16: chosen.range });
+    if (outcome === "passage") addAbout(page, { chosen });
+    else addAbout(page, { scope: { kind: "chapter", document_id: chosen.buffer.saved.document_id }, message: t("note-several-scenes") });
+  }
   async function edit(id) {
     const listed = placed().find(item => item.id === id);
     if (!listed || dialog.open) return;
@@ -716,6 +728,11 @@ export function createNotebook({
       if (writing !== current) return;
       if (result.outcome === "saved") {
         const isHere = context().open;
+        // The link says what the note is about. It gives the assistant no right to read it.
+        if (current.about) {
+          const { id, name } = current.about;
+          await store.arrange({ change: "link", note: result.note.id, link: { kind: "page", id, name: name.slice(0, 120) } }).catch(notify);
+        }
         if (current.apart) void ask("drop_unsaved", { id: current.note.id }, current.project).catch(() => {});
         await reload();
         if (writing !== current) return;
@@ -805,7 +822,7 @@ export function createNotebook({
   });
 
   return {
-    add, annotate, capture, commands, edited, follow, go, join, moved, reload,
+    add, addAbout, addAt, annotate, capture, edit, commands, edited, follow, go, join, moved, reload,
     /** Whether a note is being written in the window. Leaving Plume asks what becomes of it. */
     isWriting: () => Boolean(writing),
     /** The notes as they are now on the disk. */

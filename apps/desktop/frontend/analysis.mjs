@@ -1,5 +1,6 @@
 import { formatNumber, locale, t } from "./localization.mjs";
 import { watchResearch } from "./research-activity.mjs";
+import { analysisState } from "./bible-model.mjs";
 
 const label = id => t(`analysis-${id}`);
 const KINDS = ["character", "location", "institution", "object"];
@@ -84,7 +85,7 @@ export function commonNames(names) {
   return names.length - common.length < 4 ? { shown: names, rare: 0 } : { shown: common, rare: names.length - common.length };
 }
 
-export function createAnalysis({ $, element, button, request, notify, save, approve, stop, progressOf, chapterTitle, jump, openCandidates, background, open, isOpen, isBusy, onCheck, onPages }) {
+export function createAnalysis({ $, element, button, request, notify, save, approve, stop, progressOf, chapterTitle, jump, openCandidates, background, open, isOpen, isBusy, onCheck, onPages, onStatus = () => {} }) {
   /** Every scene in detail, and what the author has to settle. */
   const panel = $("analysis-results");
   const review = $("world-review");
@@ -95,6 +96,8 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
   let found = null;
   let running = null;
   let outcome = "";
+  /** How the last analysis ended when it did not go to its end: `stopped` or `failed`. */
+  let ended = null;
   let answering = false;
   /** The new name whose choices are shown. */
   let chosen = null;
@@ -155,6 +158,7 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
     drawReview();
     drawFindings();
     onCheck(checks(), found?.minor ?? []);
+    onStatus(analysisState({ running, ended, scenes: found?.scenes.length ?? 0, unread: found?.pending ?? 0, pending: found ? pending() : 0 }));
   }
 
   function passage(text, source, className) {
@@ -688,9 +692,10 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
     let unwatch;
     let finished = false;
     const runs = new Set();
+    let failed = 0;
+    ended = null;
     try {
       if (!await save()) return;
-      let failed = 0;
       let agreed = -1;
       let agreedPages = 0;
       let namesLeft = Infinity;
@@ -745,9 +750,12 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
       const names = again ? [] : lastingNames(found.names);
       await inScenes(Object.assign(active, { id: null, phase: "adding", total: scenes.length, read: 0, scene: "" }), scenes, addReady, names, "settle_traits");
       finished = project === id;
+      if (failed && project === id) ended = "failed";
     } catch (error) {
+      if (project === id) ended = "failed";
       if (!active.stopping) notify(error);
     } finally {
+      if (active.stopping && project === id) ended = "stopped";
       unwatch?.();
       if (running === active) running = null;
       if (project === id) {
@@ -790,6 +798,8 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
   $("analysis-candidates").addEventListener("click", () => openCandidates());
 
   const api = {
+    /** Whether every scene of a chapter has been analyzed as it is now. Before anything is known, yes. */
+    hasRead: id => !found || found.scenes.every(scene => scene.document_id !== id || scene.analyzed),
     changed,
     separate,
     /** The author changed the story elsewhere. */
@@ -806,6 +816,7 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
       await run();
     },
     async enter(projectId) {
+      if (project !== projectId) ended = null;
       project = projectId;
       await load();
       chosen = null;
@@ -819,7 +830,7 @@ export function createAnalysis({ $, element, button, request, notify, save, appr
     reset() {
       if (running?.id) void stop(running.id, running.project).catch(() => {});
       clearTimeout(timer);
-      project = found = running = chosen = null;
+      project = found = running = chosen = ended = null;
       outcome = "";
       picked.clear();
       expanded.clear();

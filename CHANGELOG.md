@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- The Story Bible opens on an overview: the main characters, who is in the chapter you are writing, then the places, objects and groups, all in one page that reads well with the AI off
+- Marks under each character show the chapters that name them. Select one to read the passages and the events, then go to the text and come back to where you were writing. Someone who is only named is never shown as present
+- Back and forward, folded groups, favorites, recent pages, and a search that ignores accents and says when two pages have the same name
+- Put the pages you want first, and file them under categories of your own. The pages themselves do not change
+- Your notes show beside the page they are about, and you can write one from a page or an event
+- Read the Story Bible only up to a chapter or a scene. Nothing of what comes later shows, not even a name or a count. The assistant can be kept to the same point
+- Compare what is recorded about a page at two moments of the book, and see what a character knows at the point you read to
+- The state of the analysis is at the top of the Story Bible, and the other commands are under **⋯**
+- Plume 0.4.0 still opens these projects. It does not show what you put first, nor your categories
+
 ## 0.4.0
 
 - The notebook has its own tab, **Notebook**, between the manuscript and the Story Bible. Write long notes there in Markdown, with a preview, a search and a focus mode. Notes save themselves

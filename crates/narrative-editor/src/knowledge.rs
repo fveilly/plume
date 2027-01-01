@@ -4,6 +4,7 @@ use crate::{
         self, AddedChange, AddedEvent, AddedTrait, ChangeCorrection, EventCorrection,
         TextCorrection,
     },
+    outline::Boundary,
     research, sheet,
     storyline::{self, NewEvent},
 };
@@ -128,6 +129,24 @@ pub enum KnowledgeRequest {
     /// What the recorded story says about one page.
     PageSheet {
         id: Uuid,
+        /// Where the reading of the book stops. None reads it all.
+        #[serde(default)]
+        until: Option<Boundary>,
+    },
+    /// Every page with what identifies it, and how much the chapters name those shown first.
+    BibleOutline {
+        /// The chapter the author is in.
+        #[serde(default)]
+        here: Option<Uuid>,
+        #[serde(default)]
+        until: Option<Boundary>,
+    },
+    /// The passages of some chapters that name a page, and the events there that concern it.
+    PageMentions {
+        id: Uuid,
+        chapters: Vec<Uuid>,
+        #[serde(default)]
+        until: Option<Boundary>,
     },
     /// The written pages that the book has changed since.
     OutdatedTexts,
@@ -318,9 +337,15 @@ impl Editor {
             KnowledgeRequest::CharacterState { query } => Ok(serde_json::to_value(
                 project.character_state_at(query, NarrativeScope::Author)?,
             )?),
-            KnowledgeRequest::PageSheet { id } => {
-                Ok(serde_json::to_value(sheet::page(&project, id)?)?)
+            KnowledgeRequest::PageSheet { id, until } => self.page_sheet(&project, id, until),
+            KnowledgeRequest::BibleOutline { here, until } => {
+                self.bible_outline(&project, here, until)
             }
+            KnowledgeRequest::PageMentions {
+                id,
+                chapters,
+                until,
+            } => self.page_mentions(&project, id, &chapters, until),
             KnowledgeRequest::SearchBible { query } => {
                 let found = research::find_in_bible(&project, &query);
                 Ok(serde_json::to_value(found.map_err(Error::BibleSearch)?)?)
