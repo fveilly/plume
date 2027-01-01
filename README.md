@@ -26,11 +26,12 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 *The author asks whether their new version of a passage is better. In it, Jeanne whispers in Soazig's right ear. The AI answers that Soazig has been deaf in that ear since chapter 2, and offers a corrected version.*
 
 > [!WARNING]
-> Plume is young (version 0.2). It is used on real books, but formats can still change. Keep a copy of your book elsewhere.
+> Plume is young (version 0.3). It is used on real books, but formats can still change. Keep a copy of your book elsewhere.
 
 ## What it does
 
 - **Write.** A quiet page as wide as you like, with your chapters beside it, or nothing else in Focus. The text stays in plain Markdown files, and every saved version is kept. Spelling, repetitions and typography are checked on your computer.
+- **Keep notes.** Write an idea or a doubt beside the sentence it is about, with the AI on or off. Notes are never part of the exported book, and the AI reads one only if you attach it.
 - **Bring a book in, take it out.** Import Word, EPUB, PDF and Markdown. Export a volume or a whole saga to Word or EPUB.
 - **Know your story.** The Story Bible has a page for each character, place and object, and a timeline. Every fact leads to the sentence it comes from.
 - **Get help, if you want it.** Ask about the book, have a passage rewritten, get a review, or check a chapter against the Story Bible. You see each change as a diff, and nothing enters your text before you accept it.
@@ -39,10 +40,10 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/write-dark.png">
-  <img src="docs/images/write.png" alt="The writing page, with the chapters of the book in a column on the left, and a short line for each scene beside the text">
+  <img src="docs/images/write.png" alt="The writing page, with the chapters of the book in a column on the left, and a note open beside the sentence it is about">
 </picture>
 
-*The writing page. Plume has light and dark themes.*
+*The writing page, with a note of the author: the key hidden in the flour comes out again in chapter 6. Plume has light and dark themes.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-bible-dark.png">

@@ -15,9 +15,9 @@ text = "Soazig est sourde de l’oreille droite depuis le chapitre 2. Au chapitr
 
 [[extra.scenes]]
 image = "write"
-alt = "La page d’écriture, avec les chapitres du livre dans une colonne à gauche, et un petit trait pour chaque scène à côté du texte"
+alt = "La page d’écriture, avec les chapitres du livre dans une colonne à gauche, et une note ouverte à côté de la phrase qu’elle concerne"
 title = "Une page calme pour écrire"
-text = "Vos chapitres restent à côté du texte, et les outils se font petits. Choisissez la largeur du texte, de jour comme de nuit. Appuyez sur F11 : il ne reste que vos mots."
+text = "Vos chapitres restent à côté du texte, et les outils se font petits. Laissez-vous une note à côté d’une phrase : elle y reste quand vous la reformulez. Choisissez la largeur du texte, de jour comme de nuit. Appuyez sur F11 : il ne reste que vos mots."
 
 [[extra.scenes]]
 image = "story-bible"

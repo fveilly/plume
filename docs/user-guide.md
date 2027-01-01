@@ -87,7 +87,7 @@ Press **Ctrl+Alt+N** in any view, write, and press **Ctrl+Enter** to save. **Esc
 
 A small mark stands beside the lines that have a note. Point at it to read the note, with a pencil to edit it and a bin to delete it. Click it to open the note in the notebook, and click again for the next note of the same line. **Go to the passage** does the reverse. Notes that are free, or about a whole scene, chapter or book, have no mark.
 
-A note follows its passage when you edit the text, rename the chapter or move it. When the passage was rewritten, or when the same words stand in several places, Plume does not guess: the note goes under **To do**, shows the possible places, and waits for you. Go to the right place, then choose **Attach to the selection**, or turn it into a free note.
+A note follows its passage when you edit the text, rename the chapter or move it. It stays on a sentence that you reword, as long as the text just before and after it is the same. When the passage became another one, or when the same words stand in several places, Plume does not guess: the note goes under **To do**, shows the possible places, and waits for you. Go to the right place, then choose **Attach to the selection**, or turn it into a free note.
 
 **File → Export the notebook…** writes all the notes to a Markdown file, private ones included.
 

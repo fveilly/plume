@@ -540,6 +540,38 @@ fn a_passage_is_followed_through_edits_and_never_guessed() {
 }
 
 #[test]
+fn a_reworded_passage_keeps_its_note_when_both_sides_still_tell_the_place() {
+    let book = Book::new();
+    book.annotate(book.buffer(STORE_ROOM), selection(STORE_ROOM, BUTTON, 0));
+    for words in [
+        "Le petit bouton bleu roula sous la table.",
+        "Le bouton bleu roula lentement, puis il disparut sous la table basse.",
+        "Un bouton roula sous la table.",
+    ] {
+        let text = STORE_ROOM.replace(BUTTON, words);
+        // Among the changes that are not saved, then in the book.
+        let places = book.project.place_notes(&book.buffer(&text)).unwrap();
+        let (range, _) = attached(places.values().next().unwrap());
+        assert_eq!(range.slice(&text), Some(words));
+        book.save(&text);
+        assert_eq!(attached(&book.place()).0.slice(&text), Some(words));
+    }
+    let reworded = "Le petit bouton bleu roula sous la table.";
+    for text in [
+        // Another sentence, a second paragraph, a side that changed too, and a side found twice.
+        STORE_ROOM.replace(BUTTON, "Rien ne bougea."),
+        STORE_ROOM.replace(BUTTON, "Le petit bouton bleu.\n\nIl roula sous la table."),
+        STORE_ROOM
+            .replace(BUTTON, reworded)
+            .replace("ouvrit le tiroir. 🗝️", "vit le coffre."),
+        STORE_ROOM.replace(BUTTON, reworded) + "\nÉloïse ouvrit le tiroir. 🗝️ Il était vide.\n",
+    ] {
+        book.save(&text);
+        assert_eq!(book.place(), NotePlace::Missing, "{text}");
+    }
+}
+
+#[test]
 fn equal_passages_are_all_shown_once_nothing_tells_them_apart() {
     let book = Book::new();
     let second = STORE_ROOM.match_indices(DOOR).nth(1).unwrap().0;

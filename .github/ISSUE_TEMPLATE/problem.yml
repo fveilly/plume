@@ -16,7 +16,7 @@ body:
     id: version
     attributes:
       label: Version of Plume and your system
-      placeholder: Plume 0.2.2, Windows 11
+      placeholder: Plume 0.3.0, Windows 11
     validations:
       required: true
   - type: textarea

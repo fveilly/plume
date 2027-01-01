@@ -3,7 +3,8 @@
 //! The search always starts from the passage as it was chosen, and the note is never rewritten by
 //! it. A passage counts as found when its text is unchanged, when its paragraph is the same one by
 //! the identities of the project, or when the exact words are found once with what stood beside
-//! them. The nearest of several places is never taken for the right one: they are all shown.
+//! them. It also counts as found when it was only reworded: what stood on both sides is still there
+//! and nowhere else, and most of its words stand between. The nearest of several places is never taken for the right one: they are all shown.
 
 use super::{NoteScope, NotebookError, find_chapter};
 use crate::{
@@ -345,8 +346,7 @@ fn place(chapter: &Chapter, anchor: &NoteAnchor, text: &Text) -> NotePlace {
     if quote.is_empty() {
         return NotePlace::Missing;
     }
-    let attached = |start: usize| {
-        let byte_range = ByteRange::from(start..start + quote.len());
+    let found_at = |byte_range: ByteRange| {
         let knows = |sha256: &ContentHash| {
             chapter
                 .revisions
@@ -358,6 +358,7 @@ fn place(chapter: &Chapter, anchor: &NoteAnchor, text: &Text) -> NotePlace {
             provisional: !text.is_saved && !knows(&anchor.text_sha256),
         }
     };
+    let attached = |start: usize| found_at((start..start + quote.len()).into());
     if anchor.text_sha256 == text.sha256 && anchor.byte_range.slice(source) == Some(quote) {
         return attached(anchor.byte_range.start);
     }
@@ -397,7 +398,7 @@ fn place(chapter: &Chapter, anchor: &NoteAnchor, text: &Text) -> NotePlace {
         return attached(*start);
     }
     if found.is_empty() {
-        return NotePlace::Missing;
+        return reworded(anchor, source).map_or(NotePlace::Missing, found_at);
     }
     let passages = found
         .iter()
@@ -451,6 +452,42 @@ fn carried(edition: &Revision, anchor: &NoteAnchor, text: &Text) -> Option<usize
         .then_some(block.byte_range.start + at)
 }
 
+/// Where the words of the passage were changed in place. Each side must be found once, so that no
+/// other place can be meant, and a passage replaced by another one is not the same.
+fn reworded(anchor: &NoteAnchor, source: &str) -> Option<ByteRange> {
+    let once = |side: &str| {
+        let mut places = source.match_indices(side).map(|(start, _)| start);
+        places
+            .next()
+            .filter(|_| tells(side) && places.next().is_none())
+    };
+    let (before, after) = (near_end(&anchor.before), near_start(&anchor.after));
+    let start = once(before)? + before.len();
+    let between = source.get(start..once(after)?)?;
+    let paragraphs = |text: &str| text.lines().filter(|line| !line.trim().is_empty()).count();
+    if paragraphs(between) != paragraphs(&anchor.quote) {
+        return None;
+    }
+    let words = |text: &str| {
+        text.split(|letter: char| !letter.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .map(str::to_lowercase)
+            .collect::<Vec<_>>()
+    };
+    let (old, mut new) = (words(&anchor.quote), words(between));
+    let length = new.len();
+    let kept = old.iter().filter(|word| {
+        let at = new.iter().position(|other| other == *word);
+        at.map(|at| new.swap_remove(at)).is_some()
+    });
+    let kept = kept.count();
+    if kept == 0 || kept * 2 < old.len() || kept * 3 < length {
+        return None;
+    }
+    let start = start + (between.len() - between.trim_start().len());
+    Some((start..start + between.trim().len()).into())
+}
+
 fn blocks(scenes: &[Scene]) -> impl Iterator<Item = &Block> {
     scenes.iter().flat_map(|scene| &scene.blocks)
 }
@@ -467,15 +504,23 @@ fn tells(text: &str) -> bool {
         >= TELLING
 }
 
-fn follows(text: &str, before: &str) -> bool {
+fn near_end(before: &str) -> &str {
     let from = before.char_indices().rev().nth(NEAR - 1);
-    let near = from.map_or(before, |(index, _)| &before[index..]);
+    from.map_or(before, |(index, _)| &before[index..])
+}
+
+fn near_start(after: &str) -> &str {
+    let to = after.char_indices().nth(NEAR);
+    to.map_or(after, |(index, _)| &after[..index])
+}
+
+fn follows(text: &str, before: &str) -> bool {
+    let near = near_end(before);
     tells(near) && text.ends_with(near)
 }
 
 fn precedes(text: &str, after: &str) -> bool {
-    let to = after.char_indices().nth(NEAR);
-    let near = to.map_or(after, |(index, _)| &after[..index]);
+    let near = near_start(after);
     tells(near) && text.starts_with(near)
 }
 
