@@ -2055,7 +2055,6 @@ button.bible-group-name:is(:hover, [aria-current]):not(:disabled) { background: 
 .bible-strip > button::before { content: ""; position: absolute; inset: 5px .5px; border-radius: 1.5px; background: color-mix(in srgb, var(--accent-line) var(--shade), var(--line)); }
 .bible-strip > button[data-volume] { margin-inline-start: 4px; }
 .bible-strip > button[data-unread]::before { background: repeating-linear-gradient(135deg, var(--muted) 0 1px, transparent 1px 4px); outline: 1px solid var(--line); outline-offset: -1px; }
-.bible-strip > button[data-here]::before { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 .bible-strip > button:is(:hover, [aria-current])::before { inset-block: 2px; }
 .bible-strip > button:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 0; z-index: 1; }
 .article-facts .bible-strip-box { margin-top: 2px; }

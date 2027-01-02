@@ -9,7 +9,7 @@ export const counted = (number, key) => t(number === 1 ? `bible-one-${key}` : `b
  * Where the book names a page, chapter by chapter, and the passages behind each mark. Reading them
  * calls no model. A mark never opens the page of its card.
  */
-export function createStrips({ element, notify, read, jump, chapterTitle, shortTitle, bookOf, here = () => null, isAnalyzed = () => true, annotate = null }) {
+export function createStrips({ element, notify, read, jump, chapterTitle, shortTitle, bookOf, isAnalyzed = () => true, annotate = null }) {
   let tip, card, open = null, turn = 0;
 
   const chaptersOf = (mark, chapters) => mark.chapters.length === 1 ? chapterTitle(chapters[mark.chapters[0]].id)
@@ -56,7 +56,6 @@ export function createStrips({ element, notify, read, jump, chapterTitle, shortT
     const box = element("div", undefined, "bible-strip");
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", `${page.name} · ${caption(strip, chapters)}`);
-    const current = chapters.findIndex(({ id }) => id === here());
     let held = Math.max(0, marks.findIndex(mark => mark[measure]));
     const nodes = marks.map((mark, index) => {
       const node = element("button");
@@ -65,7 +64,6 @@ export function createStrips({ element, notify, read, jump, chapterTitle, shortT
       node.style.setProperty("--shade", `${shadeOf(mark, measure)}%`);
       // A saga keeps its volumes apart.
       if (mark.book && mark.isFirst && index) node.dataset.volume = "";
-      if (mark.chapters.includes(current)) node.dataset.here = "";
       if (mark.isUnread) node.dataset.unread = "";
       const text = () => `${chaptersOf(mark, chapters)} · ${countText(mark)}`;
       // Two hundred names are a lot to work out for a strip nobody points at.

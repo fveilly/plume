@@ -126,7 +126,7 @@ export function createWorldbuilding({ request, action, confirmAction, element, b
     here: book.here, canLeave, transfer, changed: rescope });
   const chapterIds = () => (state.outline?.chapters ?? []);
   const strips = createStrips({ element, notify: hint, jump, chapterTitle: book.chapterTitle, shortTitle: book.shortTitle, bookOf: book.bookOf, isAnalyzed,
-    here: () => book.here()?.document_id, read: (id, chapters) => knowledge("page_mentions", { id, chapters, ...within() }),
+    read: (id, chapters) => knowledge("page_mentions", { id, chapters, ...within() }),
     annotate: ({ title, source }, page, before) => {
       if (scope.until) return element("span");
       return notebook.parts.tool("note", `${t("bible-note-event")} « ${title} »`, () => { before(); void notebook.addAt(source, page); });
