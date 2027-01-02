@@ -27,8 +27,14 @@ text = "Ideas for the next volume, research, doubts to settle. Write one down fr
 
 [[extra.scenes]]
 image = "story-bible"
+alt = "The overview of the Story Bible, with a card for each main character and a row of marks for the chapters that name them"
+title = "Your whole cast at a glance"
+text = "The Story Bible opens on your main characters and on who is in the chapter you are writing. Under each name, a row of marks shows the chapters that name them. Select one to read the passages, then go back to where you were writing."
+
+[[extra.scenes]]
+image = "story-page"
 alt = "The Story Bible page of Phileas Fogg, with numbered sources and a fact sheet"
-title = "A Story Bible filled from your book"
+title = "Pages filled from your book"
 text = "The model you choose reads the book once and gathers what it says of each character, place and object. Every number leads to the sentence behind it. Correct a page or complete it as you like. When you rewrite a scene, Plume shows what has to be read again."
 
 [[extra.scenes]]

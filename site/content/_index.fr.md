@@ -27,8 +27,14 @@ text = "Des idées pour le prochain tome, des recherches, des doutes à trancher
 
 [[extra.scenes]]
 image = "story-bible"
+alt = "La vue d’ensemble de la bible narrative, avec une carte par personnage principal et une rangée de repères pour les chapitres qui le nomment"
+title = "Tous vos personnages d’un coup d’œil"
+text = "La bible narrative s’ouvre sur vos personnages principaux et sur ceux du chapitre que vous écrivez. Sous chaque nom, une rangée de repères montre les chapitres qui le citent. Choisissez-en un pour lire les passages, puis revenez là où vous écriviez."
+
+[[extra.scenes]]
+image = "story-page"
 alt = "La page de Phileas Fogg dans la bible narrative, avec des sources numérotées et une fiche"
-title = "Une bible narrative tirée de votre livre"
+title = "Des pages tirées de votre livre"
 text = "Le modèle que vous choisissez lit le livre une fois et rassemble ce qu’il dit de chaque personnage, lieu et objet. Chaque numéro mène à la phrase d’origine. Corrigez ou complétez les pages à votre guise. Quand vous réécrivez une scène, Plume montre ce qu’il faut relire."
 
 [[extra.scenes]]

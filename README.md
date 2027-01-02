@@ -33,7 +33,7 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 - **Write.** A quiet page as wide as you like, with your chapters beside it, or nothing else in Focus. The text stays in plain Markdown files, and every saved version is kept. Spelling, repetitions and typography are checked on your computer.
 - **Keep notes.** Write an idea from anywhere, or a doubt beside the sentence it is about, with the AI on or off. The notebook keeps them in folders, and has room for long texts. Notes are never part of the exported book, and the AI reads one only if you attach it.
 - **Bring a book in, take it out.** Import Word, EPUB, PDF and Markdown. Export a volume or a whole saga to Word or EPUB.
-- **Know your story.** The Story Bible has a page for each character, place and object, and a timeline. Every fact leads to the sentence it comes from.
+- **Know your story.** The Story Bible opens on an overview of the book, and has a page for each character, place and object, and a timeline. Every fact leads to the sentence it comes from.
 - **Get help, if you want it.** Ask about the book, have a passage rewritten, get a review, or check a chapter against the Story Bible. You see each change as a diff, and nothing enters your text before you accept it.
 - **Choose the model.** A model server on your own computer, your ChatGPT plan, or the OpenAI API. AI is off until you turn it on.
 - **Translate.** Work on a translation beside the source, with an approved glossary and checks.
@@ -54,7 +54,14 @@ Plume Narrative Studio is a desktop app for writing novels and sagas. It keeps t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-bible-dark.png">
-  <img src="docs/images/story-bible.png" alt="The Story Bible page of Phileas Fogg, with numbered sources and a fact sheet">
+  <img src="docs/images/story-bible.png" alt="The overview of the Story Bible, with a card for each main character and a row of marks for the chapters that name them">
+</picture>
+
+*The Story Bible opens on the whole book. The marks on each card show the chapters that name the character, and the last lines say who is in the chapter you are writing.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/story-page-dark.png">
+  <img src="docs/images/story-page.png" alt="The Story Bible page of Phileas Fogg, with numbered sources and a fact sheet">
 </picture>
 
 *A character page of the Story Bible, written by the AI from the book. Each number leads to the sentence it comes from.*
