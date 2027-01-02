@@ -274,7 +274,7 @@ Open **Usage** from the assistance settings or from the header of the assistant 
 
 ## Story Bible
 
-**Story Bible** opens on an overview of the book: the main characters, who is in the chapter you are writing, then the places, objects and groups. Select a name to open its page, or the title of a list to see all of it. The side list has the same groups, and an arrow folds each one. Search by name or by another name, with or without accents. The arrows at the top, or **Alt+Left** and **Alt+Right**, go back and forward, and each page comes back where you left it. The whole workspace works with the AI off.
+**Story Bible** opens on an overview of the book: the main characters, who is in the chapter you are writing, then the places, objects and groups. The main characters are those who act in the most chapters or, where no event is recorded, those the text names there. Select a name to open its page, or the title of a list to see all of it. The side list has the same groups, and an arrow folds each one. Search by name or by another name, with or without accents. The arrows at the top, or **Alt+Left** and **Alt+Right**, go back and forward, and each page comes back where you left it. The whole workspace works with the AI off.
 
 Use **+** or **Edit page** to write Markdown and `[[Page name]]` links. Saving publishes your text at once, and **Source and revision history** keeps every earlier version. Decisions that name a page appear on it. **To check** gathers what waits for an answer, and nothing else depends on it.
 

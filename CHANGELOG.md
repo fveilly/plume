@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- Keep a copy of the folder of your project before you update, in case you want to go back. The first time Plume 0.5.0 opens a project, it moves what the AI found in your scenes and wrote for the pages into one file, `readings.sqlite`. Plume 0.4.0 still opens the project, but shows the book as not analyzed, without your categories or the pages you put first
 - The Story Bible opens on an overview: the main characters, who is in the chapter you are writing, then the places, objects and groups, all in one page that reads well with the AI off
 - Marks under each character show the chapters that name them. Select one to read the passages and the events, then go to the text and come back to where you were writing. Someone who is only named is never shown as present
 - Back and forward, folded groups, favorites, recent pages, and a search that ignores accents and says when two pages have the same name
@@ -11,8 +12,6 @@
 - Compare what is recorded about a page at two moments of the book, and see what a character knows at the point you read to
 - The Story Bible of a long book opens sooner, above all the first time in a day. Plume keeps one file with a copy of its many small ones, and makes it again by itself if it is lost
 - The state of the analysis is at the top of the Story Bible, and the other commands are under **⋯**
-- What the AI found in your scenes and wrote for the pages is now in one file, `readings.sqlite`, and no longer in one file for each scene and page. Plume moves it there the first time you open a project
-- Plume 0.4.0 still opens these projects. It does not show what you put first, nor your categories, and it shows the book as not analyzed
 
 ## 0.4.0
 

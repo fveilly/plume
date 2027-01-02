@@ -935,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-context"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "narrative-core",
  "narrative-index",
@@ -949,7 +949,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde",
  "sha2",
@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-editor"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "crc32fast",
@@ -989,7 +989,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-index"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "narrative-core",
  "narrative-project",
@@ -1004,7 +1004,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-project"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "narrative-core",
  "pulldown-cmark",
@@ -1021,7 +1021,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-providers"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "narrative-core",
@@ -1039,7 +1039,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-translation"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "narrative-core",
  "narrative-project",
@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "narrative-workflows"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "narrative-context",
  "narrative-core",
@@ -1189,7 +1189,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "plume-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap",
  "narrative-context",
