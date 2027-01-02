@@ -322,20 +322,23 @@ mod tests {
 
     #[test]
     fn a_plume_that_ended_without_closing_is_told_from_one_that_runs() {
+        // A program that another test starts holds the open files for an instant, outside Windows.
+        // Dropping a file then keeps its lock a little longer, and unlocking it does not.
+        let ends = |(_, file): (PathBuf, File)| file.unlock().unwrap();
         let fixture = tempfile::tempdir().unwrap();
         let here = fixture.path();
         let running = begin(here, 1).unwrap();
         assert!(ended_without_closing(here).is_empty());
         assert!(locked_by_another(here, 2) && !locked_by_another(here, 1));
-        let (_, mut broken) = begin(here, 2).unwrap();
-        broken.write_all(b"!").unwrap();
-        drop(broken);
-        drop(begin(here, 3));
+        let mut broken = begin(here, 2).unwrap();
+        broken.1.write_all(b"!").unwrap();
+        ends(broken);
+        ends(begin(here, 3).unwrap());
         let mut ended = ended_without_closing(here);
         ended.sort_unstable();
         assert_eq!(ended, [false, true]);
         assert!(ended_without_closing(here).is_empty());
-        drop(running);
+        ends(running);
         assert!(!locked_by_another(here, 2));
     }
 
