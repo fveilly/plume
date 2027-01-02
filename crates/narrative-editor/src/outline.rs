@@ -127,6 +127,8 @@ struct PageRow<'a> {
     /// The mentions, and the chapters that have one.
     mentions: usize,
     chapters: usize,
+    /// Its place in the order of how much the book comes back to each page, from 0.
+    rank: usize,
     /// What the chapter the author is in has of the page.
     #[serde(skip_serializing_if = "Option::is_none")]
     here: Option<(usize, usize, usize)>,
@@ -212,6 +214,8 @@ struct Reading<'a> {
     /// The names met so far. None when the whole book is read.
     met: Option<HashSet<usize>>,
     cells: Vec<BTreeMap<usize, Cell>>,
+    /// The chapters with an event on record that someone takes part in.
+    acted: HashSet<usize>,
 }
 
 impl Known {
@@ -404,6 +408,7 @@ impl<'a> Reading<'a> {
             shown: Vec::new(),
             met: None,
             cells: vec![BTreeMap::new(); known.pages.len()],
+            acted: HashSet::new(),
         };
         // How often each name was met, for the pages that only go by another name so far.
         let mut met: HashMap<usize, usize> = HashMap::new();
@@ -424,6 +429,9 @@ impl<'a> Reading<'a> {
                     .or_insert(Cell(told.chapter, 0, 0, 0));
                 cell.2 += 1;
                 cell.3 += usize::from(told.takes_part);
+                if told.takes_part {
+                    reading.acted.insert(told.chapter);
+                }
             }
         }
         reading.shown = known
@@ -653,6 +661,20 @@ impl<'a> Reading<'a> {
         Some(cut(&upper(best.text.trim()), most))
     }
 
+    /// In how many chapters someone counts, and how many events they take part in. Where events are
+    /// on record, only those who take part in them count: a common word such as "guide" is written
+    /// in many chapters without anyone there. For any other page, the chapters that name it.
+    fn presence(&self, page: usize) -> (usize, usize) {
+        let cells = self.cells[page].values();
+        if self.known.pages[page].kind != "character" {
+            return (cells.filter(|cell| cell.1 > 0).count(), 0);
+        }
+        cells.fold((0, 0), |(chapters, events), cell| {
+            let is_there = cell.3 > 0 || cell.1 > 0 && !self.acted.contains(&cell.0);
+            (chapters + usize::from(is_there), events + cell.3)
+        })
+    }
+
     /// The pages in the order of how much the book comes back to them.
     fn by_presence(&self) -> Vec<usize> {
         let mut pages: Vec<_> = (0..self.known.pages.len())
@@ -662,6 +684,7 @@ impl<'a> Reading<'a> {
             let (mentions, chapters) = self.named(*page);
             let name = self.shown[*page].unwrap_or_default();
             (
+                Reverse(self.presence(*page)),
                 Reverse(chapters),
                 Reverse(mentions),
                 narrative_project::normalize_catalog_name(name),
@@ -677,7 +700,7 @@ impl<'a> Reading<'a> {
         })
     }
 
-    /// The pages the author put first, then the characters the book comes back to most. A book
+    /// The pages the author put first, then the characters most present in the book. A book
     /// without characters shows its other pages.
     fn featured(&self, view: Option<&BibleView>) -> Vec<(usize, bool)> {
         let pins = view.map_or(&[][..], |view| &view.pins);
@@ -718,6 +741,10 @@ impl<'a> Reading<'a> {
         let view = view.map(|view| view.in_use(&|page| retired.now(page)));
         let chapters = self.chapters();
         let here = here.and_then(|id| chapters.iter().position(|chapter| chapter.id == id));
+        let mut order = vec![0; self.known.pages.len()];
+        for (rank, page) in self.by_presence().into_iter().enumerate() {
+            order[page] = rank;
+        }
         let pages = self.known.pages.iter().enumerate();
         let pages = pages
             .filter_map(|(index, page)| {
@@ -732,6 +759,7 @@ impl<'a> Reading<'a> {
                     written: page.written && self.limit.is_none(),
                     mentions,
                     chapters,
+                    rank: order[index],
                     here: found.map(|cell| (cell.1, cell.2, cell.3)),
                     shared: self.known.names.shared(index).next().is_some() && self.limit.is_none(),
                 })

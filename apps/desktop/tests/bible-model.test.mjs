@@ -15,9 +15,10 @@ test("each page is in one group, and a category of the author comes after the ki
 });
 
 test("the list follows the presence in the book or the names, and keeps to what is asked", () => {
-  const rows = [row("Zoé", "character", { chapters: 2, mentions: 9 }), row("Éloi", "character", { chapters: 2, mentions: 3, written: true }), row("Basile", "character", { chapters: 7, here: [1, 0, 0] }), row("Lou", "character")];
+  const rows = [row("Zoé", "character", { rank: 1, chapters: 2 }), row("Éloi", "character", { rank: 2, chapters: 9, written: true }), row("Basile", "character", { rank: 0, chapters: 7, here: [1, 0, 0] }), row("Lou", "character")];
   assert.deepEqual(ids(sortRows(rows)), ["Basile", "Zoé", "Éloi", "Lou"]);
   assert.deepEqual(ids(sortRows(rows, "name")), ["Basile", "Éloi", "Lou", "Zoé"]);
+  assert.deepEqual(ids(sortRows([row("Zoé", "character"), row("Alix", "character")])), ["Alix", "Zoé"]);
   assert.deepEqual(ids(filterRows(rows, "here")), ["Basile"]);
   assert.deepEqual(ids(filterRows(rows, "written")), ["Éloi"]);
   assert.equal(filterRows(rows, "unwritten").length, 3);

@@ -9,12 +9,12 @@ use std::{collections::HashMap, fs, path::Path};
 use uuid::Uuid;
 
 const CHAPTERS: [&str; 6] = [
-    "# Le registre\n\nAlix Lorne signe le registre au Port de Brume.\n",
+    "# Le registre\n\nAlix Lorne signe le registre au Port de Brume. Un gardien passe.\n",
     "# L’absent\n\nAlix Lorne parle de Basile Fer. Le facteur est absent.\n",
-    "# Le quai\n\nAlix Lorne attend.\n\n***\n\nBasile Fer arrive. Il lui remet la Cloche de cuivre.\n",
+    "# Le quai\n\nAlix Lorne attend.\n\n***\n\nBasile Fer arrive. Il lui remet la Cloche de cuivre. Le gardien dort.\n",
     "# Un mot\n\nUn billet signé L. M. traîne. Lou rencontre Lou Martin.\n",
-    "# Un dépôt\n\nAlix Lorne confie la Cloche de cuivre à Éloi.\n",
-    "# La vente\n\nAlix Lorne découvre que la Cloche de cuivre avait été vendue par l’Ombre, son vrai nom : Basile Fer. FUTUR.\n",
+    "# Un dépôt\n\nAlix Lorne confie la Cloche de cuivre à Éloi. Le gardien dort.\n",
+    "# La vente\n\nAlix Lorne découvre que la Cloche de cuivre avait été vendue par l’Ombre, son vrai nom : Basile Fer. Le gardien dort. FUTUR.\n",
 ];
 
 struct Book {
@@ -38,6 +38,17 @@ fn change(subject: &str, kind: &str, value: &str) -> Value {
     json!({ "subject": subject, "kind": kind, "value": value, "believed_by": null })
 }
 
+fn page(project: &Project, directory: &Path, name: &str, kind: &str, aliases: &str) -> Uuid {
+    let path = directory.join("page.md");
+    let page = format!(
+        "+++\nschema_version = 1\nkind = \"{kind}\"\nname = \"{name}\"\naliases = {aliases}\n+++\n"
+    );
+    fs::write(&path, page).unwrap();
+    let draft = project.propose_entity(&path, None).unwrap();
+    let page = project.approve_entity_candidate(draft.id, &draft.revision);
+    page.unwrap().id
+}
+
 impl Book {
     fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
@@ -59,14 +70,8 @@ impl Book {
             ("Port de Brume", "place", "[]"),
             ("Cloche de cuivre", "object", "[]"),
         ] {
-            let path = temp.path().join("page.md");
-            let page = format!(
-                "+++\nschema_version = 1\nkind = \"{kind}\"\nname = \"{name}\"\naliases = {aliases}\n+++\n"
-            );
-            fs::write(&path, page).unwrap();
-            let draft = project.propose_entity(&path, None).unwrap();
-            let page = project.approve_entity_candidate(draft.id, &draft.revision);
-            pages.insert(name, page.unwrap().id);
+            let page = page(&project, temp.path(), name, kind, aliases);
+            pages.insert(name, page);
         }
         Self {
             temp,
@@ -284,6 +289,44 @@ fn a_mention_an_event_and_taking_part_are_three_things() {
     let strip = &book.sheet("Alix Lorne", Value::Null)["strip"];
     assert_eq!(strip[0], json!([0, 1, 1, 1]));
     assert_eq!(strip.as_array().unwrap().len(), 5);
+}
+
+#[test]
+fn who_acts_comes_before_a_word_the_book_often_writes() {
+    let book = Book::new();
+    page(
+        &book.project,
+        book.temp.path(),
+        "Gardien",
+        "character",
+        "[]",
+    );
+    let order = |outline: &Value| {
+        let pages = outline["pages"].as_array().unwrap();
+        let mut people: Vec<_> = pages
+            .iter()
+            .filter(|page| page["kind"] == "character")
+            .map(|page| {
+                let name = page["name"].as_str().unwrap().to_owned();
+                (page["rank"].as_u64().unwrap(), name)
+            })
+            .collect();
+        people.sort();
+        people.into_iter().map(|(_, name)| name).collect::<Vec<_>>()
+    };
+    // Without an analysis, only the names can tell.
+    let outline = book.outline(Value::Null);
+    assert_eq!(row(&outline, "Gardien").unwrap()["chapters"], 4);
+    assert_eq!(order(&outline)[..2], ["Alix Lorne", "Gardien"]);
+
+    // He takes part in none of the events. Basile and Éloi do, in fewer chapters.
+    let book = book.analyzed();
+    let outline = book.outline(Value::Null);
+    assert_eq!(row(&outline, "Gardien").unwrap()["chapters"], 4);
+    let order = order(&outline);
+    assert_eq!(order[..2], ["Alix Lorne", "Basile Fer"]);
+    assert_eq!(order.last().unwrap(), "Gardien");
+    assert_eq!(featured(&outline)[..2], ["Alix Lorne", "Basile Fer"]);
 }
 
 #[test]

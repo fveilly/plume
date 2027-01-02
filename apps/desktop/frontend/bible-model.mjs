@@ -24,8 +24,8 @@ export function groupsOf(rows, view = null) {
 }
 
 const byName = (left, right) => left.name.localeCompare(right.name);
-/** How much the book comes back to each page. Without a count, by name. */
-const byPresence = (left, right) => (right.chapters ?? 0) - (left.chapters ?? 0) || (right.mentions ?? 0) - (left.mentions ?? 0) || byName(left, right);
+/** How much the book comes back to each page, in the order Rust gives. Without one, by name. */
+const byPresence = (left, right) => (left.rank ?? Number.MAX_VALUE) - (right.rank ?? Number.MAX_VALUE) || byName(left, right);
 export const sorts = ["presence", "name"];
 export const filters = ["all", "here", "written", "unwritten"];
 export const sortRows = (rows, sort = "presence") => rows.toSorted(sort === "name" ? byName : byPresence);
